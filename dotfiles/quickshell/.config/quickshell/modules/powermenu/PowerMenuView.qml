@@ -146,18 +146,32 @@ Item {
             Layout.fillWidth: true
             spacing: 12
 
-            Text {
-                text: "Energía"
-                font.family: Theme.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-                color: "#EAE3D2"
+            Row {
+                spacing: 6
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Energía"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: "#EAE3D2"
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "· " + root.actions[root.currentIndex].label
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    color: "#8E887E"
+                }
             }
 
             Item { Layout.fillWidth: true }
 
             Text {
-                Layout.maximumWidth: 340
+                Layout.maximumWidth: 310
                 elide: Text.ElideLeft
                 text: root.pendingConfirmId !== ""
                     ? "Presioná Enter o hacé clic de nuevo para confirmar"
@@ -168,7 +182,7 @@ Item {
             }
         }
 
-        // 5-card power actions row
+        // 5-card icon-only power actions row
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
@@ -182,13 +196,12 @@ Item {
                     required property int index
 
                     readonly property bool isSelected: index === root.currentIndex
-                    readonly property bool isConfirming: root.pendingConfirmId === modelData.id
                     readonly property color highlightColor: modelData.urgentTint
                         ? root.urgentColor
                         : root.accentColor
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 98
+                    Layout.preferredHeight: 84
                     radius: 18
                     scale: isSelected ? 1.03 : 1.0
                     color: isSelected ? "#21201E" : "#161514"
@@ -216,47 +229,29 @@ Item {
                         ColorAnimation { duration: root.animDuration; easing.type: Easing.OutCubic }
                     }
 
-                    Column {
+                    Rectangle {
                         anchors.centerIn: parent
-                        width: parent.width - 4
-                        spacing: 10
+                        width: 40
+                        height: 40
+                        radius: 20
+                        color: card.isSelected ? card.highlightColor : "#262523"
 
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 40
-                            height: 40
-                            radius: 20
-                            color: card.isSelected ? card.highlightColor : "#262523"
+                        Behavior on color {
+                            ColorAnimation { duration: root.animDuration; easing.type: Easing.OutCubic }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: card.modelData.icon
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 18
+                            color: card.isSelected
+                                ? "#000000"
+                                : (card.modelData.urgentTint ? root.urgentColor : "#EAE3D2")
 
                             Behavior on color {
                                 ColorAnimation { duration: root.animDuration; easing.type: Easing.OutCubic }
                             }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: card.modelData.icon
-                                font.family: Theme.iconFontFamily
-                                font.pixelSize: 18
-                                color: card.isSelected
-                                    ? "#000000"
-                                    : (card.modelData.urgentTint ? root.urgentColor : "#EAE3D2")
-
-                                Behavior on color {
-                                    ColorAnimation { duration: root.animDuration; easing.type: Easing.OutCubic }
-                                }
-                            }
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: card.isConfirming ? "¿Confirmar?" : card.modelData.label
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: card.isSelected ? Font.DemiBold : Font.Medium
-                            color: "#EAE3D2"
                         }
                     }
 

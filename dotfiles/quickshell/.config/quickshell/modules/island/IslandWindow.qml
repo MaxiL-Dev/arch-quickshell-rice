@@ -166,7 +166,7 @@ Scope {
                 case "media":
                     return 192
                 case "powerMenu":
-                    return 176
+                    return 150
                 case "themePicker":
                 case "wallpaperPicker":
                     return 224
