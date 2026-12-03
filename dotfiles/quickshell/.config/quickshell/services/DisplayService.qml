@@ -73,9 +73,9 @@ Singleton {
             modeStr = extra.width + "x" + extra.height + "@" + Math.round(extra.refreshRate || 60)
             posStr = extra.x + "x" + extra.y
         }
-        const spec = name + "," + modeStr + "," + posStr + "," + nextScale
-        Hyprland.dispatch(`hl.dsp.exec_cmd("hyprctl keyword monitor ${spec}")`)
-        Qt.callLater(refreshMonitors)
+        const luaSpec = `hl.monitor({ output = "${name}", mode = "${modeStr}", position = "${posStr}", scale = ${nextScale} })`
+        setScaleProc.command = ["hyprctl", "eval", luaSpec]
+        setScaleProc.running = true
     }
 
     function refreshBrightness(showOsd) {
@@ -298,6 +298,15 @@ Singleton {
 
     property Process _nightLightProc: Process {
         id: nightLightProc
+    }
+
+    property Process _setScaleProc: Process {
+        id: setScaleProc
+        onExited: (exitCode) => {
+            if (exitCode === 0) {
+                root.refreshMonitors()
+            }
+        }
     }
 
     property IpcHandler _ipc: IpcHandler {
