@@ -13,7 +13,9 @@ Item {
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
     property string _loadedSubmenu: currentSubmenu
     readonly property int desiredHeight: {
-        if (currentSubmenu === "wifi" && subLoader.item && subLoader.item.desiredContentHeight !== undefined) {
+        if ((currentSubmenu === "wifi" || currentSubmenu === "bluetooth")
+                && subLoader.item
+                && subLoader.item.desiredContentHeight !== undefined) {
             return Math.min(504, Math.max(228, subLoader.item.desiredContentHeight + 28))
         }
         return 494
@@ -30,6 +32,7 @@ Item {
             Services.NetworkService.refresh()
             Services.DisplayService.refreshAll()
         } else {
+            Services.BluetoothService.stopScan()
             Core.ShellState.controlCenterInputActive = false
             Core.ShellState.controlCenterSubmenu = ""
             currentSubmenu = ""
@@ -37,6 +40,9 @@ Item {
     }
 
     onCurrentSubmenuChanged: {
+        if (currentSubmenu !== "bluetooth") {
+            Services.BluetoothService.stopScan()
+        }
         if (currentSubmenu !== "") {
             _loadedSubmenu = currentSubmenu
         } else if (!subPage.visible) {
@@ -60,10 +66,15 @@ Item {
             if (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled) {
                 Services.NetworkService.scan()
             }
+        } else if (name === "bluetooth") {
+            if (Services.BluetoothService.available && Services.BluetoothService.powered) {
+                Services.BluetoothService.startScan()
+            }
         }
     }
 
     function goBack() {
+        Services.BluetoothService.stopScan()
         Core.ShellState.controlCenterInputActive = false
         Core.ShellState.controlCenterSubmenu = ""
         currentSubmenu = ""
@@ -249,13 +260,7 @@ Item {
                             title: "Bluetooth"
                             subtitle: Services.BluetoothService.statusLabel
                             active: Services.BluetoothService.powered
-                            onClicked: {
-                                if (Services.BluetoothService.available) {
-                                    Services.BluetoothService.togglePower()
-                                } else {
-                                    root.openSubmenu("bluetooth")
-                                }
-                            }
+                            onClicked: root.openSubmenu("bluetooth")
                         }
 
                         // Modo Juego
@@ -543,7 +548,7 @@ Item {
                 // Generic drill-down header (hidden for submenus that provide their own OLED header)
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: root.currentSubmenu !== "" && root.currentSubmenu !== "wifi"
+                    visible: root.currentSubmenu !== "" && root.currentSubmenu !== "wifi" && root.currentSubmenu !== "bluetooth"
                     spacing: 8
 
                     Rectangle {
