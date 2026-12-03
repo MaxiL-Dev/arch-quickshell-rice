@@ -1,16 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.config
 import qs.core as Core
-import qs.components
 import qs.services as Services
 
 Item {
     id: root
 
-    property int selectedIndex: 0
     readonly property var wallpapers: Services.ThemeWallpaperService.wallpapers || []
+    readonly property color accentColor: (Theme.colors.accent !== "" && Theme.colors.accent !== undefined)
+        ? Theme.colors.accent
+        : Theme.accent
 
     function fileNameOf(path) {
         if (!path) return ""
@@ -18,31 +18,47 @@ Item {
         return parts[parts.length - 1]
     }
 
+    function syncInitialSelection() {
+        if (wallpapers.length === 0) {
+            carousel.currentIndex = -1
+            return
+        }
+        const curIdx = wallpapers.indexOf(Services.ThemeWallpaperService.currentWallpaper)
+        const targetIdx = curIdx >= 0 ? curIdx : 0
+        carousel.currentIndex = targetIdx
+        Qt.callLater(() => {
+            if (carousel.count > 0 && targetIdx < carousel.count) {
+                carousel.positionViewAtIndex(targetIdx, ListView.Center)
+            }
+        })
+    }
+
     onWallpapersChanged: {
-        if (selectedIndex >= wallpapers.length) {
-            selectedIndex = Math.max(0, wallpapers.length - 1)
+        if (wallpapers.length === 0) {
+            carousel.currentIndex = -1
+        } else if (carousel.currentIndex < 0 || carousel.currentIndex >= wallpapers.length) {
+            syncInitialSelection()
         }
     }
 
-    onVisibleChanged: {
-        if (visible) {
+    onEnabledChanged: {
+        if (enabled) {
             Services.ThemeWallpaperService.refreshAll()
-            const curIdx = wallpapers.indexOf(Services.ThemeWallpaperService.currentWallpaper)
-            selectedIndex = curIdx >= 0 ? curIdx : 0
-            keyCatcher.forceActiveFocus()
-            Qt.callLater(() => carousel.positionViewAtIndex(selectedIndex, ListView.Center))
+            syncInitialSelection()
+            Qt.callLater(() => keyCatcher.forceActiveFocus())
         }
     }
 
     function moveSelection(delta) {
         if (wallpapers.length === 0) return
-        selectedIndex = (selectedIndex + delta + wallpapers.length) % wallpapers.length
-        carousel.positionViewAtIndex(selectedIndex, ListView.Center)
+        const base = carousel.currentIndex < 0 ? 0 : carousel.currentIndex
+        const next = Math.max(0, Math.min(wallpapers.length - 1, base + delta))
+        carousel.currentIndex = next
     }
 
     function applySelected() {
         if (wallpapers.length === 0) return
-        const idx = Math.max(0, Math.min(selectedIndex, wallpapers.length - 1))
+        const idx = Math.max(0, Math.min(carousel.currentIndex, wallpapers.length - 1))
         const path = wallpapers[idx]
         if (path) {
             Services.ThemeWallpaperService.applyWallpaper(path)
@@ -52,16 +68,16 @@ Item {
     Item {
         id: keyCatcher
         anchors.fill: parent
-        focus: root.visible
+        focus: root.enabled
 
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Escape) {
                 Core.ShellState.close()
                 event.accepted = true
-            } else if (event.key === Qt.Key_Left) {
+            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
                 root.moveSelection(-1)
                 event.accepted = true
-            } else if (event.key === Qt.Key_Right) {
+            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
                 root.moveSelection(1)
                 event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -73,158 +89,247 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Config.innerPadding + 4
+        anchors.topMargin: 16
+        anchors.bottomMargin: 16
+        anchors.leftMargin: 20
+        anchors.rightMargin: 20
         spacing: 10
 
+        // Top header
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
-
-            Text {
-                text: "󰸉"
-                font.family: Theme.iconFontFamily
-                font.pixelSize: Theme.fontSizeMd
-                color: Theme.accent
-            }
+            spacing: 10
 
             Text {
                 Layout.fillWidth: true
-                text: root.wallpapers.length > 0
-                    ? root.fileNameOf(root.wallpapers[root.selectedIndex])
-                    : "Wallpapers"
-                elide: Text.ElideRight
+                text: "Fondos de pantalla"
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeSm
-                font.bold: true
-                color: Theme.fg
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+                color: "#EAE3D2"
             }
 
             Text {
-                text: root.wallpapers.length > 0
-                    ? ((root.selectedIndex + 1) + "/" + root.wallpapers.length)
-                    : "0/0"
+                text: Config.activeTheme
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeXs
-                color: Theme.fgMuted
-            }
-
-            IconButton {
-                size: 26
-                icon: "󰑐"
-                iconSize: Theme.fontSizeXs
-                onClicked: Services.ThemeWallpaperService.refreshAll()
+                font.pixelSize: 12
+                color: "#7A766F"
             }
         }
 
-        // Empty state when ~/Pictures/Wallpapers has no images
-        Rectangle {
+        // Empty state
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.wallpapers.length === 0
-            radius: Theme.radiusMd
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
 
-            Column {
+            Text {
                 anchors.centerIn: parent
-                spacing: 6
+                text: "No se encontraron fondos en ~/Pictures/Wallpapers"
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                color: "#7A766F"
+            }
+        }
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰋩"
-                    font.family: Theme.iconFontFamily
-                    font.pixelSize: 26
-                    color: Theme.fgMuted
+        // Centered horizontal carousel with soft lateral fades
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: root.wallpapers.length > 0
+            clip: true
+
+            ListView {
+                id: carousel
+                anchors.fill: parent
+                orientation: ListView.Horizontal
+                spacing: 14
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                highlightRangeMode: ListView.StrictlyEnforceRange
+                preferredHighlightBegin: Math.max(0, (width - 156) / 2)
+                preferredHighlightEnd: Math.min(width, (width + 156) / 2)
+                highlightMoveDuration: Config.reducedMotion ? 80 : 320
+                currentIndex: 0
+                model: root.wallpapers
+
+                delegate: Item {
+                    id: thumbSlot
+                    required property string modelData
+                    required property int index
+
+                    readonly property bool isSelected: ListView.isCurrentItem
+                    readonly property bool isCurrent: modelData === Services.ThemeWallpaperService.currentWallpaper
+
+                    width: 156
+                    height: carousel.height
+
+                    Item {
+                        id: thumbCard
+                        anchors.centerIn: parent
+                        width: 156
+                        height: 96
+                        scale: thumbSlot.isSelected ? 1.06 : 0.94
+                        opacity: thumbSlot.isSelected ? 1.0 : 0.68
+
+                        Behavior on scale {
+                            enabled: !Config.reducedMotion
+                            NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
+                        }
+
+                        Behavior on opacity {
+                            enabled: !Config.reducedMotion
+                            NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
+                        }
+
+                        // Async downscaled thumbnail image
+                        Image {
+                            id: thumbImg
+                            anchors.fill: parent
+                            source: "file://" + thumbSlot.modelData
+                            sourceSize.width: 320
+                            sourceSize.height: 200
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                        }
+
+                        // Software-safe static Canvas rounding mask (outer #000000 corners outside r=12)
+                        Canvas {
+                            anchors.fill: parent
+                            antialiasing: true
+
+                            Component.onCompleted: requestPaint()
+
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+
+                                const r = 12
+                                ctx.fillStyle = "#000000"
+                                ctx.beginPath()
+                                ctx.rect(0, 0, width, height)
+                                ctx.moveTo(r, 0)
+                                ctx.lineTo(width - r, 0)
+                                ctx.arcTo(width, 0, width, r, r)
+                                ctx.lineTo(width, height - r)
+                                ctx.arcTo(width, height, width - r, height, r)
+                                ctx.lineTo(r, height)
+                                ctx.arcTo(0, height, 0, height - r, r)
+                                ctx.lineTo(0, r)
+                                ctx.arcTo(0, 0, r, 0, r)
+                                ctx.closePath()
+                                ctx.fill("evenodd")
+                            }
+                        }
+
+                        // Accent border on selected card
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 12
+                            color: "transparent"
+                            border.width: thumbSlot.isSelected ? 2 : 0
+                            border.color: root.accentColor
+                        }
+
+                        // Active wallpaper indicator dot
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: 8
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: "#EAE3D2"
+                            opacity: 0.85
+                            visible: thumbSlot.isCurrent
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (thumbSlot.isSelected) {
+                                    root.applySelected()
+                                } else {
+                                    carousel.currentIndex = thumbSlot.index
+                                }
+                            }
+                            onDoubleClicked: {
+                                carousel.currentIndex = thumbSlot.index
+                                root.applySelected()
+                            }
+                        }
+                    }
                 }
+            }
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "No hay imágenes en ~/Pictures/Wallpapers"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSm
-                    font.bold: true
-                    color: Theme.fg
+            // Mouse wheel scrolling across carousel
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: (event) => {
+                    if (event.angleDelta.y > 0 || event.angleDelta.x > 0) {
+                        root.moveSelection(-1)
+                    } else if (event.angleDelta.y < 0 || event.angleDelta.x < 0) {
+                        root.moveSelection(1)
+                    }
                 }
+            }
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Copiá archivos .png, .jpg o .webp y presioná recargar"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeXs
-                    color: Theme.fgMuted
+            // Left lateral soft fade to #000000 (software-safe Gradient)
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 56
+                z: 5
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#FF000000" }
+                    GradientStop { position: 1.0; color: "#00000000" }
+                }
+            }
+
+            // Right lateral soft fade to #000000 (software-safe Gradient)
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 56
+                z: 5
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#00000000" }
+                    GradientStop { position: 1.0; color: "#FF000000" }
                 }
             }
         }
 
-        // Horizontal thumbnail carousel
-        ListView {
-            id: carousel
+        // Bottom footer
+        RowLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.wallpapers.length > 0
-            orientation: ListView.Horizontal
             spacing: 10
-            clip: true
-            model: root.wallpapers
 
-            delegate: Rectangle {
-                id: thumbCard
-                required property string modelData
-                required property int index
+            Text {
+                Layout.fillWidth: true
+                text: root.wallpapers.length > 0 && carousel.currentIndex >= 0
+                    ? root.fileNameOf(root.wallpapers[carousel.currentIndex])
+                    : ""
+                elide: Text.ElideRight
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                color: "#8E887E"
+            }
 
-                readonly property bool isSelected: index === root.selectedIndex
-                readonly property bool isCurrent: modelData === Services.ThemeWallpaperService.currentWallpaper
-
-                width: 186
-                height: carousel.height
-                radius: Theme.radiusMd
-                color: Theme.surface
-                border.width: isSelected || isCurrent ? 2 : 1
-                border.color: isSelected ? Theme.accent : (isCurrent ? Theme.success : Theme.border)
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 6
-                    spacing: 4
-
-                    ClippingRectangle {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: Theme.radiusSm
-                        color: Theme.bg
-
-                        Image {
-                            anchors.fill: parent
-                            source: "file://" + thumbCard.modelData
-                            sourceSize.width: 240
-                            sourceSize.height: 150
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.fileNameOf(thumbCard.modelData)
-                        elide: Text.ElideMiddle
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeXs
-                        color: thumbCard.isCurrent ? Theme.success : Theme.fgMuted
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: root.selectedIndex = thumbCard.index
-                    onClicked: {
-                        root.selectedIndex = thumbCard.index
-                        root.applySelected()
-                    }
-                }
+            Text {
+                text: root.wallpapers.length > 0 && carousel.currentIndex >= 0
+                    ? ((carousel.currentIndex + 1) + "/" + root.wallpapers.length + " · Enter para aplicar")
+                    : "0/0"
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                color: "#7A766F"
             }
         }
     }

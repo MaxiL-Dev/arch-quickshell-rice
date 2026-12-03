@@ -53,16 +53,18 @@ Singleton {
             "sh", "-c",
             `mkdir -p "${root.wallpapersDir}"
             echo "MATUGEN:$(command -v matugen >/dev/null 2>&1 && echo 1 || echo 0)"
+            if [ -f "${root.homeDir}/.cache/quickshell/current-wallpaper" ]; then
+              echo "CURWALL:$(cat "${root.homeDir}/.cache/quickshell/current-wallpaper" 2>/dev/null)"
+            fi
             if [ -d "${root.repoThemesDir}" ]; then
               for f in "${root.repoThemesDir}"/*.json; do
                 [ -f "$f" ] || continue
                 jq -c '{id: (.id // ""), name: (.name // ""), colors: [(.background // "#000000"), (.surface // "#141416"), (.fg // .foreground // "#EAE3D2"), (.accent // "#4FD1A5"), (.warning // "#D8B979"), (.urgent // "#D96B6B")]}' "$f" 2>/dev/null | sed 's/^/THEME:/'
               done
             fi
-            for img in "${root.wallpapersDir}"/*.png "${root.wallpapersDir}"/*.jpg "${root.wallpapersDir}"/*.jpeg "${root.wallpapersDir}"/*.webp; do
-              [ -f "$img" ] || continue
-              echo "WALL:$img"
-            done`
+            if [ -d "${root.wallpapersDir}" ]; then
+              find "${root.wallpapersDir}" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) | LC_ALL=C sort | sed 's/^/WALL:/'
+            fi`
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -70,11 +72,14 @@ Singleton {
                 const nextThemes = []
                 const nextWalls = []
                 let hasMatugen = false
+                let cachedWall = ""
 
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i]
                     if (line.startsWith("MATUGEN:")) {
                         hasMatugen = line.slice(8).trim() === "1"
+                    } else if (line.startsWith("CURWALL:")) {
+                        cachedWall = line.slice(8).trim()
                     } else if (line.startsWith("THEME:")) {
                         try {
                             const obj = JSON.parse(line.slice(6))
@@ -96,7 +101,9 @@ Singleton {
                 root.matugenAvailable = hasMatugen
                 root.themes = nextThemes
                 root.wallpapers = nextWalls
-                if (root.currentWallpaper === "" && nextWalls.length > 0) {
+                if (cachedWall !== "" && nextWalls.indexOf(cachedWall) !== -1) {
+                    root.currentWallpaper = cachedWall
+                } else if (root.currentWallpaper === "" && nextWalls.length > 0) {
                     root.currentWallpaper = nextWalls[0]
                 }
             }

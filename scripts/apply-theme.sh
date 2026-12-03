@@ -79,11 +79,22 @@ apply_wallpaper_img() {
     swww img "$img" --transition-type grow --transition-fps 60 >/dev/null 2>&1 || true
   elif command -v hyprpaper >/dev/null 2>&1; then
     if ! pgrep -x hyprpaper >/dev/null 2>&1; then
-      nohup hyprpaper >/dev/null 2>&1 &
-      sleep 0.4
+      if command -v hyprctl >/dev/null 2>&1 && hyprctl instances >/dev/null 2>&1; then
+        hyprctl dispatch 'hl.dsp.exec_cmd("hyprpaper")' >/dev/null 2>&1 || true
+      else
+        nohup hyprpaper >/dev/null 2>&1 &
+      fi
+      local i
+      for i in 1 2 3 4 5 6 7 8 9 10; do
+        hyprctl hyprpaper listactive >/dev/null 2>&1 && break
+        sleep 0.2
+      done
     fi
-    hyprctl hyprpaper preload "$img" >/dev/null 2>&1 || true
-    hyprctl hyprpaper wallpaper ",$img" >/dev/null 2>&1 || true
+    # hyprpaper >= 0.8 uses `wallpaper ",<path>"` directly; fallback to preload+wallpaper for older versions
+    if ! hyprctl hyprpaper wallpaper ",$img" >/dev/null 2>&1; then
+      hyprctl hyprpaper preload "$img" >/dev/null 2>&1 || true
+      hyprctl hyprpaper wallpaper ",$img" >/dev/null 2>&1 || true
+    fi
   fi
 }
 
