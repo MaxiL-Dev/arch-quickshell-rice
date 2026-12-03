@@ -58,6 +58,7 @@ Item {
     component ControlPill: Rectangle {
         id: pill
         property string icon: ""
+        property bool useWifiCanvas: false
         property string title: ""
         property string subtitle: ""
         property bool active: false
@@ -92,10 +93,24 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
+                    visible: !pill.useWifiCanvas
                     text: pill.icon
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 16
                     color: pill.active ? Theme.bg : Theme.fg
+                }
+
+                WifiArcIcon {
+                    anchors.centerIn: parent
+                    visible: pill.useWifiCanvas
+                    width: 16
+                    height: 16
+                    bars: Services.NetworkService.wifiBars
+                    activeColor: pill.active ? Theme.bg : Theme.fg
+                    inactiveColor: pill.active
+                        ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.28)
+                        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.35)
+                    dotColor: pill.active ? Theme.bg : Theme.fg
                 }
             }
 
@@ -174,9 +189,9 @@ Item {
                         columnSpacing: 10
                         rowSpacing: 10
 
-                        // Wi-Fi / Ethernet
+                        // Wi-Fi / Ethernet (always uses the 3-arc Wi-Fi Canvas icon for visual consistency)
                         ControlPill {
-                            icon: Services.NetworkService.icon
+                            useWifiCanvas: true
                             title: "Wi-Fi"
                             subtitle: {
                                 if (Services.NetworkService.isWifi && Services.NetworkService.connectedSsid !== "") {
@@ -456,7 +471,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: 170
+                    Layout.minimumHeight: 96
                     radius: 18
                     color: root.cardColor
 

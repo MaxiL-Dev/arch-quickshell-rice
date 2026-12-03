@@ -36,6 +36,15 @@ Singleton {
         return "󰤟"
     }
 
+    readonly property int wifiBars: {
+        if (!connected) return -1
+        if (isWired) return 3
+        if (signalStrength >= 70) return 3
+        if (signalStrength >= 40) return 2
+        if (signalStrength >= 15) return 1
+        return 0
+    }
+
     function _splitEscapedNmcli(line) {
         const fields = []
         let cur = ""
