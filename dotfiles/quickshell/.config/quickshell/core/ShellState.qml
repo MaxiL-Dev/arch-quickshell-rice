@@ -1,0 +1,141 @@
+pragma Singleton
+import Quickshell
+import QtQuick
+
+Singleton {
+    id: root
+
+    // Valid modes:
+    // "idle", "hoverClock", "calendar", "media", "controlCenter",
+    // "launcher", "powerMenu", "themePicker", "wallpaperPicker",
+    // "osd", "toast", "polkit"
+    property string activeMode: "idle"
+
+    // Transient payload hints for OSD / Toast / Submenus
+    property string controlCenterSubmenu: ""
+    property bool settingsWindowOpen: false
+
+    readonly property var validModes: [
+        "idle",
+        "hoverClock",
+        "calendar",
+        "media",
+        "controlCenter",
+        "launcher",
+        "powerMenu",
+        "themePicker",
+        "wallpaperPicker",
+        "osd",
+        "toast",
+        "polkit"
+    ]
+
+    readonly property var interactiveModes: [
+        "calendar",
+        "media",
+        "controlCenter",
+        "launcher",
+        "powerMenu",
+        "themePicker",
+        "wallpaperPicker",
+        "polkit"
+    ]
+
+    readonly property var keyboardInputModes: [
+        "launcher",
+        "powerMenu",
+        "themePicker",
+        "wallpaperPicker",
+        "polkit"
+    ]
+
+    readonly property var transientModes: ["osd", "toast"]
+
+    readonly property bool isIdle: activeMode === "idle"
+    readonly property bool isExpanded: activeMode !== "idle" && activeMode !== "hoverClock"
+    readonly property bool isInteractive: interactiveModes.indexOf(activeMode) !== -1
+    readonly property bool isTransient: transientModes.indexOf(activeMode) !== -1
+    readonly property bool needsKeyboardFocus: keyboardInputModes.indexOf(activeMode) !== -1
+    readonly property bool showScrim: isInteractive && activeMode !== "polkit"
+
+    function _isValid(mode) {
+        return validModes.indexOf(mode) !== -1
+    }
+
+    function open(mode) {
+        if (!_isValid(mode)) {
+            console.warn("ShellState.open: unknown mode", mode)
+            return false
+        }
+
+        if (mode === "idle") {
+            close()
+            return true
+        }
+
+        // Priority rule: transient modes (osd/toast) must not interrupt active interactive views
+        if (transientModes.indexOf(mode) !== -1 && isInteractive) {
+            return false
+        }
+
+        // Priority rule: hoverClock only activates from idle
+        if (mode === "hoverClock" && activeMode !== "idle") {
+            return false
+        }
+
+        if (mode !== "controlCenter") {
+            controlCenterSubmenu = ""
+        }
+
+        activeMode = mode
+        return true
+    }
+
+    function toggle(mode) {
+        if (!_isValid(mode)) {
+            console.warn("ShellState.toggle: unknown mode", mode)
+            return
+        }
+
+        if (activeMode === mode) {
+            close()
+        } else {
+            open(mode)
+        }
+    }
+
+    function close() {
+        controlCenterSubmenu = ""
+        activeMode = "idle"
+    }
+
+    function closeIf(mode) {
+        if (activeMode === mode) {
+            close()
+        }
+    }
+
+    function setHoverClock(hovered) {
+        if (hovered) {
+            if (activeMode === "idle") {
+                activeMode = "hoverClock"
+            }
+        } else {
+            if (activeMode === "hoverClock") {
+                activeMode = "idle"
+            }
+        }
+    }
+
+    function openSettings() {
+        settingsWindowOpen = true
+    }
+
+    function closeSettings() {
+        settingsWindowOpen = false
+    }
+
+    function toggleSettings() {
+        settingsWindowOpen = !settingsWindowOpen
+    }
+}
