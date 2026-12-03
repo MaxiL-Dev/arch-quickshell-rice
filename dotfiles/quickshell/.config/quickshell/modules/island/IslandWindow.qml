@@ -107,6 +107,7 @@ Scope {
                 : "idle"
 
             readonly property bool isExpandedHere: modeHere !== "idle"
+            readonly property bool isIdleHovered: !isExpandedHere && idlePill.isIdleHovered
             readonly property bool showSatellitesHere: !isExpandedHere || modeHere === "clockWeek" || modeHere === "calendar"
 
             function targetWidthFor(mode) {
@@ -133,7 +134,7 @@ Scope {
                 case "toast":
                     return 390
                 default:
-                    return idlePill.implicitWidth
+                    return isIdleHovered ? 112 : Config.collapsedWidth
                 }
             }
 
@@ -161,7 +162,7 @@ Scope {
                 case "toast":
                     return 92
                 default:
-                    return Config.collapsedHeight
+                    return isIdleHovered ? 44 : Config.collapsedHeight
                 }
             }
 
@@ -196,7 +197,7 @@ Scope {
 
                 implicitHeight: screenScope.isExpandedHere
                     ? Math.min((screenScope.modelData.height || 900) - 24, 580)
-                    : (Config.collapsedHeight + (Config.notchMode ? 0 : Config.edgeGap) + 12)
+                    : (Math.max(44, Config.collapsedHeight) + (Config.notchMode ? 0 : Config.edgeGap) + 16)
 
                 color: "transparent"
                 WlrLayershell.layer: Core.ShellState.needsKeyboardFocus ? WlrLayer.Overlay : WlrLayer.Top
@@ -221,7 +222,15 @@ Scope {
                         anchors.top: parent.top
                         anchors.topMargin: Config.notchMode ? 0 : Config.edgeGap
                         anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 8
+                        spacing: screenScope.isIdleHovered ? 12 : 8
+
+                        Behavior on spacing {
+                            NumberAnimation {
+                                duration: Config.reducedMotion ? 100 : 180
+                                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
+                                easing.overshoot: 1.15
+                            }
+                        }
 
                         LeftSatellite {
                             id: leftSat
@@ -243,6 +252,7 @@ Scope {
                             implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
                             implicitHeight: targetH
                             topFlat: Config.notchMode
+                            swellMode: !screenScope.isExpandedHere
                             cornerRadius: {
                                 if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") return 24
                                 if (screenScope.isExpandedHere) return Config.expandedRadius
@@ -252,11 +262,23 @@ Scope {
                             clip: true
 
                             Behavior on implicitWidth {
-                                NumberAnimation { duration: Config.reducedMotion ? 120 : 240; easing.type: Easing.OutCubic }
+                                NumberAnimation {
+                                    duration: screenScope.isExpandedHere
+                                        ? (Config.reducedMotion ? 120 : 240)
+                                        : (Config.reducedMotion ? 100 : 180)
+                                    easing.type: screenScope.isExpandedHere || Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
+                                    easing.overshoot: 1.15
+                                }
                             }
 
                             Behavior on implicitHeight {
-                                NumberAnimation { duration: Config.reducedMotion ? 120 : 240; easing.type: Easing.OutCubic }
+                                NumberAnimation {
+                                    duration: screenScope.isExpandedHere
+                                        ? (Config.reducedMotion ? 120 : 240)
+                                        : (Config.reducedMotion ? 100 : 180)
+                                    easing.type: screenScope.isExpandedHere || Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
+                                    easing.overshoot: 1.15
+                                }
                             }
 
                             IdlePill {

@@ -1,31 +1,23 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell.Hyprland
 import qs.config
 import qs.core as Core
-import qs.services as Services
 
 Item {
     id: root
 
-    property bool hovered: pillMouse.containsMouse
+    readonly property bool hovered: pillMouse.containsMouse
+    readonly property bool isIdleHovered: Config.stageLiftOnHover
+        && Core.ShellState.activeMode === "idle"
+        && hovered
+
     property string timeText: ""
-    property string dateText: ""
 
-    readonly property bool showDate: (Core.ShellState.activeMode === "hoverClock" || hovered) && !Config.gameMode
-
-    implicitWidth: Math.max(Config.collapsedWidth, contentRow.implicitWidth + Config.innerPadding * 2)
-    implicitHeight: Config.collapsedHeight
-
-    Behavior on implicitWidth {
-        enabled: !Config.reducedMotion
-        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
-    }
+    implicitWidth: isIdleHovered ? 112 : Config.collapsedWidth
+    implicitHeight: isIdleHovered ? 44 : Config.collapsedHeight
 
     function updateClock() {
-        const now = new Date()
-        timeText = Core.DateUtils.formatTime(now)
-        dateText = Core.DateUtils.formatHoverDate(now)
+        timeText = Core.DateUtils.formatTime(new Date())
     }
 
     Component.onCompleted: updateClock()
@@ -37,49 +29,23 @@ Item {
         onTriggered: root.updateClock()
     }
 
-    RowLayout {
-        id: contentRow
+    // Centered clock only (no date swap, no color/border change on hover)
+    Text {
+        id: clockText
         anchors.centerIn: parent
-        spacing: 8
+        text: root.timeText
+        font.family: Theme.fontFamily
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+        font.letterSpacing: 0.3
+        color: Theme.fg
+        scale: root.isIdleHovered ? 1.12 : 1.0
 
-        // Current time (HH:mm)
-        Text {
-            text: root.timeText
-            font.family: Theme.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.3
-            color: Theme.fg
-        }
-
-        // Hover-expanded day & date (e.g. SAB 12)
-        Item {
-            id: dateWrapper
-            Layout.preferredWidth: root.showDate ? dateLabel.implicitWidth + 4 : 0
-            Layout.preferredHeight: 20
-            clip: true
-            visible: Layout.preferredWidth > 0
-
-            Behavior on Layout.preferredWidth {
-                enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-            }
-
-            Text {
-                id: dateLabel
-                anchors.centerIn: parent
-                text: root.dateText
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeXs
-                font.weight: Font.DemiBold
-                font.letterSpacing: 0.3
-                color: Theme.fgMuted
-                opacity: root.showDate ? 1.0 : 0.0
-
-                Behavior on opacity {
-                    enabled: !Config.reducedMotion
-                    NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Config.reducedMotion ? 100 : 180
+                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
+                easing.overshoot: 1.15
             }
         }
     }
@@ -88,9 +54,8 @@ Item {
         id: pillMouse
         anchors.fill: parent
         hoverEnabled: true
+        enabled: Core.ShellState.activeMode === "idle"
         cursorShape: Qt.PointingHandCursor
-        onEntered: Core.ShellState.setHoverClock(true)
-        onExited: Core.ShellState.setHoverClock(false)
         onClicked: Core.ShellState.open("clockWeek")
         onWheel: (wheel) => {
             const dir = wheel.angleDelta.y > 0 ? "e-1" : "e+1"

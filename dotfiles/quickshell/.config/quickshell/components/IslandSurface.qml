@@ -6,6 +6,7 @@ Rectangle {
 
     property bool topFlat: false
     property bool elevated: false
+    property bool swellMode: false
     property int cornerRadius: Theme.radiusLg
 
     color: Theme.bgAlpha
@@ -30,6 +31,12 @@ Rectangle {
     }
 
     Behavior on radius {
-        NumberAnimation { duration: Config.reducedMotion ? 120 : 240; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            duration: root.swellMode
+                ? (Config.reducedMotion ? 100 : 180)
+                : (Config.reducedMotion ? 120 : 240)
+            easing.type: root.swellMode && !Config.reducedMotion ? Easing.OutBack : Easing.OutCubic
+            easing.overshoot: 1.15
+        }
     }
 }
