@@ -14,26 +14,59 @@ Singleton {
     property string brightnessBackend: "none" // "brightnessctl", "ddcutil", "none"
     property bool _emitOsdOnNextRead: false
 
-    // Hyprland monitor metadata enriched with refreshRate
+    // Hyprland monitor metadata enriched with refreshRate and availableModes
     property var monitorExtras: ({})
     readonly property var monitors: {
         const list = Hyprland.monitors ? Hyprland.monitors.values : []
         const out = []
+        const seenNames = {}
         for (let i = 0; i < list.length; i++) {
             const m = list[i]
             if (!m) continue
+            seenNames[m.name] = true
             const extra = monitorExtras[m.name] || {}
             const ipc = m.lastIpcObject || {}
+            const w = m.width > 0 ? m.width : (extra.width || ipc.width || 0)
+            const h = m.height > 0 ? m.height : (extra.height || ipc.height || 0)
+            const hzRaw = extra.refreshRate || ipc.refreshRate || 60
+            const sc = m.scale > 0 ? m.scale : (extra.scale || ipc.scale || 1.0)
+            const bSupported = isMonitorBrightnessSupported(m.name)
             out.push({
                 name: m.name,
-                width: (m.width > 0 ? m.width : (extra.width || ipc.width || 0)),
-                height: (m.height > 0 ? m.height : (extra.height || ipc.height || 0)),
-                scale: (m.scale > 0 ? m.scale : (extra.scale || ipc.scale || 1.0)),
-                focused: m.focused,
-                x: m.x || extra.x || ipc.x || 0,
-                y: m.y || extra.y || ipc.y || 0,
-                refreshRate: extra.refreshRate || ipc.refreshRate || 60,
-                transform: extra.transform || ipc.transform || 0
+                width: w,
+                height: h,
+                refreshRate: Math.round(hzRaw),
+                rawRefreshRate: hzRaw,
+                scale: sc,
+                focused: !!m.focused,
+                x: m.x !== undefined ? m.x : (extra.x || ipc.x || 0),
+                y: m.y !== undefined ? m.y : (extra.y || ipc.y || 0),
+                transform: extra.transform || ipc.transform || 0,
+                availableModes: extra.availableModes || ipc.availableModes || [],
+                brightness: bSupported ? brightnessPercent : 100,
+                brightnessSupported: bSupported
+            })
+        }
+
+        // Fallback if hyprctl monitors -j populated before Hyprland.monitors
+        for (const name in monitorExtras) {
+            if (seenNames[name]) continue
+            const extra = monitorExtras[name]
+            const bSupported = isMonitorBrightnessSupported(name)
+            out.push({
+                name: name,
+                width: extra.width || 0,
+                height: extra.height || 0,
+                refreshRate: Math.round(extra.refreshRate || 60),
+                rawRefreshRate: extra.refreshRate || 60,
+                scale: extra.scale || 1.0,
+                focused: !!extra.focused,
+                x: extra.x || 0,
+                y: extra.y || 0,
+                transform: extra.transform || 0,
+                availableModes: extra.availableModes || [],
+                brightness: bSupported ? brightnessPercent : 100,
+                brightnessSupported: bSupported
             })
         }
         return out
@@ -52,6 +85,23 @@ Singleton {
 
     signal osdTriggered(string label, string glyph, int percent)
 
+    function isInternalMonitor(name) {
+        const n = (name || "").toUpperCase()
+        return n.indexOf("EDP") === 0 || n.indexOf("LVDS") === 0 || n.indexOf("DSI") === 0
+    }
+
+    function isMonitorBrightnessSupported(name) {
+        if (!brightnessAvailable) return false
+        if (brightnessBackend === "brightnessctl") {
+            return SystemInfo.isLaptop && isInternalMonitor(name)
+        }
+        if (brightnessBackend === "ddcutil") {
+            const n = (name || "").toUpperCase()
+            return n.indexOf("DP") === 0 || n.indexOf("HDMI") === 0
+        }
+        return false
+    }
+
     function refreshAll() {
         refreshMonitors()
         refreshBrightness(false)
@@ -64,18 +114,38 @@ Singleton {
         }
     }
 
+    function _findMonitor(name) {
+        for (let i = 0; i < monitors.length; i++) {
+            if (monitors[i].name === name) return monitors[i]
+        }
+        return null
+    }
+
+    function _applyMonitorLua(name, modeStr, posStr, scaleVal) {
+        const luaSpec = `hl.monitor({ output = "${name}", mode = "${modeStr}", position = "${posStr}", scale = ${scaleVal} })`
+        monitorConfigProc.command = ["hyprctl", "eval", luaSpec]
+        monitorConfigProc.running = true
+    }
+
     function setMonitorScale(name, nextScale) {
         if (!name) return
-        const extra = monitorExtras[name]
+        const m = _findMonitor(name)
         let modeStr = "preferred"
         let posStr = "auto"
-        if (extra && extra.width > 0 && extra.height > 0) {
-            modeStr = extra.width + "x" + extra.height + "@" + Math.round(extra.refreshRate || 60)
-            posStr = extra.x + "x" + extra.y
+        if (m && m.width > 0 && m.height > 0) {
+            modeStr = m.width + "x" + m.height + "@" + Math.round(m.rawRefreshRate || m.refreshRate || 60)
+            posStr = m.x + "x" + m.y
         }
-        const luaSpec = `hl.monitor({ output = "${name}", mode = "${modeStr}", position = "${posStr}", scale = ${nextScale} })`
-        setScaleProc.command = ["hyprctl", "eval", luaSpec]
-        setScaleProc.running = true
+        _applyMonitorLua(name, modeStr, posStr, nextScale)
+    }
+
+    function setMonitorMode(name, rawMode) {
+        if (!name || !rawMode) return
+        const m = _findMonitor(name)
+        const modeClean = String(rawMode).replace(/Hz$/i, "")
+        const posStr = m ? (m.x + "x" + m.y) : "auto"
+        const scaleVal = m ? m.scale : 1.0
+        _applyMonitorLua(name, modeClean, posStr, scaleVal)
     }
 
     function refreshBrightness(showOsd) {
@@ -107,6 +177,11 @@ Singleton {
         }
     }
 
+    function setMonitorBrightness(name, pct) {
+        if (!isMonitorBrightnessSupported(name)) return
+        setBrightness(pct)
+    }
+
     function stepBrightness(deltaPercent) {
         if (!brightnessAvailable) return
         setBrightness(brightnessPercent + deltaPercent)
@@ -116,7 +191,10 @@ Singleton {
         if (!nightLightSupported) return
         if (nightLightEnabled) {
             nightLightEnabled = false
-            nightLightProc.command = ["pkill", "-x", "hyprsunset"]
+            nightLightProc.command = [
+                "sh", "-c",
+                "(hyprctl hyprsunset identity >/dev/null 2>&1 || pkill -x hyprsunset >/dev/null 2>&1) || true"
+            ]
             nightLightProc.running = true
         } else {
             nightLightEnabled = true
@@ -124,9 +202,12 @@ Singleton {
         }
     }
 
-    function setNightLightTemp(kelvin) {
-        const clamped = Math.max(2500, Math.min(6500, Math.round(kelvin / 100) * 100))
+    function setNightLightTemp(kelvin, autoEnable) {
+        const clamped = Math.max(2500, Math.min(6500, Math.round(kelvin / 50) * 50))
         nightLightTemp = clamped
+        if (autoEnable && nightLightSupported && !nightLightEnabled) {
+            nightLightEnabled = true
+        }
         if (nightLightSupported && nightLightEnabled) {
             _applyNightLightProc()
         }
@@ -135,7 +216,7 @@ Singleton {
     function _applyNightLightProc() {
         nightLightProc.command = [
             "sh", "-c",
-            `pgrep -x hyprsunset >/dev/null && hyprctl hyprsunset temperature ${root.nightLightTemp} || nohup hyprsunset -t ${root.nightLightTemp} >/dev/null 2>&1 &`
+            `if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature ${root.nightLightTemp} >/dev/null 2>&1 || true; else nohup hyprsunset -t ${root.nightLightTemp} >/dev/null 2>&1 & fi`
         ]
         nightLightProc.running = true
     }
@@ -153,6 +234,19 @@ Singleton {
         function onIsLaptopChanged() {
             if (SystemInfo.isLaptop) {
                 root.refreshBrightness(false)
+            }
+        }
+    }
+
+    property Connections _hyprConn: Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (!event) return
+            const n = event.name
+            if (n === "monitoradded" || n === "monitoraddedv2"
+                    || n === "monitorremoved" || n === "monitorremovedv2"
+                    || n === "configreloaded") {
+                Qt.callLater(root.refreshMonitors)
             }
         }
     }
@@ -210,8 +304,10 @@ Singleton {
                             x: m.x,
                             y: m.y,
                             scale: m.scale,
+                            focused: !!m.focused,
                             refreshRate: m.refreshRate,
-                            transform: m.transform
+                            transform: m.transform,
+                            availableModes: m.availableModes || []
                         }
                     }
                     root.monitorExtras = map
@@ -300,11 +396,11 @@ Singleton {
         id: nightLightProc
     }
 
-    property Process _setScaleProc: Process {
-        id: setScaleProc
+    property Process _monitorConfigProc: Process {
+        id: monitorConfigProc
         onExited: (exitCode) => {
             if (exitCode === 0) {
-                root.refreshMonitors()
+                Qt.callLater(root.refreshMonitors)
             }
         }
     }

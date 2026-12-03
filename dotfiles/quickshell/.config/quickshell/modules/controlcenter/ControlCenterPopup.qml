@@ -13,10 +13,10 @@ Item {
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
     property string _loadedSubmenu: currentSubmenu
     readonly property int desiredHeight: {
-        if ((currentSubmenu === "wifi" || currentSubmenu === "bluetooth" || currentSubmenu === "sound")
+        if ((currentSubmenu === "wifi" || currentSubmenu === "bluetooth" || currentSubmenu === "sound" || currentSubmenu === "display")
                 && subLoader.item
                 && subLoader.item.desiredContentHeight !== undefined) {
-            const maxH = currentSubmenu === "sound" ? 548 : 504
+            const maxH = (currentSubmenu === "sound" || currentSubmenu === "display") ? 548 : 504
             return Math.min(maxH, Math.max(228, subLoader.item.desiredContentHeight + 28))
         }
         return 494
@@ -71,6 +71,8 @@ Item {
             if (Services.BluetoothService.available && Services.BluetoothService.powered) {
                 Services.BluetoothService.startScan()
             }
+        } else if (name === "display") {
+            Services.DisplayService.refreshAll()
         }
     }
 
@@ -448,6 +450,13 @@ Item {
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
                                 color: Theme.fg
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openSubmenu("display")
+                                }
                             }
 
                             Rectangle {
@@ -560,6 +569,7 @@ Item {
                         && root.currentSubmenu !== "wifi"
                         && root.currentSubmenu !== "bluetooth"
                         && root.currentSubmenu !== "sound"
+                        && root.currentSubmenu !== "display"
                     spacing: 8
 
                     Rectangle {
