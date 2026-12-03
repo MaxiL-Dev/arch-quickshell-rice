@@ -66,7 +66,10 @@ EOF
     local acc_hex brd_hex
     acc_hex="$(strip_hash "$acc")"
     brd_hex="$(strip_hash "$brd")"
-    hyprctl --batch "keyword general:col.active_border rgb(${acc_hex}) ; keyword general:col.inactive_border rgba(${brd_hex}aa)" >/dev/null 2>&1 || true
+    # Hyprland >= 0.57 uses Lua eval; fallback to keyword batch on older versions
+    if ! hyprctl eval "hl.config({ general = { col = { active_border = \"rgb(${acc_hex})\", inactive_border = \"rgba(${brd_hex}aa)\" } } })" >/dev/null 2>&1; then
+      hyprctl --batch "keyword general:col.active_border rgb(${acc_hex}) ; keyword general:col.inactive_border rgba(${brd_hex}aa)" >/dev/null 2>&1 || true
+    fi
   fi
 }
 
@@ -97,6 +100,12 @@ apply_wallpaper_img() {
     fi
   fi
 }
+
+[[ $# -ge 1 ]] || usage
+
+if [[ $# -eq 1 && "$1" != -* ]]; then
+  set -- --theme "$1"
+fi
 
 [[ $# -ge 2 ]] || usage
 

@@ -1,0 +1,15 @@
+{
+  "id": "rose-pine",
+  "name": "Rose Pine",
+  "background": "#191724",
+  "surface": "#1f1d2e",
+  "surfaceAlt": "#26233a",
+  "foreground": "#e0def4",
+  "subtext": "#908caa",
+  "accent": "#ebbcba",
+  "success": "#9ccfd8",
+  "warning": "#f6c177",
+  "urgent": "#eb6f92",
+  "border": "#403d52",
+  "preview": ["#eb6f92", "#9ccfd8", "#f6c177", "#31748f", "#c4a7e7", "#ebbcba"]
+}

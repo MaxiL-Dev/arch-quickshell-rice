@@ -1,0 +1,15 @@
+{
+  "id": "horizon",
+  "name": "Horizon Dark",
+  "background": "#1c1e26",
+  "surface": "#232530",
+  "surfaceAlt": "#2e303e",
+  "foreground": "#e3d4c8",
+  "subtext": "#9b938e",
+  "accent": "#e95678",
+  "success": "#29d398",
+  "warning": "#fac29a",
+  "urgent": "#e95678",
+  "border": "#3c3f4c",
+  "preview": ["#e95678", "#29d398", "#fac29a", "#26bbd9", "#ee64ac", "#59e1e3"]
+}

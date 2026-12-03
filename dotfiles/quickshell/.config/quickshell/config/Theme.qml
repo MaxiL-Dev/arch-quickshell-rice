@@ -14,22 +14,28 @@ Singleton {
     readonly property string iconFontFamily: "JetBrainsMono Nerd Font"
     readonly property alias colors: colorAdapter
 
-    // Pure OLED surfaces & warm typography tokens
+    // Pure OLED outer surfaces & theme-reactive inner tokens
     readonly property color bg: "#000000"
     readonly property color bgAlpha: "#000000"
-    readonly property color surface: "#141416"
-    readonly property color surfaceHover: "#1F1F23"
-    readonly property color border: "#262626"
-    readonly property color fg: "#EAE3D2"
-    readonly property color fgMuted: "#9C968B"
+    readonly property color surface: colorAdapter.surface !== "" ? colorAdapter.surface : "#141416"
+    readonly property color surfaceHover: colorAdapter.surfaceHover !== ""
+        ? colorAdapter.surfaceHover
+        : (colorAdapter.surfaceAlt !== "" ? colorAdapter.surfaceAlt : "#1F1F23")
+    readonly property color border: colorAdapter.border !== "" ? colorAdapter.border : "#262626"
+    readonly property color fg: colorAdapter.fg !== ""
+        ? colorAdapter.fg
+        : (colorAdapter.foreground !== "" ? colorAdapter.foreground : "#EAE3D2")
+    readonly property color fgMuted: colorAdapter.fgMuted !== ""
+        ? colorAdapter.fgMuted
+        : (colorAdapter.subtext !== "" ? colorAdapter.subtext : "#9C968B")
     readonly property color navButtonBg: "#121214"
     readonly property color weekdayMuted: "#7A766F"
     readonly property color dayOutOfMonth: "#424246"
     readonly property color accent: colorAdapter.accent !== "" ? colorAdapter.accent : "#4FD1A5"
-    readonly property color accentFg: bg
-    readonly property color success: colorAdapter.success
-    readonly property color warning: colorAdapter.warning
-    readonly property color urgent: colorAdapter.urgent
+    readonly property color accentFg: colorAdapter.accentFg !== "" ? colorAdapter.accentFg : bg
+    readonly property color success: colorAdapter.success !== "" ? colorAdapter.success : "#4FD1A5"
+    readonly property color warning: colorAdapter.warning !== "" ? colorAdapter.warning : "#D8B979"
+    readonly property color urgent: colorAdapter.urgent !== "" ? colorAdapter.urgent : "#D96B6B"
 
     // Typography & geometry tokens
     readonly property int fontSizeXs: 10

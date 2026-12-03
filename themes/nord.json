@@ -1,0 +1,15 @@
+{
+  "id": "nord",
+  "name": "Nord Polar",
+  "background": "#2e3440",
+  "surface": "#3b4252",
+  "surfaceAlt": "#434c5e",
+  "foreground": "#eceff4",
+  "subtext": "#d8dee9",
+  "accent": "#88c0d0",
+  "success": "#a3be8c",
+  "warning": "#ebcb8b",
+  "urgent": "#bf616a",
+  "border": "#4c566a",
+  "preview": ["#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#88c0d0"]
+}

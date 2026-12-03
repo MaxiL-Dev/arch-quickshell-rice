@@ -59,7 +59,14 @@ Singleton {
             if [ -d "${root.repoThemesDir}" ]; then
               for f in "${root.repoThemesDir}"/*.json; do
                 [ -f "$f" ] || continue
-                jq -c '{id: (.id // ""), name: (.name // ""), colors: [(.background // "#000000"), (.surface // "#141416"), (.fg // .foreground // "#EAE3D2"), (.accent // "#4FD1A5"), (.warning // "#D8B979"), (.urgent // "#D96B6B")]}' "$f" 2>/dev/null | sed 's/^/THEME:/'
+                jq -c '{
+                  id: (.id // ""),
+                  name: (.name // ""),
+                  cardBg: (.cardBg // .background // .surface // "#141416"),
+                  fg: (.fg // .foreground // "#EAE3D2"),
+                  preview: (if (.preview | type) == "array" and (.preview | length) >= 6 then .preview[0:6] else [(.urgent // "#D96B6B"), (.success // "#4FD1A5"), (.warning // "#D8B979"), (.accent // "#4FD1A5"), (.border // "#585b70"), (.subtext // "#9C968B")] end),
+                  colors: [(.background // "#000000"), (.surface // "#141416"), (.fg // .foreground // "#EAE3D2"), (.accent // "#4FD1A5"), (.warning // "#D8B979"), (.urgent // "#D96B6B")]
+                }' "$f" 2>/dev/null | sed 's/^/THEME:/'
               done
             fi
             if [ -d "${root.wallpapersDir}" ]; then
@@ -94,6 +101,9 @@ Singleton {
                     nextThemes.push({
                         id: "material-you",
                         name: "Material You (Auto)",
+                        cardBg: Theme.surface,
+                        fg: Theme.fg,
+                        preview: [Theme.urgent, Theme.success, Theme.warning, Theme.accent, Theme.border, Theme.fgMuted],
                         colors: [Theme.bg, Theme.surface, Theme.fg, Theme.accent, Theme.warning, Theme.urgent]
                     })
                 }

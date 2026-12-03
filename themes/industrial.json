@@ -1,0 +1,15 @@
+{
+  "id": "industrial",
+  "name": "Industrial OLED",
+  "background": "#0c0d0e",
+  "surface": "#16181a",
+  "surfaceAlt": "#212427",
+  "foreground": "#e2e4e6",
+  "subtext": "#8b9096",
+  "accent": "#ff8c42",
+  "success": "#5ce0b8",
+  "warning": "#e6b450",
+  "urgent": "#e05a5a",
+  "border": "#2a2e32",
+  "preview": ["#e05a5a", "#5ce0b8", "#e6b450", "#5fa8d3", "#b388eb", "#ff8c42"]
+}

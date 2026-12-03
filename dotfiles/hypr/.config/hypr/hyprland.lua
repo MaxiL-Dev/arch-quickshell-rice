@@ -384,6 +384,7 @@ local host = (host_chunk and host_chunk()) or {}
 
 local qs_cmd = host.qs_cmd or "qs"
 hl.on("hyprland.start", function()
+    hl.exec_cmd([[sh -c 'theme_id="oled"; cfg="$HOME/.config/quickshell/settings.json"; if [ -f "$cfg" ] && command -v jq >/dev/null 2>&1; then t="$(jq -r ".activeTheme // \"oled\"" "$cfg" 2>/dev/null)"; [ -n "$t" ] && theme_id="$t"; fi; if [ -x "$HOME/arch-quickshell-rice/scripts/apply-theme.sh" ]; then bash "$HOME/arch-quickshell-rice/scripts/apply-theme.sh" --theme "$theme_id" >/dev/null 2>&1 || true; fi']])
     hl.exec_cmd([[sh -c 'if command -v hyprpaper >/dev/null 2>&1; then pgrep -x hyprpaper >/dev/null || nohup hyprpaper >/dev/null 2>&1 & wp_cache="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/current-wallpaper"; if [ -f "$wp_cache" ]; then wp="$(cat "$wp_cache")"; if [ -f "$wp" ]; then for _ in 1 2 3 4 5 6 7 8; do hyprctl hyprpaper wallpaper ",$wp" >/dev/null 2>&1 && break; sleep 0.25; done; fi; fi; fi']])
     hl.exec_cmd("sh -c 'pgrep -x qs >/dev/null || pgrep -x quickshell >/dev/null || " .. qs_cmd .. "'")
 end)

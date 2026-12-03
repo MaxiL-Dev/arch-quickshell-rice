@@ -10,5 +10,6 @@
   "success": "#9ece6a",
   "warning": "#e0af68",
   "urgent": "#f7768e",
-  "border": "#414868"
+  "border": "#414868",
+  "preview": ["#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#73daca"]
 }

@@ -113,13 +113,13 @@ Scope {
                 && !isExpandedHere
                 && Core.ShellState.activeMode === "idle"
                 && idleHoverArea.containsMouse
-            readonly property bool satellitesFitWallpaper: (screenScope.modelData.width || 1280) >= (targetWidthFor("wallpaperPicker") + 108)
+            readonly property bool satellitesFitWideSwitcher: (screenScope.modelData.width || 1280) >= (targetWidthFor("wallpaperPicker") + 108)
             readonly property bool showSatellitesHere: !isExpandedHere
                 || modeHere === "clockWeek"
                 || modeHere === "calendar"
                 || modeHere === "launcher"
                 || modeHere === "controlCenter"
-                || (modeHere === "wallpaperPicker" && satellitesFitWallpaper)
+                || ((modeHere === "wallpaperPicker" || modeHere === "themePicker") && satellitesFitWideSwitcher)
 
             function targetWidthFor(mode) {
                 switch (mode) {
@@ -136,7 +136,6 @@ Scope {
                 case "powerMenu":
                     return 500
                 case "themePicker":
-                    return 560
                 case "wallpaperPicker":
                     return Math.min(780, Math.max(300, (screenScope.modelData.width || 1280) - 140))
                 case "polkit":
@@ -165,7 +164,6 @@ Scope {
                 case "powerMenu":
                     return 126
                 case "themePicker":
-                    return 210
                 case "wallpaperPicker":
                     return 224
                 case "polkit":
@@ -287,7 +285,9 @@ Scope {
                                 topFlat: Config.notchMode
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
-                                    if (screenScope.stageModeHere === "launcher" || screenScope.stageModeHere === "wallpaperPicker") return 26
+                                    if (screenScope.stageModeHere === "launcher"
+                                            || screenScope.stageModeHere === "wallpaperPicker"
+                                            || screenScope.stageModeHere === "themePicker") return 26
                                     if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
                                     if (screenScope.isStageExpandedHere) return Config.expandedRadius
                                     return Math.round(targetH / 2)
@@ -297,6 +297,7 @@ Scope {
                                     && screenScope.stageModeHere !== "calendar"
                                     && screenScope.stageModeHere !== "launcher"
                                     && screenScope.stageModeHere !== "wallpaperPicker"
+                                    && screenScope.stageModeHere !== "themePicker"
                                 clip: true
 
                                 Behavior on y {
@@ -427,7 +428,16 @@ Scope {
 
                                 ThemePickerView {
                                     anchors.fill: parent
-                                    visible: screenScope.stageModeHere === "themePicker"
+                                    opacity: screenScope.stageModeHere === "themePicker" ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: screenScope.stageModeHere === "themePicker"
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 220
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                 }
 
                                 WallpaperPickerView {
