@@ -10,37 +10,10 @@ Item {
 
     signal backRequested()
 
+    clip: true
     readonly property var net: Services.NetworkService
     property string passwordTargetSsid: ""
     readonly property var availableNetworks: net.availableNetworks || []
-
-    readonly property int desiredContentHeight: {
-        let h = 28 + 12 // Header + top spacing
-        if (!net.hasWifiDevice) {
-            if (net.ethernetConnected) h += 64 + 10
-            h += 108
-            return h
-        }
-        if (!net.wifiEnabled) {
-            h += 140
-            return h
-        }
-        if (net.isWifi && net.connectedSsid !== "") {
-            h += 68 + 10
-        }
-        if (net.lastError !== "") {
-            h += 38 + 10
-        }
-        h += 20 + 8 // "Redes" header + spacing
-        const rows = availableNetworks.length
-        if (rows === 0) {
-            h += 96
-        } else {
-            const listH = rows * 58 + Math.max(0, rows - 1) * 8 + (passwordTargetSsid !== "" ? 84 : 0)
-            h += Math.min(310, listH)
-        }
-        return h
-    }
 
     function isSecured(sec) {
         return sec !== undefined && sec !== null && sec !== "" && sec !== "--"
@@ -453,7 +426,7 @@ Item {
         // Empty / degraded state when no Wi-Fi device or Wi-Fi disabled
         Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            implicitHeight: 136
             visible: !root.net.hasWifiDevice || !root.net.wifiEnabled
             radius: 18
             color: "#161514"
@@ -500,7 +473,7 @@ Item {
         // Empty state when Wi-Fi is enabled but no other networks were found
         Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            implicitHeight: 84
             visible: root.net.hasWifiDevice && root.net.wifiEnabled && root.availableNetworks.length === 0
             radius: 18
             color: "#161514"
@@ -517,6 +490,13 @@ Item {
                 font.pixelSize: 12
                 color: "#9C968B"
             }
+        }
+
+        // Top-alignment spacer for short/empty states inside fixed 494px panel
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !root.net.hasWifiDevice || !root.net.wifiEnabled || root.availableNetworks.length === 0
         }
 
         // Scrollable available networks list

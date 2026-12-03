@@ -9,30 +9,8 @@ Item {
 
     signal backRequested()
 
+    clip: true
     readonly property var audio: Services.AudioService
-
-    readonly property int desiredContentHeight: {
-        let h = 28 + 12 // Header + top spacing
-        // Section 1: Salida
-        h += 18 + 8
-        const sinkRows = audio.sinks.length
-        h += sinkRows > 0 ? (sinkRows * 46 + Math.max(0, sinkRows - 1) * 6) : 34
-        h += 8 + 26 // slider row
-        h += 14
-        // Section 2: Entrada
-        h += 18 + 8
-        const srcRows = audio.sources.length
-        h += srcRows > 0 ? (srcRows * 46 + Math.max(0, srcRows - 1) * 6) : 34
-        if (audio.sourceReady) {
-            h += 8 + 26
-        }
-        h += 14
-        // Section 3: Aplicaciones
-        h += 18 + 8
-        const appRows = audio.appStreams.length
-        h += appRows > 0 ? (appRows * 74 + Math.max(0, appRows - 1) * 8) : 38
-        return h
-    }
 
     ColumnLayout {
         anchors.fill: parent

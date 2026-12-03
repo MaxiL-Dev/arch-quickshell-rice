@@ -12,15 +12,6 @@ Item {
 
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
     property string _loadedSubmenu: currentSubmenu
-    readonly property int desiredHeight: {
-        if ((currentSubmenu === "wifi" || currentSubmenu === "bluetooth" || currentSubmenu === "sound" || currentSubmenu === "display")
-                && subLoader.item
-                && subLoader.item.desiredContentHeight !== undefined) {
-            const maxH = (currentSubmenu === "sound" || currentSubmenu === "display") ? 548 : 504
-            return Math.min(maxH, Math.max(228, subLoader.item.desiredContentHeight + 28))
-        }
-        return 494
-    }
 
     readonly property color cardColor: "#161514"
     readonly property color cardHoverColor: "#1F1E1C"
@@ -197,7 +188,7 @@ Item {
         Item {
             id: mainPage
             width: viewport.width
-            height: Math.max(466, viewport.height)
+            height: viewport.height
             x: root.currentSubmenu === "" ? 0 : -28
             opacity: root.currentSubmenu === "" ? 1.0 : 0.0
             visible: opacity > 0.01

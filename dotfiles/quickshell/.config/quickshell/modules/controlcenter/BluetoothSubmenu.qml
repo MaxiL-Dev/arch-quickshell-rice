@@ -8,25 +8,8 @@ Item {
 
     signal backRequested()
 
+    clip: true
     readonly property var bt: Services.BluetoothService
-
-    readonly property int desiredContentHeight: {
-        let h = 28 + 12 // Header + top spacing
-        if (!bt.available || !bt.powered) {
-            h += 140
-            return h
-        }
-        // Guardados section
-        h += 20 + 8
-        const savedCount = bt.pairedDevices.length
-        h += savedCount > 0 ? (savedCount * 62 + Math.max(0, savedCount - 1) * 8) : 52
-        h += 14
-        // Cercanos section
-        h += 20 + 8
-        const nearbyCount = bt.nearbyDevices.length
-        h += nearbyCount > 0 ? (nearbyCount * 62 + Math.max(0, nearbyCount - 1) * 8) : 44
-        return h
-    }
 
     onVisibleChanged: {
         if (visible) {
@@ -151,7 +134,7 @@ Item {
         // Empty / degraded state when no adapter or Bluetooth powered off
         Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            implicitHeight: 148
             visible: !root.bt.available || !root.bt.powered
             radius: 18
             color: "#161514"
@@ -191,6 +174,13 @@ Item {
                     color: "#9C968B"
                 }
             }
+        }
+
+        // Top-alignment spacer for short/empty states inside fixed 494px panel
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !root.bt.available || !root.bt.powered
         }
 
         // Scrollable Saved + Nearby lists

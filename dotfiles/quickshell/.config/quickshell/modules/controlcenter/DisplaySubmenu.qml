@@ -10,6 +10,7 @@ Item {
     signal lockRequested()
     signal backRequested()
 
+    clip: true
     readonly property var disp: Services.DisplayService
     readonly property var scalePresets: [1.0, 1.25, 1.5, 1.75, 2.0]
 
@@ -30,18 +31,6 @@ Item {
         interval: 100
         repeat: false
         onTriggered: root.disp.setNightLightTemp(root.previewTemp, true)
-    }
-
-    readonly property int desiredContentHeight: {
-        let h = 28 + 12 // Header + top spacing
-        const mons = disp.monitors || []
-        const count = Math.max(1, mons.length)
-        h += count * 176 + Math.max(0, count - 1) * 12
-        if (expandedModesMonitor !== "") {
-            h += 140
-        }
-        h += 12 + 104 // Night Light card
-        return h
     }
 
     function formatScale(sc) {
