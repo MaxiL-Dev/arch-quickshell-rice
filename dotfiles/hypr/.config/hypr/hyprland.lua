@@ -38,7 +38,7 @@ hl.monitor({
 -- Set programs that you use
 local terminal    = "foot"
 local fileManager = "dolphin"
-local menu        = "qs ipc call launcher toggle"
+local menu        = "qs ipc call island toggleLauncher"
 
 
 -------------------
@@ -94,13 +94,13 @@ hl.env("HYPRCURSOR_SIZE", "24")
 hl.config({
     general = {
         gaps_in  = 5,
-        gaps_out = 20,
+        gaps_out = 10,
 
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
-            inactive_border = "rgba(595959aa)",
+            active_border   = { colors = {"rgba(89b4faee)", "rgba(a6e3a1ee)"}, angle = 45 },
+            inactive_border = "rgba(585b70aa)",
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
@@ -113,7 +113,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 10,
+        rounding       = 12,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -280,8 +280,13 @@ hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call controlCenter toggle"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call island toggleControlCenter"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notifications toggleDnd"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call island lock"))
+hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("qs ipc call island togglePower"))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("qs ipc call island toggleThemes"))
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call island toggleWallpapers"))
+hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("qs ipc call island openSettings"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 

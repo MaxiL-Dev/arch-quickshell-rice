@@ -57,7 +57,7 @@ echo "==> Instalando paquetes base y de perfil..."
 install_pkg_list "$REPO_DIR/packages/pacman-base.txt"
 install_pkg_list "$REPO_DIR/packages/pacman-${PROFILE}.txt"
 
-# 3. Backup seguro solo si existe una carpeta/archivo real (no symlink)
+# 3. Backup seguro solo si existe una carpeta/archivo real (no symlink al repo)
 backup_if_real() {
   local target="$1"
   [[ -e "$target" && ! -L "$target" ]] || return 0
@@ -68,18 +68,54 @@ backup_if_real() {
   mv "$target" "${target}.${BACKUP_SUFFIX}"
 }
 
-mkdir -p "$HOME/.config/hypr" "$HOME/.config/quickshell" "$HOME/.cache/quickshell"
-[[ -f "$HOME/.cache/quickshell/colors.json" ]] || echo '{}' > "$HOME/.cache/quickshell/colors.json"
+mkdir -p \
+  "$HOME/.config/hypr" \
+  "$HOME/.config/quickshell" \
+  "$HOME/.config/foot" \
+  "$HOME/.cache/quickshell" \
+  "$HOME/Pictures/Wallpapers"
 
 backup_if_real "$HOME/.config/hypr/hyprland.lua"
 backup_if_real "$HOME/.config/quickshell/shell.qml"
+backup_if_real "$HOME/.config/foot/foot.ini"
 
-# 4. Enlazado con GNU Stow (--no-folding evita ensuciar el repo con host.lua)
+# 4. Enlazado con GNU Stow (--no-folding evita ensuciar el repo con host.lua/settings.json)
 echo "==> Desplegando dotfiles con Stow..."
-stow --no-folding --dir="$REPO_DIR/dotfiles" --target="$HOME" --restow quickshell hypr
+stow --no-folding --dir="$REPO_DIR/dotfiles" --target="$HOME" --restow quickshell hypr foot
 
 # 5. Vincular el perfil de hardware para Hyprland
 ln -sfn "$REPO_DIR/profiles/${PROFILE}.lua" "$HOME/.config/hypr/host.lua"
+
+# 6. Inicializar configuración y paleta por defecto si no existen
+if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
+  reduced="false"
+  [[ "$PROFILE" == "vm" ]] && reduced="true"
+  cat > "$HOME/.config/quickshell/settings.json" <<EOF
+{
+  "activeTheme": "catppuccin",
+  "alwaysShowMediaPill": true,
+  "collapsedHeight": 36,
+  "collapsedWidth": 220,
+  "cornerRadius": 18,
+  "edgeGap": 8,
+  "expandedHeight": 380,
+  "expandedRadius": 24,
+  "gameMode": false,
+  "innerPadding": 12,
+  "launcherRowHeight": 48,
+  "launcherVisibleRows": 6,
+  "launcherWidth": 520,
+  "notchMode": false,
+  "reducedMotion": ${reduced},
+  "showStatusIcons": true,
+  "stageLiftOnHover": true
+}
+EOF
+fi
+
+if [[ ! -f "$HOME/.cache/quickshell/colors.json" ]] || [[ ! -f "$HOME/.cache/quickshell/foot-colors.ini" ]]; then
+  bash "$REPO_DIR/scripts/apply-theme.sh" --theme catppuccin
+fi
 
 ensure_service() {
   local svc="$1"
@@ -88,7 +124,7 @@ ensure_service() {
   fi
 }
 
-# 6. Habilitar servicios según perfil
+# 7. Habilitar servicios según perfil
 echo "==> Habilitando servicios..."
 ensure_service upower.service
 

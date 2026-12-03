@@ -2,6 +2,7 @@ hyprland
 xdg-desktop-portal-hyprland
 hyprpolkitagent
 hyprpaper
+hyprsunset
 quickshell
 qt6-declarative
 qt6-svg
@@ -11,6 +12,9 @@ pipewire
 wireplumber
 upower
 networkmanager
+libnotify
+playerctl
+wl-clipboard
 foot
 stow
 jq

@@ -40,7 +40,7 @@ sync_targets_from_colors() {
   local tmp_foot
   tmp_foot="$(mktemp "${FOOT_COLORS}.XXXXXX")"
   cat > "$tmp_foot" <<EOF
-[colors]
+[colors-dark]
 background=$(strip_hash "$bg")
 foreground=$(strip_hash "$fg")
 regular0=$(strip_hash "$surf")

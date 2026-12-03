@@ -1,0 +1,3 @@
+# Paquetes opcionales de AUR (instalar manualmente con yay/paru si se desean)
+# matugen        # Extracción Material You desde wallpapers
+# swww           # Transiciones animadas de wallpaper
