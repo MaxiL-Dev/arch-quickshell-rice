@@ -96,6 +96,7 @@ Singleton {
 
     readonly property int activePlayerIndex: activePlayer ? players.indexOf(activePlayer) : -1
     readonly property bool hasPlayer: activePlayer !== null
+    readonly property bool hasActivePlayer: hasPlayer
     readonly property string identity: activePlayer ? (activePlayer.identity || "Reproductor") : ""
     readonly property string sourceLabel: activePlayer ? sourceLabelFor(activePlayer) : ""
     readonly property string title: activePlayer ? cleanTitleFor(activePlayer) : ""

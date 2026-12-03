@@ -1,6 +1,8 @@
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 
 Item {
@@ -9,7 +11,23 @@ Item {
     readonly property var media: Services.MediaService
     property bool draggingSeek: false
     property real dragRatio: 0.0
-    readonly property bool hasArt: media.hasPlayer && media.artUrl !== ""
+    readonly property bool hasArt: media.hasActivePlayer && media.artUrl !== ""
+
+    function launchSpotify() {
+        Quickshell.execDetached([
+            "sh", "-c",
+            "if command -v spotify >/dev/null 2>&1; then exec spotify; "
+            + "elif command -v spotify-launcher >/dev/null 2>&1; then exec spotify-launcher; "
+            + "elif command -v flatpak >/dev/null 2>&1 && flatpak info com.spotify.Client >/dev/null 2>&1; then exec flatpak run com.spotify.Client; "
+            + "else exec xdg-open 'https://open.spotify.com'; fi"
+        ])
+        Core.ShellState.close()
+    }
+
+    function launchYoutube() {
+        Quickshell.execDetached(["xdg-open", "https://www.youtube.com"])
+        Core.ShellState.close()
+    }
 
     onHasArtChanged: coverCanvas.syncCover()
     Connections {
@@ -17,26 +35,26 @@ Item {
         function onArtUrlChanged() { coverCanvas.syncCover() }
     }
 
-    // Outer OLED black frame margin (10px) around inner ambient card
+    // Outer OLED black frame margin (10px) around inner card
     Item {
         id: innerCard
         anchors.fill: parent
         anchors.margins: 10
         clip: true
 
-        // Fallback dark surface when no album art is present
+        // Solid rounded card surface (used in empty state and as fallback when art is absent)
         Rectangle {
             anchors.fill: parent
             radius: 18
-            color: "#151514"
-            visible: !root.hasArt || ambientImg.status !== Image.Ready
+            color: root.media.hasActivePlayer ? "#151514" : "#161514"
+            visible: !root.media.hasActivePlayer || !root.hasArt || ambientImg.status !== Image.Ready
         }
 
         // Software-safe zero-cost blurred ambient background (tiny 24x24 scaled with smooth filtering)
         Image {
             id: ambientImg
             anchors.fill: parent
-            visible: root.hasArt && status === Image.Ready
+            visible: root.media.hasActivePlayer && root.hasArt && status === Image.Ready
             source: root.hasArt ? root.media.artUrl : ""
             sourceSize.width: 24
             sourceSize.height: 24
@@ -56,16 +74,18 @@ Item {
             }
         }
 
-        // Software-safe static Canvas rounding mask (radius: 18 outer #000000 corners)
+        // Software-safe 4-corner rounding mask for ambient image (leaves interior untouched)
         Canvas {
             id: cardMask
             anchors.fill: parent
             z: 20
+            visible: ambientImg.visible
             antialiasing: true
 
             Component.onCompleted: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
 
             onPaint: {
                 const ctx = getContext("2d")
@@ -74,60 +94,192 @@ Item {
 
                 const r = 18
                 ctx.fillStyle = "#000000"
+
+                // Top-left corner
                 ctx.beginPath()
-                ctx.rect(0, 0, width, height)
-                ctx.moveTo(r, 0)
-                ctx.lineTo(width - r, 0)
-                ctx.arcTo(width, 0, width, r, r)
-                ctx.lineTo(width, height - r)
-                ctx.arcTo(width, height, width - r, height, r)
-                ctx.lineTo(r, height)
-                ctx.arcTo(0, height, 0, height - r, r)
-                ctx.lineTo(0, r)
-                ctx.arcTo(0, 0, r, 0, r)
+                ctx.moveTo(0, 0)
+                ctx.lineTo(r, 0)
+                ctx.arcTo(0, 0, 0, r, r)
                 ctx.closePath()
-                ctx.fill("evenodd")
+                ctx.fill()
+
+                // Top-right corner
+                ctx.beginPath()
+                ctx.moveTo(width, 0)
+                ctx.lineTo(width, r)
+                ctx.arcTo(width, 0, width - r, 0, r)
+                ctx.closePath()
+                ctx.fill()
+
+                // Bottom-right corner
+                ctx.beginPath()
+                ctx.moveTo(width, height)
+                ctx.lineTo(width - r, height)
+                ctx.arcTo(width, height, width, height - r, r)
+                ctx.closePath()
+                ctx.fill()
+
+                // Bottom-left corner
+                ctx.beginPath()
+                ctx.moveTo(0, height)
+                ctx.lineTo(0, height - r)
+                ctx.arcTo(0, height, r, height, r)
+                ctx.closePath()
+                ctx.fill()
             }
         }
 
         // Empty state when no MPRIS player is active
         Item {
+            id: emptyState
             anchors.fill: parent
-            anchors.margins: 14
-            visible: !root.media.hasPlayer
+            visible: !root.media.hasActivePlayer
 
-            Column {
+            ColumnLayout {
                 anchors.centerIn: parent
-                width: parent.width - 16
-                spacing: 6
+                width: Math.max(0, parent.width - 28)
+                spacing: 14
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰎈"
-                    font.family: Theme.iconFontFamily
-                    font.pixelSize: 24
-                    color: "#7A766F"
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 5
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 36
+                        Layout.preferredHeight: 36
+                        radius: 18
+                        color: "#242321"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰎈"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 16
+                            color: Theme.colors.accent !== "" ? Theme.colors.accent : "#9C968B"
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: "Sin reproducción activa"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: "#EAE3D2"
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        text: "Abrí Spotify o YouTube para controlar tu media"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        color: "#8E887E"
+                    }
                 }
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Sin reproducción activa"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                    color: "#EAE3D2"
-                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 10
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: "Reproducí música en Spotify o un video en YouTube"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 11
-                    color: "#8E887E"
+                    Rectangle {
+                        Layout.preferredWidth: spotifyRow.implicitWidth + 32
+                        Layout.preferredHeight: 36
+                        radius: 18
+                        color: spotifyMouse.containsMouse ? "#302F2C" : "#242321"
+
+                        Behavior on color {
+                            enabled: !Config.reducedMotion
+                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                        }
+
+                        Row {
+                            id: spotifyRow
+                            anchors.centerIn: parent
+                            spacing: 7
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰓇"
+                                font.family: Theme.iconFontFamily
+                                font.pixelSize: 15
+                                color: "#1DB954"
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Spotify"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                color: "#EAE3D2"
+                            }
+                        }
+
+                        MouseArea {
+                            id: spotifyMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.launchSpotify()
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: youtubeRow.implicitWidth + 32
+                        Layout.preferredHeight: 36
+                        radius: 18
+                        color: youtubeMouse.containsMouse ? "#302F2C" : "#242321"
+
+                        Behavior on color {
+                            enabled: !Config.reducedMotion
+                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                        }
+
+                        Row {
+                            id: youtubeRow
+                            anchors.centerIn: parent
+                            spacing: 7
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰗃"
+                                font.family: Theme.iconFontFamily
+                                font.pixelSize: 15
+                                color: "#E05A5A"
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "YouTube"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                color: "#EAE3D2"
+                            }
+                        }
+
+                        MouseArea {
+                            id: youtubeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.launchYoutube()
+                        }
+                    }
                 }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: Core.ShellState.collapse("left")
             }
         }
 
@@ -135,7 +287,7 @@ Item {
         RowLayout {
             anchors.fill: parent
             anchors.margins: 12
-            visible: root.media.hasPlayer
+            visible: root.media.hasActivePlayer
             spacing: 14
 
             // Left column: 108x108 rounded cover / thumbnail (radius: 12, software-safe Canvas)

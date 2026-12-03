@@ -210,7 +210,7 @@ Scope {
                     ? 0
                     : (Config.collapsedHeight + (Config.notchMode ? 0 : Config.edgeGap))
 
-                implicitHeight: screenScope.isExpandedHere
+                implicitHeight: (screenScope.isExpandedHere || islandCluster.height > 54)
                     ? Math.min((screenScope.modelData.height || 900) - 24, 580)
                     : ((Config.notchMode ? 0 : Config.edgeGap) + 60)
 

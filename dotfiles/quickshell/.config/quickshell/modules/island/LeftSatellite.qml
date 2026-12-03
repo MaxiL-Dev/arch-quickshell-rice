@@ -16,14 +16,16 @@ Item {
     readonly property string artUrl: Services.MediaService.artUrl
 
     readonly property bool isActive: activeOnScreen
-    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && satMouse.containsMouse
+    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && root.width <= 44 && satMouse.containsMouse
     readonly property bool shouldShow: !Config.gameMode && (Config.alwaysShowMediaPill || hasMedia || isActive)
 
-    property real hoverOffsetX: isHovered ? -3 : 0
+    property real hoverExpand: isHovered ? 8 : 0
+    property real hoverDropY: isHovered ? 5 : 0
+    property real hoverShiftX: isHovered ? -3 : 0
 
     visible: shouldShow
     implicitWidth: shouldShow ? (isActive ? maxPopupWidth : Config.collapsedHeight) : 0
-    implicitHeight: isActive ? 184 : 49
+    implicitHeight: isActive ? 184 : Config.collapsedHeight
     clip: false
 
     Behavior on implicitWidth {
@@ -49,7 +51,23 @@ Item {
     onHasMediaChanged: artCanvas.syncArt()
     onArtUrlChanged: artCanvas.syncArt()
 
-    Behavior on hoverOffsetX {
+    Behavior on hoverExpand {
+        NumberAnimation {
+            duration: Config.reducedMotion ? 100 : 360
+            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+        }
+    }
+
+    Behavior on hoverDropY {
+        NumberAnimation {
+            duration: Config.reducedMotion ? 100 : 360
+            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+        }
+    }
+
+    Behavior on hoverShiftX {
         NumberAnimation {
             duration: Config.reducedMotion ? 100 : 360
             easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
@@ -59,51 +77,22 @@ Item {
 
     IslandSurface {
         id: surface
-        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? 42 : Config.collapsedHeight)
-        readonly property int targetH: root.isActive ? 184 : (root.isHovered ? 42 : Config.collapsedHeight)
 
-        x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
-        y: root.isActive ? 0 : (root.isHovered ? 5 : 0)
-        width: root.isActive ? parent.width : targetW
-        height: root.isActive ? parent.height : targetH
+        // Anchored to parent's right edge so expansion/collapse grows strictly leftward/downward
+        // keeping the 8px gap to the center clock constant on every frame
+        anchors.right: parent.right
+        anchors.rightMargin: -(root.hoverExpand / 2 + root.hoverShiftX)
+        y: root.hoverDropY
+        width: Math.max(Config.collapsedHeight, root.width + root.hoverExpand)
+        height: Math.max(Config.collapsedHeight, root.height + root.hoverExpand)
         swellMode: !root.isActive
-        cornerRadius: root.isActive ? 26 : (targetH / 2)
+        cornerRadius: root.isActive ? 26 : Math.round(height / 2)
         topFlat: Config.notchMode
         elevated: false
         border.width: 0
         border.color: "transparent"
         color: Theme.bgAlpha
         clip: true
-
-        Behavior on width {
-            NumberAnimation {
-                duration: root.isActive
-                    ? (Config.reducedMotion ? 120 : 420)
-                    : (Config.reducedMotion ? 100 : 360)
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-            }
-        }
-
-        Behavior on height {
-            NumberAnimation {
-                duration: root.isActive
-                    ? (Config.reducedMotion ? 120 : 420)
-                    : (Config.reducedMotion ? 100 : 360)
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-            }
-        }
-
-        Behavior on y {
-            NumberAnimation {
-                duration: root.isActive
-                    ? (Config.reducedMotion ? 120 : 420)
-                    : (Config.reducedMotion ? 100 : 360)
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-            }
-        }
 
         Image {
             id: artProbe
