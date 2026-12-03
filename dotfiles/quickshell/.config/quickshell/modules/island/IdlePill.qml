@@ -24,8 +24,8 @@ Item {
 
     function updateClock() {
         const now = new Date()
-        timeText = Qt.formatDateTime(now, "HH:mm")
-        dateText = Qt.formatDateTime(now, "ddd dd").toUpperCase()
+        timeText = Core.DateUtils.formatTime(now)
+        dateText = Core.DateUtils.formatHoverDate(now)
     }
 
     Component.onCompleted: updateClock()
@@ -91,7 +91,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onEntered: Core.ShellState.setHoverClock(true)
         onExited: Core.ShellState.setHoverClock(false)
-        onClicked: Core.ShellState.toggle("calendar")
+        onClicked: Core.ShellState.open("clockWeek")
         onWheel: (wheel) => {
             const dir = wheel.angleDelta.y > 0 ? "e-1" : "e+1"
             Hyprland.dispatch(

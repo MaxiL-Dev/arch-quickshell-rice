@@ -6,7 +6,7 @@ Singleton {
     id: root
 
     // Valid modes:
-    // "idle", "hoverClock", "calendar", "media", "controlCenter",
+    // "idle", "hoverClock", "clockWeek", "calendar", "media", "controlCenter",
     // "launcher", "powerMenu", "themePicker", "wallpaperPicker",
     // "osd", "toast", "polkit"
     property string activeMode: "idle"
@@ -18,6 +18,7 @@ Singleton {
     readonly property var validModes: [
         "idle",
         "hoverClock",
+        "clockWeek",
         "calendar",
         "media",
         "controlCenter",
@@ -31,6 +32,7 @@ Singleton {
     ]
 
     readonly property var interactiveModes: [
+        "clockWeek",
         "calendar",
         "media",
         "controlCenter",
@@ -42,6 +44,8 @@ Singleton {
     ]
 
     readonly property var keyboardInputModes: [
+        "clockWeek",
+        "calendar",
         "launcher",
         "powerMenu",
         "themePicker",
@@ -101,6 +105,18 @@ Singleton {
             close()
         } else {
             open(mode)
+        }
+    }
+
+    function advanceClockStage() {
+        if (activeMode === "idle" || activeMode === "hoverClock") {
+            open("clockWeek")
+        } else if (activeMode === "clockWeek") {
+            open("calendar")
+        } else if (activeMode === "calendar") {
+            close()
+        } else {
+            open("clockWeek")
         }
     }
 

@@ -31,10 +31,10 @@ sync_targets_from_colors() {
   surf_alt="$(jq -r '.surfaceAlt // "#1F1F23"' "$COLORS_FILE")"
   fg="$(jq -r '.foreground // "#EAE3D2"' "$COLORS_FILE")"
   sub="$(jq -r '.subtext // "#9C968B"' "$COLORS_FILE")"
-  acc="$(jq -r '.accent // "#EAE3D2"' "$COLORS_FILE")"
-  ok="$(jq -r '.success // "#9EBC94"' "$COLORS_FILE")"
+  acc="$(jq -r '.accent // "#4FD1A5"' "$COLORS_FILE")"
+  ok="$(jq -r '.success // "#4FD1A5"' "$COLORS_FILE")"
   warn="$(jq -r '.warning // "#D8B979"' "$COLORS_FILE")"
-  urg="$(jq -r '.urgent // "#D47A7A"' "$COLORS_FILE")"
+  urg="$(jq -r '.urgent // "#D96B6B"' "$COLORS_FILE")"
   brd="$(jq -r '.border // "#262626"' "$COLORS_FILE")"
 
   local tmp_foot

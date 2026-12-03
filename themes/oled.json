@@ -6,9 +6,9 @@
   "surfaceAlt": "#1F1F23",
   "foreground": "#EAE3D2",
   "subtext": "#9C968B",
-  "accent": "#EAE3D2",
-  "success": "#9EBC94",
+  "accent": "#4FD1A5",
+  "success": "#4FD1A5",
   "warning": "#D8B979",
-  "urgent": "#D47A7A",
+  "urgent": "#D96B6B",
   "border": "#262626"
 }

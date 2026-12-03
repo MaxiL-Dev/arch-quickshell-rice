@@ -107,6 +107,7 @@ Scope {
                 : "idle"
 
             readonly property bool isExpandedHere: modeHere !== "idle"
+            readonly property bool showSatellitesHere: !isExpandedHere || modeHere === "clockWeek" || modeHere === "calendar"
 
             function targetWidthFor(mode) {
                 switch (mode) {
@@ -114,8 +115,10 @@ Scope {
                     return Config.launcherWidth
                 case "controlCenter":
                     return 440
+                case "clockWeek":
+                    return 248
                 case "calendar":
-                    return 340
+                    return 296
                 case "media":
                     return 400
                 case "powerMenu":
@@ -140,8 +143,10 @@ Scope {
                     return launcherView.desiredHeight
                 case "controlCenter":
                     return Math.min((screenScope.modelData.height || 900) - 48, Math.max(460, Config.expandedHeight + 80))
+                case "clockWeek":
+                    return 112
                 case "calendar":
-                    return 306
+                    return 274
                 case "media":
                     return 192
                 case "powerMenu":
@@ -211,7 +216,7 @@ Scope {
 
                     Keys.onEscapePressed: Core.ShellState.close()
 
-                    Row {
+                    RowLayout {
                         id: islandCluster
                         anchors.top: parent.top
                         anchors.topMargin: Config.notchMode ? 0 : Config.edgeGap
@@ -220,8 +225,10 @@ Scope {
 
                         LeftSatellite {
                             id: leftSat
-                            anchors.verticalCenter: stageContainer.verticalCenter
-                            visible: !screenScope.isExpandedHere && leftSat.shouldShow
+                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: implicitWidth
+                            Layout.preferredHeight: implicitHeight
+                            visible: screenScope.showSatellitesHere && leftSat.shouldShow
                         }
 
                         IslandSurface {
@@ -230,27 +237,37 @@ Scope {
                             readonly property int targetW: screenScope.targetWidthFor(screenScope.modeHere)
                             readonly property int targetH: screenScope.targetHeightFor(screenScope.modeHere)
 
+                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: implicitWidth
+                            Layout.preferredHeight: implicitHeight
                             implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
                             implicitHeight: targetH
                             topFlat: Config.notchMode
-                            cornerRadius: screenScope.isExpandedHere ? Config.expandedRadius : Math.round(targetH / 2)
-                            elevated: screenScope.isExpandedHere || (Config.stageLiftOnHover && idlePill.hovered)
+                            cornerRadius: {
+                                if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") return 24
+                                if (screenScope.isExpandedHere) return Config.expandedRadius
+                                return Math.round(targetH / 2)
+                            }
+                            elevated: screenScope.isExpandedHere && screenScope.modeHere !== "clockWeek" && screenScope.modeHere !== "calendar"
                             clip: true
 
                             Behavior on implicitWidth {
-                                enabled: !Config.reducedMotion
-                                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Config.reducedMotion ? 120 : 240; easing.type: Easing.OutCubic }
                             }
 
                             Behavior on implicitHeight {
-                                enabled: !Config.reducedMotion
-                                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: Config.reducedMotion ? 120 : 240; easing.type: Easing.OutCubic }
                             }
 
                             IdlePill {
                                 id: idlePill
                                 anchors.fill: parent
                                 visible: !screenScope.isExpandedHere
+                            }
+
+                            ClockWeekView {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "clockWeek"
                             }
 
                             MediaPopup {
@@ -319,8 +336,10 @@ Scope {
 
                         RightSatellite {
                             id: rightSat
-                            anchors.verticalCenter: stageContainer.verticalCenter
-                            visible: !screenScope.isExpandedHere && rightSat.shouldShow
+                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: implicitWidth
+                            Layout.preferredHeight: implicitHeight
+                            visible: screenScope.showSatellitesHere && rightSat.shouldShow
                         }
                     }
                 }

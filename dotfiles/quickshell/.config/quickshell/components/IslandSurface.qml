@@ -30,7 +30,6 @@ Rectangle {
     }
 
     Behavior on radius {
-        enabled: !Config.reducedMotion
-        NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Config.reducedMotion ? 120 : 240; easing.type: Easing.OutCubic }
     }
 }

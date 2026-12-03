@@ -32,6 +32,10 @@ Scope {
             Core.ShellState.toggle("wallpaperPicker")
         }
 
+        function toggleClockWeek(): void {
+            Core.ShellState.toggle("clockWeek")
+        }
+
         function toggleCalendar(): void {
             Core.ShellState.toggle("calendar")
         }

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
-import qs.components
+import qs.core as Core
 
 Item {
     id: root
@@ -11,13 +11,6 @@ Item {
     property int todayDay: (new Date()).getDate()
     property int todayMonth: (new Date()).getMonth()
     property int todayYear: (new Date()).getFullYear()
-
-    readonly property var monthNames: [
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-    ]
-
-    readonly property var weekdayHeaders: ["D", "L", "M", "X", "J", "V", "S"]
 
     readonly property bool isCurrentMonth: displayMonth === todayMonth && displayYear === todayYear
 
@@ -47,7 +40,7 @@ Item {
             })
         }
 
-        // Trailing days to complete 6 rows (42 cells)
+        // Trailing days to complete 6 rows (42 fixed cells)
         let nextDay = 1
         while (cells.length < 42) {
             cells.push({
@@ -88,73 +81,108 @@ Item {
 
     onVisibleChanged: {
         if (visible) {
-            const now = new Date()
-            todayDay = now.getDate()
-            todayMonth = now.getMonth()
-            todayYear = now.getFullYear()
+            goToday()
         }
+    }
+
+    // Absorb background clicks inside calendar so popup stays open
+    MouseArea {
+        anchors.fill: parent
+        z: -1
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Config.innerPadding + 4
-        spacing: 10
+        anchors.margins: 12
+        spacing: 8
 
-        // Header: < Month Year > + quick "Hoy" button
+        // Header: < Month Year >
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
 
-            IconButton {
-                size: 28
-                icon: "󰅁"
-                iconSize: Theme.fontSizeSm
-                onClicked: root.prevMonth()
-            }
-
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: root.monthNames[root.displayMonth] + " " + root.displayYear
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeMd
-                font.bold: true
-                color: Theme.fg
-            }
-
             Rectangle {
-                visible: !root.isCurrentMonth
-                implicitWidth: todayBtnLabel.implicitWidth + 14
-                implicitHeight: 24
-                radius: 12
-                color: todayMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: Theme.accent
+                implicitWidth: 28
+                implicitHeight: 28
+                radius: 14
+                color: prevMouse.containsMouse ? Theme.surfaceHover : Theme.navButtonBg
+
+                Behavior on color {
+                    enabled: !Config.reducedMotion
+                    ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                }
 
                 Text {
-                    id: todayBtnLabel
                     anchors.centerIn: parent
-                    text: "Hoy"
+                    text: "←"
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeXs
-                    font.bold: true
-                    color: Theme.accent
+                    font.pixelSize: 13
+                    color: Theme.fg
                 }
 
                 MouseArea {
-                    id: todayMouse
+                    id: prevMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.goToday()
+                    onClicked: root.prevMonth()
                 }
             }
 
-            IconButton {
-                size: 28
-                icon: "󰅂"
-                iconSize: Theme.fontSizeSm
-                onClicked: root.nextMonth()
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: 28
+
+                Text {
+                    anchors.centerIn: parent
+                    text: Core.DateUtils.monthYearLabel(root.displayMonth, root.displayYear)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: titleMouse.containsMouse && !root.isCurrentMonth ? Theme.colors.accent : Theme.fg
+                }
+
+                MouseArea {
+                    id: titleMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (!root.isCurrentMonth) {
+                            root.goToday()
+                        } else {
+                            Core.ShellState.close()
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                implicitWidth: 28
+                implicitHeight: 28
+                radius: 14
+                color: nextMouse.containsMouse ? Theme.surfaceHover : Theme.navButtonBg
+
+                Behavior on color {
+                    enabled: !Config.reducedMotion
+                    ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "→"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    color: Theme.fg
+                }
+
+                MouseArea {
+                    id: nextMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.nextMonth()
+                }
             }
         }
 
@@ -162,32 +190,34 @@ Item {
         GridLayout {
             Layout.fillWidth: true
             columns: 7
-            rowSpacing: 4
-            columnSpacing: 4
+            rowSpacing: 3
+            columnSpacing: 2
 
             Repeater {
-                model: root.weekdayHeaders
+                model: Core.DateUtils.weekdayInitials
 
                 Text {
                     required property string modelData
                     Layout.fillWidth: true
+                    Layout.preferredHeight: 16
                     horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: modelData
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeXs
-                    font.bold: true
-                    color: Theme.fgMuted
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: Theme.weekdayMuted
                 }
             }
 
-            // 42 day cells
+            // 6x7 fixed 42 cells
             Repeater {
                 model: root.calendarCells
 
                 Item {
                     required property var modelData
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 30
+                    Layout.preferredHeight: 28
 
                     Rectangle {
                         anchors.centerIn: parent
@@ -195,19 +225,18 @@ Item {
                         height: 28
                         radius: 14
                         color: modelData.isToday
-                            ? Theme.accent
+                            ? Theme.colors.accent
                             : (dayMouse.containsMouse && modelData.inMonth ? Theme.surfaceHover : "transparent")
 
                         Text {
                             anchors.centerIn: parent
                             text: modelData.day
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSm
-                            font.bold: modelData.isToday
+                            font.pixelSize: 12
+                            font.weight: modelData.isToday ? Font.Bold : Font.Medium
                             color: modelData.isToday
-                                ? Theme.accentFg
-                                : (modelData.inMonth ? Theme.fg : Theme.fgMuted)
-                            opacity: modelData.inMonth || modelData.isToday ? 1.0 : 0.38
+                                ? Theme.bg
+                                : (modelData.inMonth ? Theme.fg : Theme.dayOutOfMonth)
                         }
 
                         MouseArea {

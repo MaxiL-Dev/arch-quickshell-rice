@@ -22,7 +22,10 @@ Singleton {
     readonly property color border: "#262626"
     readonly property color fg: "#EAE3D2"
     readonly property color fgMuted: "#9C968B"
-    readonly property color accent: colorAdapter.accent
+    readonly property color navButtonBg: "#121214"
+    readonly property color weekdayMuted: "#7A766F"
+    readonly property color dayOutOfMonth: "#424246"
+    readonly property color accent: colorAdapter.accent !== "" ? colorAdapter.accent : "#4FD1A5"
     readonly property color accentFg: bg
     readonly property color success: colorAdapter.success
     readonly property color warning: colorAdapter.warning
@@ -64,10 +67,10 @@ Singleton {
             property string surfaceAlt: "#1F1F23"
             property string foreground: "#EAE3D2"
             property string subtext: "#9C968B"
-            property string accent: "#EAE3D2"
-            property string success: "#9EBC94"
+            property string accent: "#4FD1A5"
+            property string success: "#4FD1A5"
             property string warning: "#D8B979"
-            property string urgent: "#D47A7A"
+            property string urgent: "#D96B6B"
             property string border: "#262626"
 
             // Optional V2 palette keys (override V1 keys when provided)
