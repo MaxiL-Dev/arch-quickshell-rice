@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import qs.config
 import qs.core as Core
 import qs.components
+import qs.modules.media
+import qs.modules.calendar
 
 Scope {
     id: root
@@ -39,7 +41,7 @@ Scope {
                 case "calendar":
                     return 340
                 case "media":
-                    return 380
+                    return 400
                 case "powerMenu":
                     return 480
                 case "themePicker":
@@ -63,9 +65,9 @@ Scope {
                 case "controlCenter":
                     return Math.max(320, Config.expandedHeight)
                 case "calendar":
-                    return 310
+                    return 306
                 case "media":
-                    return 190
+                    return 192
                 case "powerMenu":
                     return 130
                 case "themePicker":
@@ -175,12 +177,24 @@ Scope {
                                 visible: !screenScope.isExpandedHere
                             }
 
-                            // Placeholder stage for expanded modes until Modules 3-7 are plugged in
+                            MediaPopup {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "media"
+                            }
+
+                            CalendarPopup {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "calendar"
+                            }
+
+                            // Placeholder stage for remaining expanded modes until Modules 4-7 are plugged in
                             Item {
                                 id: expandedPlaceholder
                                 anchors.fill: parent
                                 anchors.margins: Config.innerPadding + 4
                                 visible: screenScope.isExpandedHere
+                                    && screenScope.modeHere !== "media"
+                                    && screenScope.modeHere !== "calendar"
 
                                 ColumnLayout {
                                     anchors.fill: parent
