@@ -210,7 +210,7 @@ Scope {
                 focusable: screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus
 
                 mask: Region {
-                    item: islandCluster
+                    item: clusterHitRegion
                 }
 
                 Item {
@@ -220,11 +220,20 @@ Scope {
 
                     Keys.onEscapePressed: Core.ShellState.close()
 
+                    Item {
+                        id: clusterHitRegion
+                        x: islandCluster.x - 12
+                        y: islandCluster.y
+                        width: islandCluster.width + 24
+                        height: Math.max(islandCluster.height, 56)
+                    }
+
                     RowLayout {
                         id: islandCluster
                         anchors.top: parent.top
                         anchors.topMargin: Config.notchMode ? 0 : Config.edgeGap
                         anchors.horizontalCenter: parent.horizontalCenter
+                        clip: false
                         spacing: screenScope.isIdleHovered ? 12 : 8
 
                         Behavior on spacing {
@@ -239,7 +248,7 @@ Scope {
                             id: leftSat
                             Layout.alignment: Qt.AlignTop
                             Layout.preferredWidth: implicitWidth
-                            Layout.preferredHeight: implicitHeight
+                            Layout.preferredHeight: 49
                             visible: screenScope.showSatellitesHere && leftSat.shouldShow
                         }
 
@@ -432,7 +441,7 @@ Scope {
                             id: rightSat
                             Layout.alignment: Qt.AlignTop
                             Layout.preferredWidth: implicitWidth
-                            Layout.preferredHeight: implicitHeight
+                            Layout.preferredHeight: 49
                             visible: screenScope.showSatellitesHere && rightSat.shouldShow
                         }
                     }
