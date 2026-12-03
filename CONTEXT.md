@@ -62,7 +62,10 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 - **Geometría base (`Config.qml` + `IslandWindow.qml`):** altura unificada `34px`, píldora central `92x34` (`radius: 17`) mostrando únicamente `HH:mm` centrado en `idle`, separación de `8px` entre satélites y margen superior `8px`.
 - **Satélites:**
   - `LeftSatellite.qml` (`34x34`, `#000000` sin borde): carátula `18x18` redondeada (`r = 4`) por `Canvas` cuando `MediaService.hasPlayer` tiene `artUrl`, o ícono musical `13px` discreto.
-  - `RightSatellite.qml` (`34x34`, `#000000` sin borde): anillo circular interior (`Canvas`, `2px` inset `3px` — `100%` en `desktop`/`vm`, `SystemInfo.batteryPercent` con track `#262626` en `laptop`) + ícono Wi-Fi de 3 arcos (`Canvas` `14x14`) según `NetworkService.signalStrength` / conexión.
+  - `RightSatellite.qml` (`34x34`, `#000000` sin borde): anillo interior dividido por `Canvas` (`lineWidth: 2`, `lineCap: "round"`, inset `3px`, separación de `28°` a las 9 y 3 en punto):
+    - **Mitad superior (`194°` → `346°`, `152°`):** indicador de batería (`152°` completo en `#EAE3D2` en `desktop`/`vm`, y track `#262626` + carga `#EAE3D2` proporcional a `SystemInfo.batteryPercent` en `laptop`).
+    - **Mitad inferior (`166°` → `14°`, `152°`):** hasta 5 workspaces de Hyprland (excluye `id <= 0`, incluye ocupados + enfocado ordenados por `id`) distribuidos proporcionalmente con `gap = 16°` (`segAngle = (152 - 16 * (N - 1)) / N`): `#4FD1A5` para el actual y `#EAE3D2` para ocupados.
+    - Centro: ícono Wi-Fi de 3 arcos (`Canvas` `14x14`) según `NetworkService.signalStrength` / conexión. Repinta `Canvas` solo ante cambios de batería/workspaces (nunca durante el hover).
 
 ### Interacciones construidas
 - **Hover con swell + desplazamiento vertical (`+5px`) anti-parpadeo:**
