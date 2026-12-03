@@ -4,6 +4,7 @@ import qs.config
 import qs.core as Core
 import qs.services as Services
 import qs.modules.island
+import qs.modules.lockscreen
 
 Scope {
     id: root
@@ -22,7 +23,14 @@ Scope {
 
     Core.IpcRouter {
         id: ipcRouter
+        onLockRequested: lockScreen.lock()
     }
 
-    IslandWindow {}
+    IslandWindow {
+        onLockRequested: lockScreen.lock()
+    }
+
+    LockScreen {
+        id: lockScreen
+    }
 }
