@@ -63,9 +63,9 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 - **Satélites:**
   - `LeftSatellite.qml` (`34x34`, `#000000` sin borde): carátula `18x18` redondeada (`r = 4`) por `Canvas` cuando `MediaService.hasPlayer` tiene `artUrl`, o ícono musical `13px` discreto.
   - `RightSatellite.qml` (`34x34`, `#000000` sin borde; al hacer clic izquierdo se expande vía morphing a `392x494`, `radius: 26`, `#000000` sin borde, albergando `ControlCenterPopup.qml` mientras `LeftSatellite` y la píldora central del reloj permanecen visibles arriba a la izquierda):
-    - **Mitad superior (`194°` → `346°`, `152°`):** indicador de batería (`152°` completo en `#EAE3D2` en `desktop`/`vm`, y track `#262626` + carga `#EAE3D2` proporcional a `SystemInfo.batteryPercent` en `laptop`).
-    - **Mitad inferior (`166°` → `14°`, `152°`):** hasta 5 workspaces de Hyprland (excluye `id <= 0`, incluye ocupados + enfocado ordenados por `id`) distribuidos proporcionalmente con `gap = 16°` (`segAngle = (152 - 16 * (N - 1)) / N`): `#4FD1A5` para el actual y `#EAE3D2` para ocupados.
-    - Centro: ícono Wi-Fi de 3 arcos (`Canvas` `14x14`) según `NetworkService.signalStrength` / conexión. Repinta `Canvas` solo ante cambios de batería/workspaces (nunca durante el hover).
+    - **Mitad superior (`194°` → `346°`, `152°`):** indicador de batería (`152°` completo en `#EAE3D2` en `desktop`/`vm`, y track `#262626` + carga `#EAE3D2` proporcional a `animatedBatteryPercent` en `laptop` con `Behavior` `360ms` `OutQuint`).
+    - **Mitad inferior (`166°` → `14°`, `152°`):** hasta 5 workspaces de Hyprland (excluye `id <= 0`, incluye ocupados + enfocado ordenados por `id`) distribuidos proporcionalmente con `gap = 16°` (`segAngle = (152 - 16 * (N - 1)) / N`): `#4FD1A5` para el actual y `#EAE3D2` para ocupados. Animados sobre `Canvas` mediante modelo reactivo (`wsModel` + `Repeater` oculto): `startAngle`/`sweepAngle` (`360ms` `BezierSpline`), `arcOpacity` (`280ms` `OutCubic`), `arcColor` (`300ms` `OutCubic`) y salida diferida (`exiting: true`, remoción a `~380ms`) sin repintar en reposo ni durante el hover.
+    - Centro: ícono Wi-Fi de 3 arcos (`WifiArcIcon.qml`, `Canvas` `14x14` colapsado / `16x16` en la píldora Wi-Fi de `ControlCenterPopup.qml`) según `NetworkService.wifiBars` / conexión. Repinta `Canvas` solo ante cambios de batería/workspaces/red (nunca durante el hover).
 
 ### Interacciones construidas
 - **Hover con swell + desplazamiento vertical (`+5px`) anti-parpadeo:**
@@ -130,7 +130,8 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
             │   ├── IslandSurface.qml
             │   ├── PillSlider.qml
             │   ├── SearchInput.qml
-            │   └── ToggleTile.qml
+            │   ├── ToggleTile.qml
+            │   └── WifiArcIcon.qml
             ├── services/
             │   ├── AudioService.qml
             │   ├── BluetoothService.qml

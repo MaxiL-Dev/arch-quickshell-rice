@@ -18,20 +18,12 @@ Item {
     readonly property bool isHovered: Config.stageLiftOnHover && !isActive && satMouse.containsMouse
     readonly property bool isLaptop: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
-    readonly property bool netConnected: Services.NetworkService.connected
-    readonly property bool netWired: Services.NetworkService.isWired
-    readonly property int netSignal: Services.NetworkService.signalStrength
-    readonly property int wifiBars: {
-        if (!netConnected) return -1
-        if (netWired) return 3
-        if (netSignal >= 70) return 3
-        if (netSignal >= 40) return 2
-        if (netSignal >= 15) return 1
-        return 0
-    }
+    property real animatedBatteryPercent: batteryPercent
+    readonly property int wifiBars: Services.NetworkService.wifiBars
     readonly property bool shouldShow: !Config.gameMode
 
     property var visibleWorkspaces: []
+    property bool _wsInitialized: false
     property string _wsSignature: ""
     property real hoverOffsetX: isHovered ? 3 : 0
 
@@ -57,6 +49,207 @@ Item {
                 : (Config.reducedMotion ? 100 : 360)
             easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
             easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+        }
+    }
+
+    Behavior on animatedBatteryPercent {
+        NumberAnimation {
+            duration: Config.reducedMotion ? 90 : 360
+            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.OutQuint
+        }
+    }
+
+    onAnimatedBatteryPercentChanged: ringCanvas.requestPaint()
+
+    ListModel {
+        id: wsModel
+    }
+
+    // Hidden lightweight reactive items animating each workspace arc independently
+    Item {
+        id: wsAnimContainer
+        visible: false
+
+        Repeater {
+            id: wsRepeater
+            model: wsModel
+
+            delegate: Item {
+                id: wsSeg
+
+                required property int wsId
+                required property bool focused
+                required property bool exiting
+                required property real targetStart
+                required property real targetSweep
+                required property real targetOpacity
+                required property bool animateIn
+
+                property bool _mounted: false
+                readonly property bool isExiting: exiting
+                readonly property color activeColor: Theme.colors.accent !== "" ? Theme.colors.accent : Theme.accent
+                readonly property color normalColor: Theme.colors.fg !== "" ? Theme.colors.fg : Theme.fg
+
+                property real startAngle: _mounted
+                    ? targetStart
+                    : (animateIn ? (targetStart - targetSweep / 2.0) : targetStart)
+                property real sweepAngle: _mounted
+                    ? targetSweep
+                    : (animateIn ? 0.0 : targetSweep)
+                property real arcOpacity: _mounted
+                    ? targetOpacity
+                    : (animateIn ? 0.0 : targetOpacity)
+                property color arcColor: focused ? activeColor : normalColor
+
+                Behavior on startAngle {
+                    NumberAnimation {
+                        duration: Config.reducedMotion ? 90 : 360
+                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                    }
+                }
+
+                Behavior on sweepAngle {
+                    NumberAnimation {
+                        duration: Config.reducedMotion ? 90 : 360
+                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                    }
+                }
+
+                Behavior on arcOpacity {
+                    NumberAnimation {
+                        duration: Config.reducedMotion ? 80 : 280
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Behavior on arcColor {
+                    ColorAnimation {
+                        duration: Config.reducedMotion ? 80 : 300
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                onStartAngleChanged: ringCanvas.requestPaint()
+                onSweepAngleChanged: ringCanvas.requestPaint()
+                onArcOpacityChanged: ringCanvas.requestPaint()
+                onArcColorChanged: ringCanvas.requestPaint()
+
+                Component.onCompleted: {
+                    if (animateIn) {
+                        Qt.callLater(() => {
+                            if (typeof wsSeg !== "undefined" && wsSeg !== null) {
+                                wsSeg._mounted = true
+                            }
+                        })
+                    } else {
+                        _mounted = true
+                    }
+                }
+
+                Timer {
+                    interval: Config.reducedMotion ? 110 : 380
+                    running: wsSeg.exiting
+                    repeat: false
+                    onTriggered: root.removeExitingWorkspace(wsSeg.wsId)
+                }
+            }
+        }
+    }
+
+    function removeExitingWorkspace(id) {
+        for (let i = wsModel.count - 1; i >= 0; i--) {
+            const entry = wsModel.get(i)
+            if (entry.wsId === id && entry.exiting) {
+                wsModel.remove(i)
+            }
+        }
+    }
+
+    function _syncWorkspaceModel(selected) {
+        const n = selected.length
+        const span = 152.0
+        const gap = 16.0
+        const segAngle = n > 0 ? (span - gap * (n - 1)) / n : span
+
+        const targetById = {}
+        for (let i = 0; i < n; i++) {
+            const startDeg = 166.0 - i * (segAngle + gap)
+            targetById[selected[i].id] = {
+                wsId: selected[i].id,
+                focused: !!selected[i].focused,
+                targetStart: startDeg,
+                targetSweep: segAngle
+            }
+        }
+
+        if (!_wsInitialized) {
+            wsModel.clear()
+            for (let i = 0; i < n; i++) {
+                const tgt = targetById[selected[i].id]
+                wsModel.append({
+                    wsId: tgt.wsId,
+                    focused: tgt.focused,
+                    exiting: false,
+                    targetStart: tgt.targetStart,
+                    targetSweep: tgt.targetSweep,
+                    targetOpacity: 1.0,
+                    animateIn: false
+                })
+            }
+            _wsInitialized = true
+            ringCanvas.requestPaint()
+            return
+        }
+
+        // Update existing entries or mark removed ones as exiting
+        const existingIndices = {}
+        for (let i = 0; i < wsModel.count; i++) {
+            const item = wsModel.get(i)
+            const tgt = targetById[item.wsId]
+            if (tgt) {
+                existingIndices[item.wsId] = true
+                wsModel.setProperty(i, "exiting", false)
+                wsModel.setProperty(i, "focused", tgt.focused)
+                wsModel.setProperty(i, "targetStart", tgt.targetStart)
+                wsModel.setProperty(i, "targetSweep", tgt.targetSweep)
+                wsModel.setProperty(i, "targetOpacity", 1.0)
+            } else if (!item.exiting) {
+                const seg = wsRepeater.itemAt(i)
+                const center = seg
+                    ? (seg.startAngle - seg.sweepAngle / 2.0)
+                    : (item.targetStart - item.targetSweep / 2.0)
+                wsModel.setProperty(i, "exiting", true)
+                wsModel.setProperty(i, "focused", false)
+                wsModel.setProperty(i, "targetStart", center)
+                wsModel.setProperty(i, "targetSweep", 0.0)
+                wsModel.setProperty(i, "targetOpacity", 0.0)
+            }
+        }
+
+        // Insert newly added active workspaces in sorted wsId order
+        for (let i = 0; i < n; i++) {
+            const tgt = targetById[selected[i].id]
+            if (existingIndices[tgt.wsId]) continue
+
+            let insertIdx = wsModel.count
+            for (let j = 0; j < wsModel.count; j++) {
+                if (wsModel.get(j).wsId > tgt.wsId) {
+                    insertIdx = j
+                    break
+                }
+            }
+
+            wsModel.insert(insertIdx, {
+                wsId: tgt.wsId,
+                focused: tgt.focused,
+                exiting: false,
+                targetStart: tgt.targetStart,
+                targetSweep: tgt.targetSweep,
+                targetOpacity: 1.0,
+                animateIn: true
+            })
         }
     }
 
@@ -127,15 +320,19 @@ Item {
         if (sig !== root._wsSignature) {
             root._wsSignature = sig
             root.visibleWorkspaces = selected
-            ringCanvas.requestPaint()
+            root._syncWorkspaceModel(selected)
         }
     }
 
     Component.onCompleted: syncWorkspaces()
 
     onIsLaptopChanged: ringCanvas.requestPaint()
-    onBatteryPercentChanged: ringCanvas.requestPaint()
-    onWifiBarsChanged: wifiCanvas.requestPaint()
+
+    Connections {
+        target: Theme
+        function onAccentChanged() { ringCanvas.requestPaint() }
+        function onFgChanged() { ringCanvas.requestPaint() }
+    }
 
     Connections {
         target: Hyprland
@@ -278,10 +475,11 @@ Item {
                     ctx.lineWidth = lw
                     ctx.lineCap = "round"
 
-                    // Top half (194° -> 346° clockwise = 152°): battery
+                    // Top half (194° -> 346° clockwise = 152°): animated battery arc
                     const topStart = degToRad(194)
                     const topEnd = degToRad(346)
                     const topSpan = 152
+                    const fgCol = Theme.colors.fg !== "" ? Theme.colors.fg : Theme.fg
 
                     if (root.isLaptop) {
                         ctx.beginPath()
@@ -289,79 +487,54 @@ Item {
                         ctx.strokeStyle = Theme.border
                         ctx.stroke()
 
-                        const ratio = Math.max(0.0, Math.min(1.0, root.batteryPercent / 100.0))
+                        const ratio = Math.max(0.0, Math.min(1.0, root.animatedBatteryPercent / 100.0))
                         if (ratio > 0) {
                             const chargeEnd = degToRad(194 + topSpan * ratio)
                             ctx.beginPath()
                             ctx.arc(cx, cy, radius, topStart, chargeEnd, false)
-                            ctx.strokeStyle = Theme.colors.fg !== "" ? Theme.colors.fg : Theme.fg
+                            ctx.strokeStyle = fgCol
                             ctx.stroke()
                         }
                     } else {
                         ctx.beginPath()
                         ctx.arc(cx, cy, radius, topStart, topEnd, false)
-                        ctx.strokeStyle = Theme.colors.fg !== "" ? Theme.colors.fg : Theme.fg
+                        ctx.strokeStyle = fgCol
                         ctx.stroke()
                     }
 
-                    // Bottom half (166° -> 14° counter-clockwise = 152°): active/focused workspaces
-                    const workspaces = root.visibleWorkspaces || []
-                    const n = workspaces.length
-                    if (n > 0) {
-                        const span = 152.0
-                        const gap = 16.0
-                        const segAngle = (span - gap * (n - 1)) / n
+                    // Bottom half (166° -> 14° counter-clockwise = 152°): reactive animated workspaces
+                    for (let pass = 0; pass < 2; pass++) {
+                        const drawExiting = (pass === 0)
+                        for (let i = 0; i < wsRepeater.count; i++) {
+                            const seg = wsRepeater.itemAt(i)
+                            if (!seg || seg.isExiting !== drawExiting) continue
+                            if (seg.arcOpacity <= 0.01 || seg.sweepAngle <= 0.1) continue
 
-                        for (let i = 0; i < n; i++) {
-                            const startDeg = 166.0 - i * (segAngle + gap)
-                            const endDeg = startDeg - segAngle
-                            const isFocused = !!workspaces[i].focused
+                            const startDeg = seg.startAngle
+                            const endDeg = startDeg - seg.sweepAngle
 
+                            ctx.save()
+                            ctx.globalAlpha = seg.arcOpacity
                             ctx.beginPath()
                             ctx.arc(cx, cy, radius, degToRad(startDeg), degToRad(endDeg), true)
-                            ctx.strokeStyle = isFocused ? Theme.colors.accent : Theme.fg
+                            ctx.strokeStyle = seg.arcColor
                             ctx.stroke()
+                            ctx.restore()
                         }
                     }
                 }
             }
 
             // Centered 3-arc Wi-Fi icon reflecting signal strength (software-safe Canvas)
-            Canvas {
+            WifiArcIcon {
                 id: wifiCanvas
                 anchors.centerIn: parent
                 width: 14
                 height: 14
-                antialiasing: true
-
-                Component.onCompleted: requestPaint()
-
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-
-                    const ox = width / 2
-                    const oy = 11.2
-                    const start = -Math.PI * 0.75
-                    const end = -Math.PI * 0.25
-                    const radii = [3.4, 6.1, 8.8]
-
-                    ctx.lineWidth = 1.5
-                    ctx.lineCap = "round"
-
-                    for (let i = 0; i < radii.length; i++) {
-                        ctx.beginPath()
-                        ctx.arc(ox, oy, radii[i], start, end, false)
-                        ctx.strokeStyle = (root.wifiBars >= i + 1) ? Theme.fg : Theme.border
-                        ctx.stroke()
-                    }
-
-                    // Bottom dot
-                    ctx.beginPath()
-                    ctx.arc(ox, oy, 1.15, 0, Math.PI * 2, false)
-                    ctx.fillStyle = (root.wifiBars >= 0) ? Theme.fg : Theme.fgMuted
-                    ctx.fill()
-                }
+                bars: root.wifiBars
+                activeColor: Theme.fg
+                inactiveColor: Theme.border
+                dotColor: root.wifiBars >= 0 ? Theme.fg : Theme.fgMuted
             }
         }
 
