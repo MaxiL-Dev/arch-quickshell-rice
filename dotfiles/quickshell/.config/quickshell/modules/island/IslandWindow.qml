@@ -1,17 +1,91 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Services.Polkit
 import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.core as Core
 import qs.components
+import qs.services as Services
 import qs.modules.media
 import qs.modules.calendar
 import qs.modules.controlcenter
+import qs.modules.launcher
+import qs.modules.powermenu
+import qs.modules.osd
+import qs.modules.notifications
+import qs.modules.polkit
 
 Scope {
     id: root
+
+    signal lockRequested()
+
+    // Shared OSD state across screens (single listener)
+    property string osdLabel: "Volumen"
+    property string osdGlyph: "󰕾"
+    property int osdPercent: 0
+    property bool osdMuted: false
+
+    function showOsd(newLabel, newGlyph, newPercent, isMuted) {
+        osdLabel = newLabel
+        osdGlyph = newGlyph
+        osdPercent = Math.max(0, Math.min(100, newPercent))
+        osdMuted = !!isMuted
+        if (Core.ShellState.open("osd")) {
+            osdTimer.restart()
+        }
+    }
+
+    Connections {
+        target: Services.AudioService
+        function onOsdTriggered(lbl, g, pct, isMuted) {
+            root.showOsd(lbl, g, pct, isMuted)
+        }
+    }
+
+    Connections {
+        target: Services.DisplayService
+        function onOsdTriggered(lbl, g, pct) {
+            root.showOsd(lbl, g, pct, false)
+        }
+    }
+
+    Timer {
+        id: osdTimer
+        interval: 1800
+        repeat: false
+        onTriggered: Core.ShellState.closeIf("osd")
+    }
+
+    // Shared Notification Toast listener
+    Connections {
+        target: Services.NotificationService
+        function onToastReceived(entry) {
+            Core.ShellState.open("toast")
+        }
+        function onHasToastChanged() {
+            if (!Services.NotificationService.hasToast) {
+                Core.ShellState.closeIf("toast")
+            }
+        }
+    }
+
+    // Single PolkitAgent instance on D-Bus
+    PolkitAgent {
+        id: polkitAgent
+
+        onAuthenticationRequestStarted: {
+            Core.ShellState.open("polkit")
+        }
+
+        onIsActiveChanged: {
+            if (!isActive) {
+                Core.ShellState.closeIf("polkit")
+            }
+        }
+    }
 
     Variants {
         model: Quickshell.screens
@@ -44,16 +118,16 @@ Scope {
                 case "media":
                     return 400
                 case "powerMenu":
-                    return 480
+                    return 500
                 case "themePicker":
                 case "wallpaperPicker":
                     return 560
                 case "polkit":
-                    return 400
+                    return 420
                 case "osd":
-                    return 280
+                    return 290
                 case "toast":
-                    return 380
+                    return 390
                 default:
                     return idlePill.implicitWidth
                 }
@@ -62,7 +136,7 @@ Scope {
             function targetHeightFor(mode) {
                 switch (mode) {
                 case "launcher":
-                    return Math.min(Config.expandedHeight, 76 + Config.launcherRowHeight * Config.launcherVisibleRows)
+                    return launcherView.desiredHeight
                 case "controlCenter":
                     return Math.min((screenScope.modelData.height || 900) - 48, Math.max(460, Config.expandedHeight + 80))
                 case "calendar":
@@ -70,14 +144,14 @@ Scope {
                 case "media":
                     return 192
                 case "powerMenu":
-                    return 130
+                    return 126
                 case "themePicker":
                 case "wallpaperPicker":
                     return 210
                 case "polkit":
-                    return 220
+                    return 240
                 case "osd":
-                    return 56
+                    return 58
                 case "toast":
                     return 92
                 default:
@@ -193,15 +267,51 @@ Scope {
                                 visible: screenScope.modeHere === "controlCenter"
                             }
 
-                            // Placeholder stage for remaining expanded modes until Modules 5-7 are plugged in
+                            LauncherView {
+                                id: launcherView
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "launcher"
+                            }
+
+                            PowerMenuView {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "powerMenu"
+                                onLockRequested: root.lockRequested()
+                            }
+
+                            OsdView {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "osd"
+                                label: root.osdLabel
+                                glyph: root.osdGlyph
+                                percent: root.osdPercent
+                                muted: root.osdMuted
+                            }
+
+                            NotificationToastView {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "toast"
+                            }
+
+                            PolkitView {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "polkit"
+                                flow: polkitAgent.flow
+                                onCancelRequested: {
+                                    if (polkitAgent.flow) {
+                                        polkitAgent.flow.cancelAuthenticationRequest()
+                                    }
+                                    Core.ShellState.closeIf("polkit")
+                                }
+                            }
+
+                            // Placeholder stage for remaining expanded modes until Module 7 is plugged in
                             Item {
                                 id: expandedPlaceholder
                                 anchors.fill: parent
                                 anchors.margins: Config.innerPadding + 4
-                                visible: screenScope.isExpandedHere
-                                    && screenScope.modeHere !== "media"
-                                    && screenScope.modeHere !== "calendar"
-                                    && screenScope.modeHere !== "controlCenter"
+                                visible: screenScope.modeHere === "themePicker"
+                                    || screenScope.modeHere === "wallpaperPicker"
 
                                 ColumnLayout {
                                     anchors.fill: parent
