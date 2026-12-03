@@ -116,6 +116,7 @@ Scope {
             readonly property bool showSatellitesHere: !isExpandedHere
                 || modeHere === "clockWeek"
                 || modeHere === "calendar"
+                || modeHere === "launcher"
                 || modeHere === "controlCenter"
 
             function targetWidthFor(mode) {
@@ -282,11 +283,15 @@ Scope {
                                 topFlat: Config.notchMode
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
+                                    if (screenScope.stageModeHere === "launcher") return 26
                                     if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
                                     if (screenScope.isStageExpandedHere) return Config.expandedRadius
                                     return Math.round(targetH / 2)
                                 }
-                                elevated: screenScope.isStageExpandedHere && screenScope.stageModeHere !== "clockWeek" && screenScope.stageModeHere !== "calendar"
+                                elevated: screenScope.isStageExpandedHere
+                                    && screenScope.stageModeHere !== "clockWeek"
+                                    && screenScope.stageModeHere !== "calendar"
+                                    && screenScope.stageModeHere !== "launcher"
                                 clip: true
 
                                 Behavior on y {
@@ -371,7 +376,16 @@ Scope {
                                 LauncherView {
                                     id: launcherView
                                     anchors.fill: parent
-                                    visible: screenScope.stageModeHere === "launcher"
+                                    opacity: screenScope.stageModeHere === "launcher" ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: screenScope.stageModeHere === "launcher"
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 220
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                 }
 
                                 PowerMenuView {

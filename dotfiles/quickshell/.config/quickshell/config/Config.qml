@@ -62,8 +62,8 @@ Singleton {
         adapter.stageLiftOnHover = true
         adapter.gameMode = false
         adapter.reducedMotion = false
-        adapter.launcherWidth = 520
-        adapter.launcherRowHeight = 48
+        adapter.launcherWidth = 460
+        adapter.launcherRowHeight = 54
         adapter.launcherVisibleRows = 6
         adapter.activeTheme = "oled"
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
@@ -116,8 +116,8 @@ Singleton {
             property bool gameMode: false
             property bool reducedMotion: false
 
-            property int launcherWidth: 520
-            property int launcherRowHeight: 48
+            property int launcherWidth: 460
+            property int launcherRowHeight: 54
             property int launcherVisibleRows: 6
 
             property string activeTheme: "oled"
