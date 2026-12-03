@@ -69,16 +69,12 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
   - Píldora central (`IdlePill.qml` + `IslandWindow.qml`): en hover (`idle`) crece a `112x44` (`radius: 22`), baja `5px`, escala la hora (`scale: 1.12`), separa satélites (`spacing: 12`) sin cambiar a fecha ni alterar color/borde. `MouseArea` fijo en `y: 0` (`49px` de alto); `PanelWindow` en `idle` tiene `topMargin + 60px` (`68px`).
   - Satélites (`LeftSatellite.qml`, `RightSatellite.qml`): en hover crecen a `42x42` (`radius: 21`), bajan `5px`, se desplazan `±3px` hacia afuera sin mover el reloj central (slot fijo `34x49` en `RowLayout`, `clusterHitRegion` con `12px` extra lateral) y escalan su grupo interno (`scale: 1.18`) sin repintar `Canvas`. `MouseArea` fijo en `y: 0` (`44x49`).
   - Curvas unificadas: `duration: 360` con `Easing.BezierSpline` (`[0.22, 1.0, 0.36, 1.0, 1.0, 1.0]`).
-- **Convención unificada de clics en las 3 islas (`ShellState.stepBack()`):**
-  - **Clic izquierdo siempre expande** (abre o avanza un nivel):
-    - `LeftSatellite`: abre `"media"` (`MediaPopup`).
-    - Píldora central: `"idle"` → 1er clic `"clockWeek"` → 2do clic `"calendar"` (clic en título `<Mes> <Año>` vuelve al mes actual si estabas en otro mes).
-    - `RightSatellite`: abre `"controlCenter"` (`ControlCenterPopup`), y dentro permite entrar a submenús (`wifi`, `bluetooth`, `sound`, `display`).
-  - **Clic derecho siempre reduce** (retrocede un nivel o cierra a `"idle"`):
-    - `"calendar"` → `"clockWeek"` → `"idle"`.
-    - `"controlCenter"` con submenú abierto → vista principal de `"controlCenter"` → `"idle"`.
-    - `"media"`, `"launcher"`, `"powerMenu"`, `"themePicker"`, `"wallpaperPicker"` → `"idle"`.
-    - `Esc` o clic fuera (scrim) cierra directo a `"idle"`.
+- **Convención global de clics en todas las islas y módulos (`ShellState.expand(island)` / `ShellState.collapse(island)`):**
+  - **Regla heredada para cualquier módulo presente y futuro:** **clic izquierdo = expandir / abrir / avanzar un nivel** (nunca cierra un módulo ya abierto); **clic derecho = reducir / retroceder un nivel / cerrar a `"idle"`** (disponible en cualquier zona de la superficie expandida vía `TapHandler` en `stageContainer`, con botones/controles internos aceptando únicamente `Qt.LeftButton`).
+  - **Isla central (`"center"`):** clic izquierdo `"idle"` (o cualquier otro popup) → `"clockWeek"` → `"calendar"` (en `"calendar"` permanece abierto; clic izquierdo en `<Mes> <Año>` solo vuelve al mes actual si estabas en otro mes). Clic derecho `"calendar"` → `"clockWeek"` → `"idle"`.
+  - **Satélite izquierdo (`"left"` / Media):** clic izquierdo abre `"media"` (si ya está abierto permanece abierto). Clic derecho retrocede subniveles futuros o cierra `"media"` a `"idle"`.
+  - **Satélite derecho (`"right"` / Control Center):** clic izquierdo abre `"controlCenter"` (si ya está abierto permanece abierto; los submenús internos se abren con clic izquierdo). Clic derecho dentro de un submenú retrocede a la vista principal de `"controlCenter"`; en la vista principal cierra a `"idle"`.
+  - **Cierre rápido universal:** clic fuera de las islas (scrim transparente) o tecla `Esc` cierran directo a `"idle"`.
 - **Expansión en dos clics de la isla central en español (`420ms` `BezierSpline` + fade `240ms`, satélites siempre visibles arriba):**
   1. **1er clic (`clockWeek`, `248x112`, `radius: 24`):** reloj `HH:mm` (`23px`) + tira semanal de 7 días (`hoy - 3` .. `hoy + 3`, hoy en cápsula `#141416` con día en `#4FD1A5`, domingos en `#D96B6B`, fade por opacidad `1.0 / 0.85 / 0.45 / 0.15`).
   2. **2do clic (`calendar`, `296x274`, `radius: 24`):** cabecera `← <Mes> <Año> →` (`28x28`, `#121214`), grilla fija `6x7` (`D L M X J V S`, `#EAE3D2` en el mes, `#424246` fuera del mes, círculo `#4FD1A5` en hoy).

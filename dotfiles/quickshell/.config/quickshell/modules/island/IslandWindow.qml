@@ -417,7 +417,7 @@ Scope {
                                 TapHandler {
                                     enabled: screenScope.isExpandedHere && screenScope.modeHere !== "polkit"
                                     acceptedButtons: Qt.RightButton
-                                    onTapped: Core.ShellState.stepBack()
+                                    onTapped: Core.ShellState.collapse()
                                 }
                             }
 
@@ -435,8 +435,10 @@ Scope {
                                 enabled: visible
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: (mouse) => {
-                                    if (mouse.button === Qt.LeftButton) {
-                                        Core.ShellState.open("clockWeek")
+                                    if (mouse.button === Qt.RightButton) {
+                                        Core.ShellState.collapse("center")
+                                    } else {
+                                        Core.ShellState.expand("center")
                                     }
                                 }
                                 onWheel: (wheel) => {

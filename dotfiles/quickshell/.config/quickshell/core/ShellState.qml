@@ -108,26 +108,64 @@ Singleton {
         }
     }
 
-    function advanceClockStage() {
-        if (activeMode === "idle" || activeMode === "hoverClock") {
-            open("clockWeek")
-        } else if (activeMode === "clockWeek") {
-            open("calendar")
-        } else if (activeMode === "calendar") {
+    function expand(island) {
+        if (island === "center") {
+            if (activeMode === "clockWeek") {
+                open("calendar")
+            } else if (activeMode !== "calendar") {
+                open("clockWeek")
+            }
+        } else if (island === "left") {
+            if (activeMode !== "media") {
+                open("media")
+            }
+        } else if (island === "right") {
+            if (activeMode !== "controlCenter") {
+                open("controlCenter")
+            }
+        }
+    }
+
+    function collapse(island) {
+        const target = island || ""
+        if (target === "center" || (target === "" && (activeMode === "clockWeek" || activeMode === "calendar"))) {
+            if (activeMode === "calendar") {
+                open("clockWeek")
+            } else if (activeMode === "clockWeek") {
+                close()
+            }
+            return
+        }
+
+        if (target === "left" || (target === "" && activeMode === "media")) {
+            if (activeMode === "media") {
+                close()
+            } else if (activeMode === "clockWeek" || activeMode === "calendar") {
+                collapse("center")
+            }
+            return
+        }
+
+        if (target === "right" || (target === "" && activeMode === "controlCenter")) {
+            if (activeMode === "controlCenter") {
+                if (controlCenterSubmenu !== "") {
+                    controlCenterSubmenu = ""
+                } else {
+                    close()
+                }
+            } else if (activeMode === "clockWeek" || activeMode === "calendar") {
+                collapse("center")
+            }
+            return
+        }
+
+        if (target === "" && activeMode !== "idle") {
             close()
-        } else {
-            open("clockWeek")
         }
     }
 
     function stepBack() {
-        if (activeMode === "calendar") {
-            open("clockWeek")
-        } else if (activeMode === "controlCenter" && controlCenterSubmenu !== "") {
-            controlCenterSubmenu = ""
-        } else if (activeMode !== "idle") {
-            close()
-        }
+        collapse()
     }
 
     function close() {

@@ -185,9 +185,9 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton) {
-                Core.ShellState.stepBack()
+                Core.ShellState.collapse("left")
             } else {
-                Core.ShellState.open("media")
+                Core.ShellState.expand("left")
             }
         }
     }

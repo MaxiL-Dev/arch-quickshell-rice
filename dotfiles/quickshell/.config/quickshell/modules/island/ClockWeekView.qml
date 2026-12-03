@@ -128,8 +128,14 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: Core.ShellState.open("calendar")
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                Core.ShellState.collapse("center")
+            } else {
+                Core.ShellState.expand("center")
+            }
+        }
     }
 }
