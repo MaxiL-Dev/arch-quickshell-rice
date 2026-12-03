@@ -9,8 +9,9 @@ Rectangle {
     property int cornerRadius: Theme.radiusLg
 
     color: Theme.bgAlpha
-    border.color: elevated ? Theme.accent : Theme.border
-    border.width: 1
+    opacity: 1.0
+    border.color: elevated ? Theme.border : "transparent"
+    border.width: elevated ? 1 : 0
 
     radius: cornerRadius
     topLeftRadius: topFlat ? 0 : cornerRadius

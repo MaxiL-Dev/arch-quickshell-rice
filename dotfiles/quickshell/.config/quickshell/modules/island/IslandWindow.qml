@@ -230,10 +230,10 @@ Scope {
                             readonly property int targetW: screenScope.targetWidthFor(screenScope.modeHere)
                             readonly property int targetH: screenScope.targetHeightFor(screenScope.modeHere)
 
-                            implicitWidth: Math.min(targetW, Math.max(200, (screenScope.modelData.width || 1280) - 120))
+                            implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
                             implicitHeight: targetH
                             topFlat: Config.notchMode
-                            cornerRadius: screenScope.isExpandedHere ? Config.expandedRadius : Config.cornerRadius
+                            cornerRadius: screenScope.isExpandedHere ? Config.expandedRadius : Math.round(targetH / 2)
                             elevated: screenScope.isExpandedHere || (Config.stageLiftOnHover && idlePill.hovered)
                             clip: true
 

@@ -50,12 +50,12 @@ Singleton {
 
     function resetDefaults() {
         adapter.notchMode = false
-        adapter.collapsedWidth = 220
-        adapter.collapsedHeight = 36
+        adapter.collapsedWidth = 92
+        adapter.collapsedHeight = 34
         adapter.expandedHeight = 380
         adapter.edgeGap = 8
         adapter.innerPadding = 12
-        adapter.cornerRadius = 18
+        adapter.cornerRadius = 17
         adapter.expandedRadius = 24
         adapter.showStatusIcons = true
         adapter.alwaysShowMediaPill = true
@@ -102,12 +102,12 @@ Singleton {
         JsonAdapter {
             id: adapter
             property bool notchMode: false
-            property int collapsedWidth: 220
-            property int collapsedHeight: 36
+            property int collapsedWidth: 92
+            property int collapsedHeight: 34
             property int expandedHeight: 380
             property int edgeGap: 8
             property int innerPadding: 12
-            property int cornerRadius: 18
+            property int cornerRadius: 17
             property int expandedRadius: 24
 
             property bool showStatusIcons: true

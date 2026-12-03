@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.config
 import qs.core as Core
 import qs.components
@@ -9,17 +8,18 @@ Item {
     id: root
 
     readonly property bool isActive: Core.ShellState.activeMode === "controlCenter"
-    readonly property int unreadCount: Services.NotificationService.count
-    readonly property bool dndActive: Services.NotificationService.dnd
-    readonly property bool showBattery: Services.SystemInfo.isLaptop
+    readonly property bool isLaptop: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
-    readonly property bool onBattery: Services.SystemInfo.onBattery
     readonly property bool shouldShow: !Config.gameMode
 
     visible: width > 0
-    implicitWidth: shouldShow ? Math.max(Config.collapsedHeight, row.implicitWidth + (showBattery ? 20 : 0)) : 0
+    implicitWidth: shouldShow ? Config.collapsedHeight : 0
     implicitHeight: Config.collapsedHeight
     clip: true
+
+    onIsLaptopChanged: ringCanvas.requestPaint()
+    onBatteryPercentChanged: ringCanvas.requestPaint()
+    onIsActiveChanged: ringCanvas.requestPaint()
 
     Behavior on implicitWidth {
         enabled: !Config.reducedMotion
@@ -30,45 +30,67 @@ Item {
         anchors.fill: parent
         cornerRadius: height / 2
         topFlat: Config.notchMode
-        elevated: root.isActive || (Config.stageLiftOnHover && satMouse.containsMouse)
-        color: root.isActive ? Theme.accent : (satMouse.containsMouse ? Theme.surfaceHover : Theme.bgAlpha)
+        elevated: false
+        border.width: 0
+        border.color: "transparent"
+        color: (root.isActive || satMouse.containsMouse) ? Theme.surfaceHover : Theme.bgAlpha
 
-        RowLayout {
-            id: row
-            anchors.centerIn: parent
-            spacing: 6
+        // Inner circular ring (2px stroke, inset 3px from outer circle edge)
+        Canvas {
+            id: ringCanvas
+            anchors.fill: parent
+            antialiasing: true
 
-            Text {
-                text: "󰒓"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeMd
-                color: root.isActive ? Theme.accentFg : Theme.fg
-            }
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            Component.onCompleted: requestPaint()
 
-            Text {
-                visible: root.showBattery
-                text: (root.onBattery ? "󰁹 " : "󰂄 ") + root.batteryPercent + "%"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeXs
-                font.bold: true
-                color: root.isActive
-                    ? Theme.accentFg
-                    : (root.batteryPercent <= 20 && root.onBattery ? Theme.urgent : Theme.fgMuted)
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+
+                const lw = 2
+                const cx = width / 2
+                const cy = height / 2
+                const radius = Math.min(width, height) / 2 - 3 - lw / 2
+                if (radius <= 0) return
+
+                ctx.lineWidth = lw
+                ctx.lineCap = "round"
+
+                if (root.isLaptop) {
+                    // Subtle background track for battery arc
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2, false)
+                    ctx.strokeStyle = "#262626"
+                    ctx.stroke()
+
+                    const ratio = Math.max(0.0, Math.min(1.0, root.batteryPercent / 100.0))
+                    if (ratio > 0) {
+                        const start = -Math.PI / 2
+                        const end = start + Math.PI * 2 * ratio
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, radius, start, end, false)
+                        ctx.strokeStyle = Theme.fg
+                        ctx.stroke()
+                    }
+                } else {
+                    // Full 100% ring on desktop / VM
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2, false)
+                    ctx.strokeStyle = Theme.fg
+                    ctx.stroke()
+                }
             }
         }
 
-        // Unread notification indicator dot
-        Rectangle {
-            visible: root.unreadCount > 0 && !root.dndActive && !root.isActive
-            width: 7
-            height: 7
-            radius: 3.5
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.margins: 4
-            color: Theme.accent
-            border.width: 1
-            border.color: Theme.bg
+        // Centered network status icon (Wi-Fi / Ethernet)
+        Text {
+            anchors.centerIn: parent
+            text: Services.NetworkService.icon
+            font.family: Theme.iconFontFamily
+            font.pixelSize: 13
+            color: Theme.fg
         }
 
         MouseArea {

@@ -13,11 +13,8 @@ Item {
     property string dateText: ""
 
     readonly property bool showDate: (Core.ShellState.activeMode === "hoverClock" || hovered) && !Config.gameMode
-    readonly property int activeWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-    readonly property bool dndActive: Services.NotificationService.dnd
-    readonly property bool showBatteryBadge: Config.showStatusIcons && !Config.gameMode && Services.SystemInfo.isLaptop
 
-    implicitWidth: Math.max(Config.gameMode ? 120 : Config.collapsedWidth, contentRow.implicitWidth + Config.innerPadding * 2)
+    implicitWidth: Math.max(Config.collapsedWidth, contentRow.implicitWidth + Config.innerPadding * 2)
     implicitHeight: Config.collapsedHeight
 
     Behavior on implicitWidth {
@@ -45,33 +42,13 @@ Item {
         anchors.centerIn: parent
         spacing: 8
 
-        // Subtle Hyprland active workspace pill
-        Rectangle {
-            id: wsPill
-            implicitWidth: wsText.implicitWidth + 12
-            implicitHeight: 20
-            radius: 10
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
-
-            Text {
-                id: wsText
-                anchors.centerIn: parent
-                text: root.activeWsId
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeXs
-                font.bold: true
-                color: Theme.accent
-            }
-        }
-
         // Current time (HH:mm)
         Text {
             text: root.timeText
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeMd
-            font.bold: true
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            font.letterSpacing: 0.3
             color: Theme.fg
         }
 
@@ -94,8 +71,9 @@ Item {
                 text: root.dateText
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeXs
-                font.bold: true
-                color: Theme.accent
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.3
+                color: Theme.fgMuted
                 opacity: root.showDate ? 1.0 : 0.0
 
                 Behavior on opacity {
@@ -103,24 +81,6 @@ Item {
                     NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
                 }
             }
-        }
-
-        // Micro-status indicators (DND / compact battery)
-        Text {
-            visible: Config.showStatusIcons && !Config.gameMode && root.dndActive
-            text: "󰂛"
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSm
-            color: Theme.warning
-        }
-
-        Text {
-            visible: root.showBatteryBadge && Services.SystemInfo.batteryPercent <= 25 && Services.SystemInfo.onBattery
-            text: "󰁺 " + Services.SystemInfo.batteryPercent + "%"
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeXs
-            font.bold: true
-            color: Theme.urgent
         }
     }
 

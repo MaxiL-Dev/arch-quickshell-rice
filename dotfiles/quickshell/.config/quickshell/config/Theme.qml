@@ -10,27 +10,20 @@ Singleton {
     readonly property int barHeight: Config.collapsedHeight
     readonly property int radius: Config.cornerRadius
     readonly property int padding: Config.innerPadding
-    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    readonly property string fontFamily: "Inter"
+    readonly property string iconFontFamily: "JetBrainsMono Nerd Font"
     readonly property alias colors: colorAdapter
 
-    // V2 semantic color tokens (with safe fallbacks for V1 colors.json)
-    readonly property color bg: colorAdapter.bg !== "" ? colorAdapter.bg : colorAdapter.background
-    readonly property color bgAlpha: colorAdapter.bgAlpha !== ""
-        ? colorAdapter.bgAlpha
-        : Qt.rgba(bg.r, bg.g, bg.b, 0.92)
-    readonly property color surface: colorAdapter.surface
-    readonly property color surfaceHover: colorAdapter.surfaceHover !== ""
-        ? colorAdapter.surfaceHover
-        : colorAdapter.surfaceAlt
-    readonly property color border: colorAdapter.border
-    readonly property color fg: colorAdapter.fg !== "" ? colorAdapter.fg : colorAdapter.foreground
-    readonly property color fgMuted: colorAdapter.fgMuted !== ""
-        ? colorAdapter.fgMuted
-        : colorAdapter.subtext
+    // Pure OLED surfaces & warm typography tokens
+    readonly property color bg: "#000000"
+    readonly property color bgAlpha: "#000000"
+    readonly property color surface: "#141416"
+    readonly property color surfaceHover: "#1F1F23"
+    readonly property color border: "#262626"
+    readonly property color fg: "#EAE3D2"
+    readonly property color fgMuted: "#9C968B"
     readonly property color accent: colorAdapter.accent
-    readonly property color accentFg: colorAdapter.accentFg !== ""
-        ? colorAdapter.accentFg
-        : bg
+    readonly property color accentFg: bg
     readonly property color success: colorAdapter.success
     readonly property color warning: colorAdapter.warning
     readonly property color urgent: colorAdapter.urgent

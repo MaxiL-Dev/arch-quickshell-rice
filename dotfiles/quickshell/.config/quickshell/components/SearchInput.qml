@@ -46,7 +46,7 @@ Rectangle {
         Text {
             visible: root.icon !== ""
             text: root.icon
-            font.family: Theme.fontFamily
+            font.family: Theme.iconFontFamily
             font.pixelSize: Theme.fontSizeMd
             color: root.focused ? Theme.accent : Theme.fgMuted
         }
@@ -106,7 +106,7 @@ Rectangle {
         Text {
             visible: input.text.length > 0
             text: "󰅖"
-            font.family: Theme.fontFamily
+            font.family: Theme.iconFontFamily
             font.pixelSize: Theme.fontSizeMd
             color: clearMouse.containsMouse ? Theme.fg : Theme.fgMuted
 

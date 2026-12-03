@@ -94,9 +94,9 @@ if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
 {
   "activeTheme": "catppuccin",
   "alwaysShowMediaPill": true,
-  "collapsedHeight": 36,
-  "collapsedWidth": 220,
-  "cornerRadius": 18,
+  "collapsedHeight": 34,
+  "collapsedWidth": 92,
+  "cornerRadius": 17,
   "edgeGap": 8,
   "expandedHeight": 380,
   "expandedRadius": 24,

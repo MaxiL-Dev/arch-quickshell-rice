@@ -69,7 +69,7 @@ Item {
                     id: iconText
                     visible: root.icon !== ""
                     text: root.icon
-                    font.family: Theme.fontFamily
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: Theme.fontSizeMd
                     color: root.clampedValue > 0.14 && !root.muted ? Theme.accentFg : Theme.fg
                 }

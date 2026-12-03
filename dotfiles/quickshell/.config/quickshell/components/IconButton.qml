@@ -51,7 +51,7 @@ Rectangle {
         anchors.centerIn: parent
         visible: root.icon !== ""
         text: root.icon
-        font.family: Theme.fontFamily
+        font.family: Theme.iconFontFamily
         font.pixelSize: root.iconSize
         color: root.active ? root.activeFgColor : root.iconColor
 
