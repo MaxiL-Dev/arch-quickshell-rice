@@ -8,6 +8,7 @@ import qs.core as Core
 import qs.components
 import qs.modules.media
 import qs.modules.calendar
+import qs.modules.controlcenter
 
 Scope {
     id: root
@@ -37,7 +38,7 @@ Scope {
                 case "launcher":
                     return Config.launcherWidth
                 case "controlCenter":
-                    return 420
+                    return 440
                 case "calendar":
                     return 340
                 case "media":
@@ -63,7 +64,7 @@ Scope {
                 case "launcher":
                     return Math.min(Config.expandedHeight, 76 + Config.launcherRowHeight * Config.launcherVisibleRows)
                 case "controlCenter":
-                    return Math.max(320, Config.expandedHeight)
+                    return Math.min((screenScope.modelData.height || 900) - 48, Math.max(460, Config.expandedHeight + 80))
                 case "calendar":
                     return 306
                 case "media":
@@ -114,7 +115,7 @@ Scope {
                     : (Config.collapsedHeight + (Config.notchMode ? 0 : Config.edgeGap))
 
                 implicitHeight: screenScope.isExpandedHere
-                    ? Math.min((screenScope.modelData.height || 900) - 24, 560)
+                    ? Math.min((screenScope.modelData.height || 900) - 24, 580)
                     : (Config.collapsedHeight + (Config.notchMode ? 0 : Config.edgeGap) + 12)
 
                 color: "transparent"
@@ -187,7 +188,12 @@ Scope {
                                 visible: screenScope.modeHere === "calendar"
                             }
 
-                            // Placeholder stage for remaining expanded modes until Modules 4-7 are plugged in
+                            ControlCenterPopup {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "controlCenter"
+                            }
+
+                            // Placeholder stage for remaining expanded modes until Modules 5-7 are plugged in
                             Item {
                                 id: expandedPlaceholder
                                 anchors.fill: parent
@@ -195,6 +201,7 @@ Scope {
                                 visible: screenScope.isExpandedHere
                                     && screenScope.modeHere !== "media"
                                     && screenScope.modeHere !== "calendar"
+                                    && screenScope.modeHere !== "controlCenter"
 
                                 ColumnLayout {
                                     anchors.fill: parent
