@@ -1,0 +1,3 @@
+**/.qmlls.ini
+dotfiles/hypr/.config/hypr/host.lua
+*.bak-*

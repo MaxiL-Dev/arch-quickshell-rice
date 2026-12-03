@@ -1,0 +1,4 @@
+brightnessctl
+power-profiles-daemon
+bluez
+bluez-utils
