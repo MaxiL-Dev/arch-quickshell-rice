@@ -1,15 +1,21 @@
 //@ pragma UseQApplication
 import Quickshell
-import qs.modules.bar
-import qs.modules.osd
-import qs.modules.launcher
-import qs.modules.notifications
-import qs.modules.controlcenter
+import qs.config
+import qs.core as Core
+import qs.services as Services
+import qs.modules.island
 
 Scope {
-    Bar {}
-    Osd {}
-    Launcher {}
-    NotificationPopups {}
-    ControlCenter {}
+    id: root
+
+    // Retain Config & Theme singletons at startup
+    readonly property var _config: Config
+    readonly property var _theme: Theme
+    readonly property var _notifications: Services.Notifications
+
+    Core.IpcRouter {
+        id: ipcRouter
+    }
+
+    IslandWindow {}
 }
