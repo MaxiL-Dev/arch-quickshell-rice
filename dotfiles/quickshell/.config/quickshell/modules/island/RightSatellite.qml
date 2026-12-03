@@ -10,6 +10,17 @@ Item {
     readonly property bool isActive: Core.ShellState.activeMode === "controlCenter"
     readonly property bool isLaptop: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
+    readonly property bool netConnected: Services.NetworkService.connected
+    readonly property bool netWired: Services.NetworkService.isWired
+    readonly property int netSignal: Services.NetworkService.signalStrength
+    readonly property int wifiBars: {
+        if (!netConnected) return -1
+        if (netWired) return 3
+        if (netSignal >= 70) return 3
+        if (netSignal >= 40) return 2
+        if (netSignal >= 15) return 1
+        return 0
+    }
     readonly property bool shouldShow: !Config.gameMode
 
     visible: width > 0
@@ -20,6 +31,7 @@ Item {
     onIsLaptopChanged: ringCanvas.requestPaint()
     onBatteryPercentChanged: ringCanvas.requestPaint()
     onIsActiveChanged: ringCanvas.requestPaint()
+    onWifiBarsChanged: wifiCanvas.requestPaint()
 
     Behavior on implicitWidth {
         enabled: !Config.reducedMotion
@@ -84,13 +96,44 @@ Item {
             }
         }
 
-        // Centered network status icon (Wi-Fi / Ethernet)
-        Text {
+        // Centered 3-arc Wi-Fi icon reflecting signal strength (software-safe Canvas)
+        Canvas {
+            id: wifiCanvas
             anchors.centerIn: parent
-            text: Services.NetworkService.icon
-            font.family: Theme.iconFontFamily
-            font.pixelSize: 13
-            color: Theme.fg
+            width: 14
+            height: 14
+            antialiasing: true
+
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            Component.onCompleted: requestPaint()
+
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+
+                const ox = width / 2
+                const oy = 11.2
+                const start = -Math.PI * 0.75
+                const end = -Math.PI * 0.25
+                const radii = [3.4, 6.1, 8.8]
+
+                ctx.lineWidth = 1.5
+                ctx.lineCap = "round"
+
+                for (let i = 0; i < radii.length; i++) {
+                    ctx.beginPath()
+                    ctx.arc(ox, oy, radii[i], start, end, false)
+                    ctx.strokeStyle = (root.wifiBars >= i + 1) ? Theme.fg : Theme.border
+                    ctx.stroke()
+                }
+
+                // Bottom dot
+                ctx.beginPath()
+                ctx.arc(ox, oy, 1.15, 0, Math.PI * 2, false)
+                ctx.fillStyle = (root.wifiBars >= 0) ? Theme.fg : Theme.fgMuted
+                ctx.fill()
+            }
         }
 
         MouseArea {
