@@ -13,6 +13,7 @@ Singleton {
 
     // Transient payload hints for OSD / Toast / Submenus
     property string controlCenterSubmenu: ""
+    property bool controlCenterInputActive: false
     property bool settingsWindowOpen: false
 
     readonly property var validModes: [
@@ -90,6 +91,7 @@ Singleton {
 
         if (mode !== "controlCenter") {
             controlCenterSubmenu = ""
+            controlCenterInputActive = false
         }
 
         activeMode = mode
@@ -150,6 +152,7 @@ Singleton {
         if (target === "right" || (target === "" && activeMode === "controlCenter")) {
             if (activeMode === "controlCenter") {
                 if (controlCenterSubmenu !== "") {
+                    controlCenterInputActive = false
                     controlCenterSubmenu = ""
                 } else {
                     close()
@@ -170,6 +173,7 @@ Singleton {
     }
 
     function close() {
+        controlCenterInputActive = false
         controlCenterSubmenu = ""
         activeMode = "idle"
     }

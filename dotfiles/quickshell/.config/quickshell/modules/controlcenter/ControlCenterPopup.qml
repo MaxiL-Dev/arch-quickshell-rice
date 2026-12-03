@@ -11,6 +11,13 @@ Item {
     signal lockRequested()
 
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
+    property string _loadedSubmenu: currentSubmenu
+    readonly property int desiredHeight: {
+        if (currentSubmenu === "wifi" && subLoader.item && subLoader.item.desiredContentHeight !== undefined) {
+            return Math.min(504, Math.max(228, subLoader.item.desiredContentHeight + 28))
+        }
+        return 494
+    }
 
     readonly property color cardColor: "#161514"
     readonly property color cardHoverColor: "#1F1E1C"
@@ -23,8 +30,17 @@ Item {
             Services.NetworkService.refresh()
             Services.DisplayService.refreshAll()
         } else {
+            Core.ShellState.controlCenterInputActive = false
             Core.ShellState.controlCenterSubmenu = ""
             currentSubmenu = ""
+        }
+    }
+
+    onCurrentSubmenuChanged: {
+        if (currentSubmenu !== "") {
+            _loadedSubmenu = currentSubmenu
+        } else if (!subPage.visible) {
+            _loadedSubmenu = ""
         }
     }
 
@@ -36,11 +52,19 @@ Item {
     }
 
     function openSubmenu(name) {
+        Core.ShellState.controlCenterInputActive = false
         Core.ShellState.controlCenterSubmenu = name
         currentSubmenu = name
+        if (name === "wifi") {
+            Services.NetworkService.refresh()
+            if (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled) {
+                Services.NetworkService.scan()
+            }
+        }
     }
 
     function goBack() {
+        Core.ShellState.controlCenterInputActive = false
         Core.ShellState.controlCenterSubmenu = ""
         currentSubmenu = ""
     }
@@ -159,19 +183,24 @@ Item {
         Item {
             id: mainPage
             width: viewport.width
-            height: viewport.height
-            x: root.currentSubmenu === "" ? 0 : -viewport.width
+            height: Math.max(466, viewport.height)
+            x: root.currentSubmenu === "" ? 0 : -28
             opacity: root.currentSubmenu === "" ? 1.0 : 0.0
-            visible: x > -viewport.width
+            visible: opacity > 0.01
+            enabled: root.currentSubmenu === ""
 
             Behavior on x {
                 enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: 360
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                }
             }
 
             Behavior on opacity {
                 enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
             }
 
             ColumnLayout {
@@ -202,13 +231,7 @@ Item {
                                 return "Desactivado"
                             }
                             active: Services.NetworkService.connected || (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled)
-                            onClicked: {
-                                if (Services.NetworkService.hasWifiDevice) {
-                                    Services.NetworkService.toggleWifi()
-                                } else {
-                                    root.openSubmenu("wifi")
-                                }
-                            }
+                            onClicked: root.openSubmenu("wifi")
                         }
 
                         // No molestar (Focus / DND)
@@ -483,32 +506,44 @@ Item {
             }
         }
 
-        // Submenu view (slides in from right)
+        // Submenu view (subtle horizontal slide + fade)
         Item {
             id: subPage
             width: viewport.width
             height: viewport.height
-            x: root.currentSubmenu !== "" ? 0 : viewport.width
+            x: root.currentSubmenu !== "" ? 0 : 28
             opacity: root.currentSubmenu !== "" ? 1.0 : 0.0
-            visible: x < viewport.width
+            visible: opacity > 0.01
+            enabled: root.currentSubmenu !== ""
+
+            onVisibleChanged: {
+                if (!visible && root.currentSubmenu === "") {
+                    root._loadedSubmenu = ""
+                }
+            }
 
             Behavior on x {
                 enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: 360
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                }
             }
 
             Behavior on opacity {
                 enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
             }
 
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 10
 
-                // Drill-down back header
+                // Generic drill-down header (hidden for submenus that provide their own OLED header)
                 RowLayout {
                     Layout.fillWidth: true
+                    visible: root.currentSubmenu !== "" && root.currentSubmenu !== "wifi"
                     spacing: 8
 
                     Rectangle {
@@ -559,16 +594,25 @@ Item {
                 }
 
                 Loader {
+                    id: subLoader
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     source: {
-                        switch (root.currentSubmenu) {
+                        switch (root._loadedSubmenu) {
                         case "wifi": return "WifiSubmenu.qml"
                         case "bluetooth": return "BluetoothSubmenu.qml"
                         case "sound": return "SoundSubmenu.qml"
                         case "display": return "DisplaySubmenu.qml"
                         default: return ""
                         }
+                    }
+                }
+
+                Connections {
+                    target: subLoader.item
+                    ignoreUnknownSignals: true
+                    function onBackRequested() {
+                        root.goBack()
                     }
                 }
             }

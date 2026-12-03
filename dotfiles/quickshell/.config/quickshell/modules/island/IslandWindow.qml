@@ -210,10 +210,13 @@ Scope {
 
                 color: "transparent"
                 WlrLayershell.layer: Core.ShellState.needsKeyboardFocus ? WlrLayer.Overlay : WlrLayer.Top
-                WlrLayershell.keyboardFocus: screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus
-                    ? WlrKeyboardFocus.Exclusive
-                    : WlrKeyboardFocus.None
-                focusable: screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus
+                WlrLayershell.keyboardFocus: {
+                    if (!screenScope.isActiveScreen) return WlrKeyboardFocus.None
+                    if (Core.ShellState.controlCenterInputActive) return WlrKeyboardFocus.OnDemand
+                    if (Core.ShellState.needsKeyboardFocus) return WlrKeyboardFocus.Exclusive
+                    return WlrKeyboardFocus.None
+                }
+                focusable: screenScope.isActiveScreen && (Core.ShellState.needsKeyboardFocus || Core.ShellState.controlCenterInputActive)
 
                 mask: Region {
                     item: clusterHitRegion

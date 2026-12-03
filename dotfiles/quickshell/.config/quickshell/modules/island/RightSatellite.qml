@@ -13,6 +13,7 @@ Item {
 
     property int maxPopupWidth: 392
     property bool activeOnScreen: Core.ShellState.activeMode === "controlCenter"
+    readonly property int expandedHeight: controlCenterView.desiredHeight
 
     readonly property bool isActive: activeOnScreen
     readonly property bool isHovered: Config.stageLiftOnHover && !isActive && satMouse.containsMouse
@@ -29,7 +30,7 @@ Item {
 
     visible: shouldShow
     implicitWidth: shouldShow ? (isActive ? maxPopupWidth : Config.collapsedHeight) : 0
-    implicitHeight: isActive ? 494 : 49
+    implicitHeight: isActive ? expandedHeight : 49
     clip: false
 
     Behavior on implicitWidth {
@@ -378,7 +379,7 @@ Item {
     IslandSurface {
         id: surface
         readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? 42 : Config.collapsedHeight)
-        readonly property int targetH: root.isActive ? 494 : (root.isHovered ? 42 : Config.collapsedHeight)
+        readonly property int targetH: root.isActive ? root.expandedHeight : (root.isHovered ? 42 : Config.collapsedHeight)
 
         x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
         y: root.isActive ? 0 : (root.isHovered ? 5 : 0)
