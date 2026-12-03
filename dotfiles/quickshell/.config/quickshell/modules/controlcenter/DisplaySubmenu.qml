@@ -41,10 +41,18 @@ Flickable {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            text: "󰍹"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: Theme.fontSizeSm
+                            color: Theme.fg
+                        }
 
                         Text {
                             Layout.fillWidth: true
-                            text: "󰍹 " + modelData.name
+                            text: modelData.name
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSm
                             font.bold: true

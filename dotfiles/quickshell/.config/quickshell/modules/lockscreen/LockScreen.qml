@@ -193,21 +193,45 @@ Scope {
                             anchors.centerIn: parent
                             spacing: 10
 
-                            Text {
-                                text: Services.NetworkService.icon + " " + Services.NetworkService.activeName
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSm
-                                color: Theme.fg
+                            RowLayout {
+                                spacing: 6
+
+                                Text {
+                                    text: Services.NetworkService.icon
+                                    font.family: Theme.iconFontFamily
+                                    font.pixelSize: Theme.fontSizeSm
+                                    color: Theme.fg
+                                }
+
+                                Text {
+                                    text: Services.NetworkService.activeName
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSm
+                                    color: Theme.fg
+                                }
                             }
 
-                            Text {
+                            RowLayout {
                                 visible: Services.SystemInfo.isLaptop
-                                text: (Services.SystemInfo.onBattery ? "󰁹 " : "󰂄 ") + Services.SystemInfo.batteryPercent + "%"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSm
-                                color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
-                                    ? Theme.urgent
-                                    : Theme.fg
+                                spacing: 5
+
+                                Text {
+                                    text: Services.SystemInfo.onBattery ? "󰁹" : "󰂄"
+                                    font.family: Theme.iconFontFamily
+                                    font.pixelSize: Theme.fontSizeSm
+                                    color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
+                                        ? Theme.urgent
+                                        : Theme.fg
+                                }
+
+                                Text {
+                                    text: Services.SystemInfo.batteryPercent + "%"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSm
+                                    color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
+                                        ? Theme.urgent
+                                        : Theme.fg
+                                }
                             }
                         }
                     }
@@ -279,7 +303,7 @@ Scope {
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰀄"
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.iconFontFamily
                                     font.pixelSize: Theme.fontSizeLg
                                     color: Theme.accent
                                 }
@@ -361,7 +385,7 @@ Scope {
 
                                 Text {
                                     text: root.authenticating ? "󰑐" : "󰌑"
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.iconFontFamily
                                     font.pixelSize: Theme.fontSizeMd
                                     color: Theme.accent
                                 }

@@ -56,7 +56,7 @@ Singleton {
             if [ -d "${root.repoThemesDir}" ]; then
               for f in "${root.repoThemesDir}"/*.json; do
                 [ -f "$f" ] || continue
-                jq -c '{id: (.id // ""), name: (.name // ""), colors: [(.background // "#1e1e2e"), (.surface // "#313244"), (.fg // .foreground // "#cdd6f4"), (.accent // "#89b4fa"), (.warning // "#f9e2af"), (.urgent // "#f38ba8")]}' "$f" 2>/dev/null | sed 's/^/THEME:/'
+                jq -c '{id: (.id // ""), name: (.name // ""), colors: [(.background // "#000000"), (.surface // "#141416"), (.fg // .foreground // "#EAE3D2"), (.accent // "#EAE3D2"), (.warning // "#D8B979"), (.urgent // "#D47A7A")]}' "$f" 2>/dev/null | sed 's/^/THEME:/'
               done
             fi
             for img in "${root.wallpapersDir}"/*.png "${root.wallpapersDir}"/*.jpg "${root.wallpapersDir}"/*.jpeg "${root.wallpapersDir}"/*.webp; do

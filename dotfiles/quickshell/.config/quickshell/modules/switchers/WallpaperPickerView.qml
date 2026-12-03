@@ -82,7 +82,7 @@ Item {
 
             Text {
                 text: "󰸉"
-                font.family: Theme.fontFamily
+                font.family: Theme.iconFontFamily
                 font.pixelSize: Theme.fontSizeMd
                 color: Theme.accent
             }
@@ -133,7 +133,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰋩"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: 26
                     color: Theme.fgMuted
                 }

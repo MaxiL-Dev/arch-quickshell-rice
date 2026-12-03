@@ -18,7 +18,7 @@ Item {
 
         Text {
             text: root.glyph
-            font.family: Theme.fontFamily
+            font.family: Theme.iconFontFamily
             font.pixelSize: Theme.fontSizeLg
             color: root.muted ? Theme.urgent : Theme.accent
         }

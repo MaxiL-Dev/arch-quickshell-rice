@@ -114,7 +114,7 @@ Item {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: modelData.icon
-                        font.family: Theme.fontFamily
+                        font.family: Theme.iconFontFamily
                         font.pixelSize: 22
                         color: isSelected ? Theme.accentFg : (modelData.danger ? Theme.urgent : Theme.fg)
                     }

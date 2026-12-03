@@ -31,7 +31,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰎈"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: 28
                     color: Theme.fgMuted
                 }
@@ -82,7 +82,7 @@ Item {
                     anchors.centerIn: parent
                     visible: root.media.artUrl === ""
                     text: "󰝚"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: 34
                     color: Theme.accent
                 }

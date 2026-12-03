@@ -65,7 +65,7 @@ Singleton {
         adapter.launcherWidth = 520
         adapter.launcherRowHeight = 48
         adapter.launcherVisibleRows = 6
-        adapter.activeTheme = "catppuccin"
+        adapter.activeTheme = "oled"
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -120,7 +120,7 @@ Singleton {
             property int launcherRowHeight: 48
             property int launcherVisibleRows: 6
 
-            property string activeTheme: "catppuccin"
+            property string activeTheme: "oled"
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

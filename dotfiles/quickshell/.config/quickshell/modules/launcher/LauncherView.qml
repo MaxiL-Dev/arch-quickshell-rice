@@ -172,7 +172,7 @@ Item {
                     Text {
                         visible: appRow.index === root.selectedIndex
                         text: "󰌑"
-                        font.family: Theme.fontFamily
+                        font.family: Theme.iconFontFamily
                         font.pixelSize: Theme.fontSizeSm
                         color: Theme.accent
                     }

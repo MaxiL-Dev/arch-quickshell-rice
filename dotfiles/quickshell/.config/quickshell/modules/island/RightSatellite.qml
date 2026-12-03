@@ -62,7 +62,7 @@ Item {
                     // Subtle background track for battery arc
                     ctx.beginPath()
                     ctx.arc(cx, cy, radius, 0, Math.PI * 2, false)
-                    ctx.strokeStyle = "#262626"
+                    ctx.strokeStyle = Theme.border
                     ctx.stroke()
 
                     const ratio = Math.max(0.0, Math.min(1.0, root.batteryPercent / 100.0))

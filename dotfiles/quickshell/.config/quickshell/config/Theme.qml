@@ -59,16 +59,16 @@ Singleton {
         JsonAdapter {
             id: colorAdapter
             // V1 palette keys
-            property string background: "#1e1e2e"
-            property string surface: "#313244"
-            property string surfaceAlt: "#45475a"
-            property string foreground: "#cdd6f4"
-            property string subtext: "#a6adc8"
-            property string accent: "#89b4fa"
-            property string success: "#a6e3a1"
-            property string warning: "#f9e2af"
-            property string urgent: "#f38ba8"
-            property string border: "#585b70"
+            property string background: "#000000"
+            property string surface: "#141416"
+            property string surfaceAlt: "#1F1F23"
+            property string foreground: "#EAE3D2"
+            property string subtext: "#9C968B"
+            property string accent: "#EAE3D2"
+            property string success: "#9EBC94"
+            property string warning: "#D8B979"
+            property string urgent: "#D47A7A"
+            property string border: "#262626"
 
             // Optional V2 palette keys (override V1 keys when provided)
             property string bg: ""

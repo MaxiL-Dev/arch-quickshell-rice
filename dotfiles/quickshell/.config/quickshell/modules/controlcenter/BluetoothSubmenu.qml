@@ -52,7 +52,7 @@ ColumnLayout {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "󰂲"
-                font.family: Theme.fontFamily
+                font.family: Theme.iconFontFamily
                 font.pixelSize: 24
                 color: Theme.fgMuted
             }
@@ -109,7 +109,7 @@ ColumnLayout {
 
                         Text {
                             text: modelData.connected ? "󰂱" : "󰂯"
-                            font.family: Theme.fontFamily
+                            font.family: Theme.iconFontFamily
                             font.pixelSize: Theme.fontSizeMd
                             color: modelData.connected ? Theme.accent : Theme.fgMuted
                         }
@@ -200,7 +200,7 @@ ColumnLayout {
 
                         Text {
                             text: "󰂯"
-                            font.family: Theme.fontFamily
+                            font.family: Theme.iconFontFamily
                             font.pixelSize: Theme.fontSizeMd
                             color: Theme.fgMuted
                         }

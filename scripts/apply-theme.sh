@@ -26,16 +26,16 @@ strip_hash() {
 
 sync_targets_from_colors() {
   local bg surf surf_alt fg sub acc ok warn urg brd
-  bg="$(jq -r '.background // "#1e1e2e"' "$COLORS_FILE")"
-  surf="$(jq -r '.surface // "#313244"' "$COLORS_FILE")"
-  surf_alt="$(jq -r '.surfaceAlt // "#45475a"' "$COLORS_FILE")"
-  fg="$(jq -r '.foreground // "#cdd6f4"' "$COLORS_FILE")"
-  sub="$(jq -r '.subtext // "#a6adc8"' "$COLORS_FILE")"
-  acc="$(jq -r '.accent // "#89b4fa"' "$COLORS_FILE")"
-  ok="$(jq -r '.success // "#a6e3a1"' "$COLORS_FILE")"
-  warn="$(jq -r '.warning // "#f9e2af"' "$COLORS_FILE")"
-  urg="$(jq -r '.urgent // "#f38ba8"' "$COLORS_FILE")"
-  brd="$(jq -r '.border // "#585b70"' "$COLORS_FILE")"
+  bg="$(jq -r '.background // "#000000"' "$COLORS_FILE")"
+  surf="$(jq -r '.surface // "#141416"' "$COLORS_FILE")"
+  surf_alt="$(jq -r '.surfaceAlt // "#1F1F23"' "$COLORS_FILE")"
+  fg="$(jq -r '.foreground // "#EAE3D2"' "$COLORS_FILE")"
+  sub="$(jq -r '.subtext // "#9C968B"' "$COLORS_FILE")"
+  acc="$(jq -r '.accent // "#EAE3D2"' "$COLORS_FILE")"
+  ok="$(jq -r '.success // "#9EBC94"' "$COLORS_FILE")"
+  warn="$(jq -r '.warning // "#D8B979"' "$COLORS_FILE")"
+  urg="$(jq -r '.urgent // "#D47A7A"' "$COLORS_FILE")"
+  brd="$(jq -r '.border // "#262626"' "$COLORS_FILE")"
 
   local tmp_foot
   tmp_foot="$(mktemp "${FOOT_COLORS}.XXXXXX")"

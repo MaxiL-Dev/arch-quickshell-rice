@@ -46,7 +46,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "󰒃"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: Theme.fontSizeLg
                     color: Theme.accent
                 }

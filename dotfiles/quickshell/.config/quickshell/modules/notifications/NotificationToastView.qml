@@ -50,7 +50,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: root.isCritical ? "󰀨" : "󰂚"
-                font.family: Theme.fontFamily
+                font.family: Theme.iconFontFamily
                 font.pixelSize: Theme.fontSizeLg
                 color: root.isCritical ? Theme.accentFg : Theme.accent
             }

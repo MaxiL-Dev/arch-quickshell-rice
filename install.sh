@@ -92,7 +92,7 @@ if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
   [[ "$PROFILE" == "vm" ]] && reduced="true"
   cat > "$HOME/.config/quickshell/settings.json" <<EOF
 {
-  "activeTheme": "catppuccin",
+  "activeTheme": "oled",
   "alwaysShowMediaPill": true,
   "collapsedHeight": 34,
   "collapsedWidth": 92,
@@ -114,7 +114,7 @@ EOF
 fi
 
 if [[ ! -f "$HOME/.cache/quickshell/colors.json" ]] || [[ ! -f "$HOME/.cache/quickshell/foot-colors.ini" ]]; then
-  bash "$REPO_DIR/scripts/apply-theme.sh" --theme catppuccin
+  bash "$REPO_DIR/scripts/apply-theme.sh" --theme oled
 fi
 
 ensure_service() {

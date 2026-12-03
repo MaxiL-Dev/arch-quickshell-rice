@@ -117,7 +117,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: "󰅂"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.iconFontFamily
                     font.pixelSize: Theme.fontSizeMd
                     color: root.active ? Theme.accentFg : Theme.fgMuted
                 }

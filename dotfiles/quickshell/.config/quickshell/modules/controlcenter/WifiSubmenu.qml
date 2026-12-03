@@ -54,7 +54,7 @@ ColumnLayout {
 
             Text {
                 text: root.net.icon
-                font.family: Theme.fontFamily
+                font.family: Theme.iconFontFamily
                 font.pixelSize: Theme.fontSizeLg
                 color: Theme.accent
             }
@@ -197,7 +197,7 @@ ColumnLayout {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.net.hasWifiDevice ? "󰤭" : "󰈀"
-                font.family: Theme.fontFamily
+                font.family: Theme.iconFontFamily
                 font.pixelSize: 24
                 color: Theme.fgMuted
             }
@@ -251,7 +251,7 @@ ColumnLayout {
                                 if (modelData.signal >= 25) return "󰤢"
                                 return "󰤟"
                             }
-                            font.family: Theme.fontFamily
+                            font.family: Theme.iconFontFamily
                             font.pixelSize: Theme.fontSizeMd
                             color: modelData.active ? Theme.accent : Theme.fg
                         }
@@ -269,7 +269,7 @@ ColumnLayout {
                         Text {
                             visible: modelData.security !== "" && modelData.security !== "--"
                             text: "󰌾"
-                            font.family: Theme.fontFamily
+                            font.family: Theme.iconFontFamily
                             font.pixelSize: Theme.fontSizeXs
                             color: Theme.fgMuted
                         }

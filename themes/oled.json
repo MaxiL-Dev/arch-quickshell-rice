@@ -1,0 +1,14 @@
+{
+  "id": "oled",
+  "name": "OLED Minimal",
+  "background": "#000000",
+  "surface": "#141416",
+  "surfaceAlt": "#1F1F23",
+  "foreground": "#EAE3D2",
+  "subtext": "#9C968B",
+  "accent": "#EAE3D2",
+  "success": "#9EBC94",
+  "warning": "#D8B979",
+  "urgent": "#D47A7A",
+  "border": "#262626"
+}

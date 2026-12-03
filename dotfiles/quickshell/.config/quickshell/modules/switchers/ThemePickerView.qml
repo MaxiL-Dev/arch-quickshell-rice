@@ -146,7 +146,7 @@ Item {
                         Text {
                             visible: card.isActiveTheme
                             text: "󰄬"
-                            font.family: Theme.fontFamily
+                            font.family: Theme.iconFontFamily
                             font.pixelSize: Theme.fontSizeSm
                             color: Theme.success
                         }

@@ -150,7 +150,7 @@ Scope {
 
                                 Text {
                                     text: modelData.icon
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.iconFontFamily
                                     font.pixelSize: Theme.fontSizeMd
                                     color: isCurrent ? Theme.accentFg : Theme.accent
                                 }
