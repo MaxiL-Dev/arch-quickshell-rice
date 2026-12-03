@@ -1,29 +1,61 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import qs.config
+import qs.core as Core
 import qs.services as Services
 
 Scope {
     id: root
 
     property bool locked: false
-    property bool promptVisible: false
     property bool authenticating: false
     property string errorText: ""
     property string passwordText: ""
+    property string cachedWallpaper: ""
+    property string activeWallpaper: ""
     property string _pendingPassword: ""
     property bool _hasPendingPassword: false
     property int shakeTick: 0
 
+    readonly property string _candidateWallpaper: {
+        const svcWp = (Services.ThemeWallpaperService.currentWallpaper || "").trim()
+        if (svcWp !== "") return svcWp
+        return cachedWallpaper
+    }
+
+    function _verifyWallpaper() {
+        const cand = _candidateWallpaper
+        if (cand === "") {
+            activeWallpaper = ""
+            return
+        }
+        const localPath = cand.startsWith("file://") ? cand.slice(7) : cand
+        if (wpVerifyProc.running) wpVerifyProc.running = false
+        wpVerifyProc.pendingPath = cand
+        wpVerifyProc.command = ["test", "-f", localPath]
+        wpVerifyProc.running = true
+    }
+
+    on_CandidateWallpaperChanged: _verifyWallpaper()
+
+    readonly property string networkLabel: {
+        const net = Services.NetworkService
+        if (net.isWifi && net.connectedSsid !== "") return net.connectedSsid
+        if (net.isWired) return "Ethernet"
+        if (net.connected) return net.activeName
+        return "Sin conexión"
+    }
+
     function lock() {
         if (locked) return
+        cachedWallpaperFile.reload()
+        _verifyWallpaper()
         passwordText = ""
         errorText = ""
-        promptVisible = false
         authenticating = false
         _pendingPassword = ""
         _hasPendingPassword = false
@@ -42,6 +74,23 @@ Scope {
             _hasPendingPassword = false
             errorText = "No se pudo iniciar PAM"
             shakeTick++
+        }
+    }
+
+    FileView {
+        id: cachedWallpaperFile
+        path: Quickshell.env("HOME") + "/.cache/quickshell/current-wallpaper"
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.cachedWallpaper = text().trim()
+        onFileChanged: reload()
+    }
+
+    Process {
+        id: wpVerifyProc
+        property string pendingPath: ""
+        onExited: (exitCode) => {
+            root.activeWallpaper = (exitCode === 0) ? pendingPath : ""
         }
     }
 
@@ -66,12 +115,11 @@ Scope {
             if (result === PamResult.Success) {
                 root.passwordText = ""
                 root.errorText = ""
-                root.promptVisible = false
                 root.locked = false
                 sessionLock.unlock()
             } else {
                 root.passwordText = ""
-                root.errorText = pam.message !== "" ? pam.message : "Contraseña incorrecta"
+                root.errorText = "Contraseña incorrecta"
                 root.shakeTick++
             }
         }
@@ -93,18 +141,28 @@ Scope {
         surface: Component {
             WlSessionLockSurface {
                 id: lockSurface
-                color: Theme.bg
+                color: "#000000"
 
                 property string timeText: ""
                 property string dateText: ""
+                property bool entered: false
+                property bool errorBorderActive: false
 
                 function updateClock() {
                     const now = new Date()
-                    timeText = Qt.formatDateTime(now, "HH:mm")
-                    dateText = Qt.formatDateTime(now, "dddd, dd MMMM")
+                    timeText = Core.DateUtils.formatTime(now)
+                    dateText = Core.DateUtils.formatLongDate(now)
                 }
 
-                Component.onCompleted: updateClock()
+                Component.onCompleted: {
+                    updateClock()
+                    entered = true
+                    Qt.callLater(() => {
+                        if (typeof pwInput !== "undefined" && pwInput !== null) {
+                            pwInput.forceActiveFocus()
+                        }
+                    })
+                }
 
                 Timer {
                     interval: 1000
@@ -113,313 +171,409 @@ Scope {
                     onTriggered: lockSurface.updateClock()
                 }
 
+                Timer {
+                    id: errorBorderTimer
+                    interval: 1600
+                    repeat: false
+                    onTriggered: lockSurface.errorBorderActive = false
+                }
+
                 Item {
                     id: keyRoot
                     anchors.fill: parent
-                    focus: true
 
-                    Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Escape) {
-                            root.passwordText = ""
-                            root.errorText = ""
-                            root.promptVisible = false
-                            event.accepted = true
-                            return
-                        }
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            if (!root.promptVisible) {
-                                root.promptVisible = true
-                                Qt.callLater(() => pwInput.forceActiveFocus())
-                            } else {
-                                root.submitPassword()
-                            }
-                            event.accepted = true
-                            return
-                        }
-                        if (!root.promptVisible && event.text && event.text.length > 0 && event.key !== Qt.Key_Backspace) {
-                            root.promptVisible = true
-                            root.passwordText += event.text
-                            Qt.callLater(() => {
-                                pwInput.forceActiveFocus()
-                                pwInput.cursorPosition = pwInput.text.length
-                            })
-                            event.accepted = true
-                        }
-                    }
-
-                    // Background wallpaper (blurred when !reducedMotion, clean scrim fallback in VM)
+                    // Software-safe low-resolution ambient blurred wallpaper (zero GPU shaders)
                     Image {
                         id: bgImg
                         anchors.fill: parent
-                        visible: Services.ThemeWallpaperService.currentWallpaper !== ""
-                        source: Services.ThemeWallpaperService.currentWallpaper !== ""
-                            ? ("file://" + Services.ThemeWallpaperService.currentWallpaper)
+                        visible: root.activeWallpaper !== "" && status === Image.Ready
+                        source: root.activeWallpaper !== ""
+                            ? (root.activeWallpaper.startsWith("file://") ? root.activeWallpaper : ("file://" + root.activeWallpaper))
                             : ""
+                        sourceSize: lockSurface.width >= lockSurface.height ? Qt.size(64, 36) : Qt.size(36, 64)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        smooth: true
+                        cache: true
                     }
 
-                    MultiEffect {
-                        anchors.fill: bgImg
-                        source: bgImg
-                        visible: bgImg.visible && bgImg.status === Image.Ready && !Config.reducedMotion
-                        blurEnabled: true
-                        blur: 0.75
-                        blurMax: 32
-                    }
-
+                    // OLED contrast veil over blurred wallpaper
                     Rectangle {
                         anchors.fill: parent
+                        visible: bgImg.visible
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.72) }
-                            GradientStop { position: 1.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.88) }
+                            GradientStop { position: 0.0; color: "#73000000" }
+                            GradientStop { position: 1.0; color: "#8C000000" }
                         }
                     }
 
-                    // Top-right mini status pill (Wi-Fi + Battery if laptop)
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: 20
-                        implicitWidth: statusRow.implicitWidth + 24
-                        implicitHeight: 34
-                        radius: 17
-                        color: Theme.bgAlpha
-                        border.width: 1
-                        border.color: Theme.border
-
-                        RowLayout {
-                            id: statusRow
-                            anchors.centerIn: parent
-                            spacing: 10
-
-                            RowLayout {
-                                spacing: 6
-
-                                Text {
-                                    text: Services.NetworkService.icon
-                                    font.family: Theme.iconFontFamily
-                                    font.pixelSize: Theme.fontSizeSm
-                                    color: Theme.fg
-                                }
-
-                                Text {
-                                    text: Services.NetworkService.activeName
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSm
-                                    color: Theme.fg
-                                }
-                            }
-
-                            RowLayout {
-                                visible: Services.SystemInfo.isLaptop
-                                spacing: 5
-
-                                Text {
-                                    text: Services.SystemInfo.onBattery ? "󰁹" : "󰂄"
-                                    font.family: Theme.iconFontFamily
-                                    font.pixelSize: Theme.fontSizeSm
-                                    color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
-                                        ? Theme.urgent
-                                        : Theme.fg
-                                }
-
-                                Text {
-                                    text: Services.SystemInfo.batteryPercent + "%"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSm
-                                    color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
-                                        ? Theme.urgent
-                                        : Theme.fg
-                                }
-                            }
-                        }
+                    // Click anywhere on lock surface keeps focus on password input
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        onClicked: pwInput.forceActiveFocus()
                     }
 
-                    // Centered large clock & date
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -70
-                        spacing: 6
+                    // Foreground content with smooth fade-in (360ms OutQuint)
+                    Item {
+                        id: contentFade
+                        anchors.fill: parent
+                        opacity: lockSurface.entered ? 1.0 : 0.0
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: lockSurface.timeText
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 78
-                            font.bold: true
-                            color: Theme.fg
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: lockSurface.dateText
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeLg
-                            color: Theme.fgMuted
-                        }
-                    }
-
-                    // Bottom user badge & password prompt
-                    Column {
-                        id: authCol
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 64
-                        spacing: 12
-
-                        SequentialAnimation {
-                            id: shakeAnim
-                            running: false
-                            NumberAnimation { target: authCol; property: "anchors.horizontalCenterOffset"; to: -12; duration: 55 }
-                            NumberAnimation { target: authCol; property: "anchors.horizontalCenterOffset"; to: 12; duration: 55 }
-                            NumberAnimation { target: authCol; property: "anchors.horizontalCenterOffset"; to: -8; duration: 55 }
-                            NumberAnimation { target: authCol; property: "anchors.horizontalCenterOffset"; to: 0; duration: 55 }
-                        }
-
-                        Connections {
-                            target: root
-                            function onShakeTickChanged() {
-                                if (!Config.reducedMotion && root.shakeTick > 0) {
-                                    shakeAnim.restart()
-                                }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Config.reducedMotion ? 80 : 360
+                                easing.type: Easing.OutQuint
                             }
                         }
 
-                        // Avatar & username
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 10
-
-                            Rectangle {
-                                width: 38
-                                height: 38
-                                radius: 19
-                                color: Theme.surface
-                                border.width: 1
-                                border.color: Theme.accent
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰀄"
-                                    font.family: Theme.iconFontFamily
-                                    font.pixelSize: Theme.fontSizeLg
-                                    color: Theme.accent
-                                }
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: Services.SystemInfo.username
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeMd
-                                font.bold: true
-                                color: Theme.fg
-                            }
-                        }
-
-                        // Password pill (revealed on keypress or click)
+                        // Top-centered Dynamic Island style OLED status pill
                         Rectangle {
+                            anchors.top: parent.top
+                            anchors.topMargin: 12
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: 280
-                            height: root.promptVisible ? 44 : 0
-                            opacity: root.promptVisible ? 1.0 : 0.0
-                            visible: height > 0
-                            radius: 22
-                            color: Theme.bgAlpha
-                            border.width: 1
-                            border.color: root.errorText !== "" ? Theme.urgent : Theme.accent
-                            clip: true
-
-                            Behavior on height {
-                                enabled: !Config.reducedMotion
-                                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                            }
-
-                            Behavior on opacity {
-                                enabled: !Config.reducedMotion
-                                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                            }
+                            implicitWidth: Math.min(parent.width - 48, statusRow.implicitWidth + 28)
+                            height: 34
+                            radius: 17
+                            color: "#000000"
+                            border.width: 0
 
                             RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 16
-                                anchors.rightMargin: 14
+                                id: statusRow
+                                anchors.centerIn: parent
+                                width: Math.min(implicitWidth, parent.width - 24)
                                 spacing: 8
 
-                                TextInput {
-                                    id: pwInput
-                                    Layout.fillWidth: true
-                                    echoMode: TextInput.Password
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeMd
-                                    color: Theme.fg
-                                    text: root.passwordText
-                                    enabled: !root.authenticating
-                                    clip: true
+                                RowLayout {
+                                    spacing: 6
 
-                                    onTextChanged: {
-                                        if (root.passwordText !== text) {
-                                            root.passwordText = text
-                                        }
-                                    }
-                                    onAccepted: root.submitPassword()
-
-                                    Keys.onEscapePressed: {
-                                        root.passwordText = ""
-                                        root.errorText = ""
-                                        root.promptVisible = false
-                                        keyRoot.forceActiveFocus()
+                                    Text {
+                                        text: Services.NetworkService.icon
+                                        font.family: Theme.fonts.icon
+                                        font.pixelSize: 13
+                                        color: Services.NetworkService.connected ? Theme.accent : "#8E887E"
                                     }
 
                                     Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: pwInput.text.length === 0
-                                        text: root.authenticating ? "Verificando..." : "Contraseña..."
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSizeSm
-                                        color: Theme.fgMuted
+                                        text: root.networkLabel
+                                        textFormat: Text.PlainText
+                                        font.family: Theme.fonts.ui
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: "#EAE3D2"
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: 160
                                     }
                                 }
 
                                 Text {
-                                    text: root.authenticating ? "󰑐" : "󰌑"
-                                    font.family: Theme.iconFontFamily
-                                    font.pixelSize: Theme.fontSizeMd
-                                    color: Theme.accent
+                                    visible: Services.SystemInfo.isLaptop
+                                    text: "·"
+                                    font.family: Theme.fonts.ui
+                                    font.pixelSize: 12
+                                    color: "#8E887E"
+                                }
+
+                                RowLayout {
+                                    visible: Services.SystemInfo.isLaptop
+                                    spacing: 5
+
+                                    Text {
+                                        text: Services.SystemInfo.onBattery ? "󰁹" : "󰂄"
+                                        font.family: Theme.fonts.icon
+                                        font.pixelSize: 13
+                                        color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
+                                            ? Theme.urgent
+                                            : Theme.accent
+                                    }
+
+                                    Text {
+                                        text: Services.SystemInfo.batteryPercent + "%"
+                                        font.family: Theme.fonts.ui
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
+                                            ? Theme.urgent
+                                            : "#EAE3D2"
+                                    }
+                                }
+
+                                Text {
+                                    visible: Services.MediaService.isPlaying && Services.MediaService.title !== ""
+                                    text: "·"
+                                    font.family: Theme.fonts.ui
+                                    font.pixelSize: 12
+                                    color: "#8E887E"
+                                }
+
+                                RowLayout {
+                                    visible: Services.MediaService.isPlaying && Services.MediaService.title !== ""
+                                    spacing: 5
+
+                                    Text {
+                                        text: "󰎈"
+                                        font.family: Theme.fonts.icon
+                                        font.pixelSize: 12
+                                        color: Theme.accent
+                                    }
+
+                                    Text {
+                                        text: Services.MediaService.title
+                                        textFormat: Text.PlainText
+                                        font.family: Theme.fonts.ui
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: "#EAE3D2"
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: 160
+                                    }
                                 }
                             }
                         }
 
-                        Text {
+                        // Center clock & Spanish date
+                        Column {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            visible: !root.promptVisible
-                            text: "Escribí tu contraseña para desbloquear"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeXs
-                            color: Theme.fgMuted
-                        }
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -64
+                            spacing: 4
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            visible: root.errorText !== ""
-                            text: root.errorText
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSm
-                            font.bold: true
-                            color: Theme.urgent
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        z: -1
-                        onClicked: {
-                            if (!root.promptVisible) {
-                                root.promptVisible = true
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: lockSurface.timeText
+                                font.family: Theme.fonts.ui
+                                font.pixelSize: 88
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: -2
+                                color: "#EAE3D2"
                             }
-                            pwInput.forceActiveFocus()
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: lockSurface.dateText
+                                font.family: Theme.fonts.ui
+                                font.pixelSize: 16
+                                font.weight: Font.Medium
+                                color: Qt.rgba(0.918, 0.890, 0.824, 0.78)
+                            }
+                        }
+
+                        // Bottom user identity, OLED password capsule & reserved feedback row
+                        Column {
+                            id: authCol
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 56
+                            spacing: 12
+
+                            // User avatar + username
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 38
+                                    height: 38
+                                    radius: 19
+                                    color: "#161514"
+                                    border.width: 0
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰀄"
+                                        font.family: Theme.fonts.icon
+                                        font.pixelSize: 16
+                                        color: Theme.accent
+                                    }
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Services.SystemInfo.username
+                                    font.family: Theme.fonts.ui
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                    color: "#EAE3D2"
+                                }
+                            }
+
+                            // Password capsule container (shake target)
+                            Item {
+                                id: capsuleWrapper
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 300
+                                height: 46
+
+                                SequentialAnimation {
+                                    id: shakeAnim
+                                    running: false
+                                    NumberAnimation { target: capsuleRect; property: "x"; to: -10; duration: 55; easing.type: Easing.OutCubic }
+                                    NumberAnimation { target: capsuleRect; property: "x"; to: 10; duration: 55; easing.type: Easing.InOutCubic }
+                                    NumberAnimation { target: capsuleRect; property: "x"; to: -7; duration: 55; easing.type: Easing.InOutCubic }
+                                    NumberAnimation { target: capsuleRect; property: "x"; to: 5; duration: 50; easing.type: Easing.InOutCubic }
+                                    NumberAnimation { target: capsuleRect; property: "x"; to: 0; duration: 50; easing.type: Easing.OutCubic }
+                                }
+
+                                Connections {
+                                    target: root
+                                    function onShakeTickChanged() {
+                                        if (root.shakeTick > 0) {
+                                            lockSurface.errorBorderActive = true
+                                            errorBorderTimer.restart()
+                                            if (!Config.reducedMotion) {
+                                                shakeAnim.restart()
+                                            }
+                                            Qt.callLater(() => pwInput.forceActiveFocus())
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    id: capsuleRect
+                                    x: 0
+                                    y: 0
+                                    width: 300
+                                    height: 46
+                                    radius: 23
+                                    color: "#000000"
+                                    border.width: lockSurface.errorBorderActive ? 1.5 : 0
+                                    border.color: lockSurface.errorBorderActive ? Theme.urgent : "transparent"
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 18
+                                        anchors.rightMargin: 7
+                                        spacing: 8
+
+                                        TextInput {
+                                            id: pwInput
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            focus: true
+                                            echoMode: TextInput.Password
+                                            font.family: Theme.fonts.ui
+                                            font.pixelSize: 14
+                                            color: "#EAE3D2"
+                                            enabled: !root.authenticating
+                                            clip: true
+
+                                            cursorDelegate: Rectangle {
+                                                width: 2
+                                                color: Theme.accent
+                                                visible: pwInput.cursorVisible && pwInput.activeFocus
+                                            }
+
+                                            Connections {
+                                                target: root
+                                                function onPasswordTextChanged() {
+                                                    if (pwInput.text !== root.passwordText) {
+                                                        pwInput.text = root.passwordText
+                                                        pwInput.cursorPosition = pwInput.text.length
+                                                    }
+                                                }
+                                            }
+
+                                            onTextChanged: {
+                                                if (root.passwordText !== text) {
+                                                    root.passwordText = text
+                                                    if (text.length > 0) {
+                                                        if (root.errorText !== "") root.errorText = ""
+                                                        if (lockSurface.errorBorderActive) {
+                                                            lockSurface.errorBorderActive = false
+                                                            errorBorderTimer.stop()
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            onAccepted: root.submitPassword()
+
+                                            Keys.onEscapePressed: (event) => {
+                                                root.passwordText = ""
+                                                root.errorText = ""
+                                                lockSurface.errorBorderActive = false
+                                                errorBorderTimer.stop()
+                                                pwInput.forceActiveFocus()
+                                                event.accepted = true
+                                            }
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: pwInput.text.length === 0
+                                                text: "Contraseña..."
+                                                font.family: Theme.fonts.ui
+                                                font.pixelSize: 14
+                                                color: "#7A766F"
+                                            }
+                                        }
+
+                                        // Submit circle button (32x32, radius 16)
+                                        Rectangle {
+                                            id: submitBtn
+                                            Layout.preferredWidth: 32
+                                            Layout.preferredHeight: 32
+                                            Layout.alignment: Qt.AlignVCenter
+                                            radius: 16
+                                            readonly property bool hasInput: pwInput.text.length > 0
+                                            color: hasInput ? Theme.accent : "#1F1E1C"
+
+                                            Behavior on color {
+                                                enabled: !Config.reducedMotion
+                                                ColorAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                            }
+
+                                            SequentialAnimation {
+                                                running: root.authenticating && !Config.reducedMotion
+                                                loops: Animation.Infinite
+                                                onRunningChanged: {
+                                                    if (!running) submitBtn.opacity = 1.0
+                                                }
+                                                NumberAnimation { target: submitBtn; property: "opacity"; from: 1.0; to: 0.45; duration: 480; easing.type: Easing.InOutSine }
+                                                NumberAnimation { target: submitBtn; property: "opacity"; from: 0.45; to: 1.0; duration: 480; easing.type: Easing.InOutSine }
+                                            }
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "→"
+                                                font.family: Theme.fonts.ui
+                                                font.pixelSize: 15
+                                                font.weight: Font.DemiBold
+                                                color: submitBtn.hasInput ? "#000000" : "#7A766F"
+
+                                                Behavior on color {
+                                                    enabled: !Config.reducedMotion
+                                                    ColorAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.LeftButton
+                                                cursorShape: submitBtn.hasInput && !root.authenticating ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                enabled: submitBtn.hasInput && !root.authenticating
+                                                onClicked: root.submitPassword()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Fixed-height reserved feedback slot (never shifts layout)
+                            Item {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 300
+                                height: 20
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: root.authenticating || root.errorText !== ""
+                                    text: root.authenticating ? "Verificando..." : root.errorText
+                                    font.family: Theme.fonts.ui
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    color: root.authenticating ? "#9C968B" : Theme.urgent
+                                }
+                            }
                         }
                     }
                 }
