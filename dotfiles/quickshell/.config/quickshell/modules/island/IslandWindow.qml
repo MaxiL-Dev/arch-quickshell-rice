@@ -120,6 +120,7 @@ Scope {
                 || modeHere === "clockWeek"
                 || modeHere === "calendar"
                 || modeHere === "launcher"
+                || modeHere === "powerMenu"
                 || modeHere === "media"
                 || modeHere === "controlCenter"
                 || ((modeHere === "wallpaperPicker" || modeHere === "themePicker") && satellitesFitWideSwitcher)
@@ -165,7 +166,7 @@ Scope {
                 case "media":
                     return 192
                 case "powerMenu":
-                    return 126
+                    return 176
                 case "themePicker":
                 case "wallpaperPicker":
                     return 224
@@ -233,7 +234,12 @@ Scope {
                     anchors.fill: parent
                     focus: screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus
 
-                    Keys.onEscapePressed: Core.ShellState.close()
+                    Keys.onEscapePressed: {
+                        if (screenScope.stageModeHere === "powerMenu" && powerMenuView.cancelPendingConfirm()) {
+                            return
+                        }
+                        Core.ShellState.close()
+                    }
 
                     Item {
                         id: clusterHitRegion
@@ -291,6 +297,7 @@ Scope {
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
                                     if (screenScope.stageModeHere === "launcher"
+                                            || screenScope.stageModeHere === "powerMenu"
                                             || screenScope.stageModeHere === "wallpaperPicker"
                                             || screenScope.stageModeHere === "themePicker") return 26
                                     if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
@@ -301,6 +308,7 @@ Scope {
                                     && screenScope.stageModeHere !== "clockWeek"
                                     && screenScope.stageModeHere !== "calendar"
                                     && screenScope.stageModeHere !== "launcher"
+                                    && screenScope.stageModeHere !== "powerMenu"
                                     && screenScope.stageModeHere !== "wallpaperPicker"
                                     && screenScope.stageModeHere !== "themePicker"
                                 clip: true
@@ -395,8 +403,19 @@ Scope {
                                 }
 
                                 PowerMenuView {
+                                    id: powerMenuView
                                     anchors.fill: parent
-                                    visible: screenScope.stageModeHere === "powerMenu"
+                                    opacity: screenScope.stageModeHere === "powerMenu" ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: screenScope.stageModeHere === "powerMenu"
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 220
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+
                                     onLockRequested: root.lockRequested()
                                 }
 
@@ -456,7 +475,9 @@ Scope {
 
                                 // Unified right-click handler: step back one level or close to idle
                                 TapHandler {
-                                    enabled: screenScope.isStageExpandedHere && screenScope.stageModeHere !== "polkit"
+                                    enabled: screenScope.isStageExpandedHere
+                                        && screenScope.stageModeHere !== "polkit"
+                                        && screenScope.stageModeHere !== "powerMenu"
                                     acceptedButtons: Qt.RightButton
                                     onTapped: Core.ShellState.collapse()
                                 }
