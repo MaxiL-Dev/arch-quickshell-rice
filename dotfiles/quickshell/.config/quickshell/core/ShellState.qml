@@ -47,6 +47,7 @@ Singleton {
     readonly property var keyboardInputModes: [
         "clockWeek",
         "calendar",
+        "media",
         "controlCenter",
         "launcher",
         "powerMenu",

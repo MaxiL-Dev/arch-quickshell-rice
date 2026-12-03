@@ -106,7 +106,9 @@ Scope {
                 ? Core.ShellState.activeMode
                 : "idle"
 
-            readonly property string stageModeHere: modeHere === "controlCenter" ? "idle" : modeHere
+            readonly property string stageModeHere: (modeHere === "controlCenter" || modeHere === "media")
+                ? "idle"
+                : modeHere
             readonly property bool isExpandedHere: modeHere !== "idle"
             readonly property bool isStageExpandedHere: stageModeHere !== "idle"
             readonly property bool isIdleHovered: Config.stageLiftOnHover
@@ -118,6 +120,7 @@ Scope {
                 || modeHere === "clockWeek"
                 || modeHere === "calendar"
                 || modeHere === "launcher"
+                || modeHere === "media"
                 || modeHere === "controlCenter"
                 || ((modeHere === "wallpaperPicker" || modeHere === "themePicker") && satellitesFitWideSwitcher)
 
@@ -259,8 +262,10 @@ Scope {
                         LeftSatellite {
                             id: leftSat
                             Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: implicitWidth
-                            Layout.preferredHeight: 49
+                            Layout.preferredWidth: leftSat.implicitWidth
+                            Layout.preferredHeight: leftSat.implicitHeight
+                            maxPopupWidth: Math.min(396, Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            activeOnScreen: screenScope.modeHere === "media"
                             visible: screenScope.showSatellitesHere && leftSat.shouldShow
                         }
 
@@ -358,11 +363,6 @@ Scope {
                                             easing.type: Easing.OutCubic
                                         }
                                     }
-                                }
-
-                                MediaPopup {
-                                    anchors.fill: parent
-                                    visible: screenScope.stageModeHere === "media"
                                 }
 
                                 CalendarPopup {

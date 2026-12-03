@@ -1,9 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.config
-import qs.core as Core
-import qs.components
 import qs.services as Services
 
 Item {
@@ -12,157 +9,306 @@ Item {
     readonly property var media: Services.MediaService
     property bool draggingSeek: false
     property real dragRatio: 0.0
+    readonly property bool hasArt: media.hasPlayer && media.artUrl !== ""
 
-    ColumnLayout {
+    onHasArtChanged: coverCanvas.syncCover()
+    Connections {
+        target: Services.MediaService
+        function onArtUrlChanged() { coverCanvas.syncCover() }
+    }
+
+    // Outer OLED black frame margin (10px) around inner ambient card
+    Item {
+        id: innerCard
         anchors.fill: parent
-        anchors.margins: Config.innerPadding + 4
-        spacing: 10
+        anchors.margins: 10
+        clip: true
+
+        // Fallback dark surface when no album art is present
+        Rectangle {
+            anchors.fill: parent
+            radius: 18
+            color: "#151514"
+            visible: !root.hasArt || ambientImg.status !== Image.Ready
+        }
+
+        // Software-safe zero-cost blurred ambient background (tiny 24x24 scaled with smooth filtering)
+        Image {
+            id: ambientImg
+            anchors.fill: parent
+            visible: root.hasArt && status === Image.Ready
+            source: root.hasArt ? root.media.artUrl : ""
+            sourceSize.width: 24
+            sourceSize.height: 24
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            cache: true
+        }
+
+        // Dark contrast veil over blurred art
+        Rectangle {
+            anchors.fill: parent
+            visible: ambientImg.visible
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0.043, 0.055, 0.055, 0.58) }
+                GradientStop { position: 1.0; color: Qt.rgba(0.043, 0.055, 0.055, 0.72) }
+            }
+        }
+
+        // Software-safe static Canvas rounding mask (radius: 18 outer #000000 corners)
+        Canvas {
+            id: cardMask
+            anchors.fill: parent
+            z: 20
+            antialiasing: true
+
+            Component.onCompleted: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                if (width <= 0 || height <= 0) return
+
+                const r = 18
+                ctx.fillStyle = "#000000"
+                ctx.beginPath()
+                ctx.rect(0, 0, width, height)
+                ctx.moveTo(r, 0)
+                ctx.lineTo(width - r, 0)
+                ctx.arcTo(width, 0, width, r, r)
+                ctx.lineTo(width, height - r)
+                ctx.arcTo(width, height, width - r, height, r)
+                ctx.lineTo(r, height)
+                ctx.arcTo(0, height, 0, height - r, r)
+                ctx.lineTo(0, r)
+                ctx.arcTo(0, 0, r, 0, r)
+                ctx.closePath()
+                ctx.fill("evenodd")
+            }
+        }
 
         // Empty state when no MPRIS player is active
         Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
+            anchors.margins: 14
             visible: !root.media.hasPlayer
 
             Column {
                 anchors.centerIn: parent
-                spacing: 8
+                width: parent.width - 16
+                spacing: 6
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰎈"
                     font.family: Theme.iconFontFamily
-                    font.pixelSize: 28
-                    color: Theme.fgMuted
+                    font.pixelSize: 24
+                    color: "#7A766F"
                 }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Sin reproducción activa"
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeMd
-                    font.bold: true
-                    color: Theme.fg
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: "#EAE3D2"
                 }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Abrí un reproductor compatible con MPRIS"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: "Reproducí música en Spotify o un video en YouTube"
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSm
-                    color: Theme.fgMuted
+                    font.pixelSize: 11
+                    color: "#8E887E"
                 }
             }
         }
 
-        // Active player card
+        // Active MPRIS player layout
         RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
+            anchors.margins: 12
             visible: root.media.hasPlayer
             spacing: 14
 
-            // Square rounded album art
-            ClippingRectangle {
+            // Left column: 108x108 rounded cover / thumbnail (radius: 12, software-safe Canvas)
+            Item {
                 Layout.preferredWidth: 108
                 Layout.preferredHeight: 108
-                Layout.alignment: Qt.AlignVCenter
-                radius: Theme.radiusMd
-                color: Theme.surface
+                Layout.alignment: Qt.AlignTop | Qt.AlignLeft
 
-                Image {
+                Rectangle {
                     anchors.fill: parent
-                    visible: root.media.artUrl !== ""
-                    source: root.media.artUrl
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                    radius: 12
+                    color: "#1E1D1B"
+                    visible: !coverCanvas.visible
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰎈"
+                        font.family: Theme.iconFontFamily
+                        font.pixelSize: 28
+                        color: "#7A766F"
+                    }
                 }
 
-                Text {
-                    anchors.centerIn: parent
-                    visible: root.media.artUrl === ""
-                    text: "󰝚"
-                    font.family: Theme.iconFontFamily
-                    font.pixelSize: 34
-                    color: Theme.accent
+                Image {
+                    id: coverProbe
+                    visible: false
+                    source: root.hasArt ? root.media.artUrl : ""
+                    sourceSize: Qt.size(220, 220)
+                    asynchronous: true
+                    cache: true
+                    onStatusChanged: {
+                        if (status === Image.Ready) {
+                            coverCanvas.requestPaint()
+                        }
+                    }
+                }
+
+                Canvas {
+                    id: coverCanvas
+                    anchors.fill: parent
+                    antialiasing: true
+                    readonly property bool artLoaded: root.hasArt && isImageLoaded(root.media.artUrl)
+                    visible: artLoaded
+
+                    function syncCover() {
+                        if (!root.hasArt) {
+                            requestPaint()
+                            return
+                        }
+                        if (isImageLoaded(root.media.artUrl)) {
+                            requestPaint()
+                        } else {
+                            loadImage(root.media.artUrl)
+                        }
+                    }
+
+                    Component.onCompleted: syncCover()
+                    onImageLoaded: requestPaint()
+
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+                        if (!root.hasArt || !isImageLoaded(root.media.artUrl)) return
+
+                        const r = 12
+                        ctx.save()
+                        ctx.beginPath()
+                        ctx.moveTo(r, 0)
+                        ctx.lineTo(width - r, 0)
+                        ctx.arcTo(width, 0, width, r, r)
+                        ctx.lineTo(width, height - r)
+                        ctx.arcTo(width, height, width - r, height, r)
+                        ctx.lineTo(r, height)
+                        ctx.arcTo(0, height, 0, height - r, r)
+                        ctx.lineTo(0, r)
+                        ctx.arcTo(0, 0, r, 0, r)
+                        ctx.closePath()
+                        ctx.clip()
+
+                        if (coverProbe.status === Image.Ready && coverProbe.implicitWidth > 0 && coverProbe.implicitHeight > 0) {
+                            const iw = coverProbe.implicitWidth
+                            const ih = coverProbe.implicitHeight
+                            const side = Math.min(iw, ih)
+                            const sx = (iw - side) / 2
+                            const sy = (ih - side) / 2
+                            ctx.drawImage(root.media.artUrl, sx, sy, side, side, 0, 0, width, height)
+                        } else {
+                            ctx.drawImage(root.media.artUrl, 0, 0, width, height)
+                        }
+                        ctx.restore()
+                    }
                 }
             }
 
-            // Metadata + seek + transport controls
+            // Right column: metadata + progress + transport controls
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 6
 
-                RowLayout {
+                // Metadata block
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 2
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.media.identity
+                        text: root.media.title
+                        maximumLineCount: 1
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeXs
-                        font.bold: true
-                        color: Theme.accent
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                        color: "#EAE3D2"
                     }
 
-                    // Player switcher when multiple players exist
-                    Row {
-                        visible: root.media.players.length > 1
-                        spacing: 4
+                    Text {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: root.media.artist
+                        maximumLineCount: 1
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        color: "#C8C2B6"
+                    }
 
-                        Repeater {
-                            model: root.media.players
+                    Text {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: root.media.album
+                        maximumLineCount: 1
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        color: "#8E887E"
+                    }
 
-                            Rectangle {
-                                required property var modelData
-                                readonly property bool selected: modelData === root.media.activePlayer
-                                width: 8
-                                height: 8
-                                radius: 4
-                                color: selected ? Theme.accent : Theme.surfaceHover
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: sourceTxt.implicitHeight
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    anchors.margins: -3
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.media.selectPlayer(modelData)
-                                }
-                            }
+                        Text {
+                            id: sourceTxt
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            text: root.media.playersCount > 1
+                                ? (root.media.sourceLabel + " · " + (root.media.activePlayerIndex + 1) + "/" + root.media.playersCount)
+                                : root.media.sourceLabel
+                            maximumLineCount: 1
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            color: sourceMouse.containsMouse && root.media.playersCount > 1 ? "#EAE3D2" : "#8E887E"
+                        }
+
+                        MouseArea {
+                            id: sourceMouse
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            hoverEnabled: true
+                            enabled: root.media.playersCount > 1
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: root.media.cyclePlayer()
                         }
                     }
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: root.media.title
-                    elide: Text.ElideRight
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeMd
-                    font.bold: true
-                    color: Theme.fg
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    visible: root.media.artist !== "" || root.media.album !== ""
-                    text: {
-                        if (root.media.artist !== "" && root.media.album !== "") {
-                            return root.media.artist + " • " + root.media.album
-                        }
-                        return root.media.artist !== "" ? root.media.artist : root.media.album
-                    }
-                    elide: Text.ElideRight
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSm
-                    color: Theme.fgMuted
                 }
 
                 Item { Layout.fillHeight: true }
 
-                // Progress bar + timestamps
+                // Progress bar + timestamps (or "En vivo" for streams with length <= 0)
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
@@ -170,9 +316,10 @@ Item {
                     Rectangle {
                         id: progressTrack
                         Layout.fillWidth: true
-                        implicitHeight: 6
-                        radius: 3
-                        color: Theme.surface
+                        visible: root.media.length > 0
+                        implicitHeight: 4
+                        radius: 2
+                        color: Qt.rgba(1, 1, 1, 0.18)
 
                         readonly property real shownRatio: root.draggingSeek
                             ? root.dragRatio
@@ -183,14 +330,15 @@ Item {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: Math.max(0, Math.min(parent.width, parent.width * progressTrack.shownRatio))
-                            radius: 3
+                            radius: 2
                             color: Theme.accent
                         }
 
                         MouseArea {
                             anchors.fill: parent
-                            anchors.margins: -5
+                            anchors.margins: -6
                             enabled: root.media.canSeek
+                            acceptedButtons: Qt.LeftButton
                             cursorShape: root.media.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
 
                             onPressed: (m) => {
@@ -204,13 +352,14 @@ Item {
                             }
                             onReleased: {
                                 root.draggingSeek = false
-                                root.media.seekRatio(root.dragRatio)
+                                root.media.seekToRatio(root.dragRatio)
                             }
                         }
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
+                        visible: root.media.length > 0
 
                         Text {
                             text: root.media.formatTime(
@@ -219,8 +368,8 @@ Item {
                                     : root.media.position
                             )
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeXs
-                            color: Theme.fgMuted
+                            font.pixelSize: 11
+                            color: "#8E887E"
                         }
 
                         Item { Layout.fillWidth: true }
@@ -228,44 +377,128 @@ Item {
                         Text {
                             text: root.media.formatTime(root.media.length)
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeXs
-                            color: Theme.fgMuted
+                            font.pixelSize: 11
+                            color: "#8E887E"
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: root.media.length <= 0
+                        spacing: 6
+
+                        Rectangle {
+                            Layout.preferredWidth: 6
+                            Layout.preferredHeight: 6
+                            radius: 3
+                            color: Theme.accent
+                        }
+
+                        Text {
+                            text: "En vivo"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            color: "#8E887E"
                         }
                     }
                 }
 
-                // Transport buttons
+                // Transport controls centered horizontally under right column
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 18
 
                     Item { Layout.fillWidth: true }
 
-                    IconButton {
-                        size: 32
-                        icon: "󰒮"
-                        iconSize: Theme.fontSizeMd
-                        interactive: root.media.canGoPrevious
-                        opacity: interactive ? 1.0 : 0.4
-                        onClicked: root.media.previous()
+                    Item {
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        opacity: root.media.canGoPrevious ? 1.0 : 0.4
+                        scale: prevMouse.containsMouse && root.media.canGoPrevious ? 1.1 : 1.0
+
+                        Behavior on scale {
+                            enabled: !Config.reducedMotion
+                            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒮"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 16
+                            color: "#EAE3D2"
+                        }
+
+                        MouseArea {
+                            id: prevMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: root.media.canGoPrevious
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: root.media.previous()
+                        }
                     }
 
-                    IconButton {
-                        size: 38
-                        icon: root.media.isPlaying ? "󰏤" : "󰐊"
-                        iconSize: Theme.fontSizeLg
-                        active: true
-                        interactive: root.media.canTogglePlaying || root.media.canPlay || root.media.canPause
-                        onClicked: root.media.playPause()
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        radius: 20
+                        color: playMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.14)
+                        opacity: (root.media.canTogglePlaying || root.media.canPlay || root.media.canPause) ? 1.0 : 0.45
+
+                        Behavior on color {
+                            enabled: !Config.reducedMotion
+                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.media.isPlaying ? "󰏤" : "󰐊"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 18
+                            color: "#EAE3D2"
+                        }
+
+                        MouseArea {
+                            id: playMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: root.media.canTogglePlaying || root.media.canPlay || root.media.canPause
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: root.media.togglePlayPause()
+                        }
                     }
 
-                    IconButton {
-                        size: 32
-                        icon: "󰒭"
-                        iconSize: Theme.fontSizeMd
-                        interactive: root.media.canGoNext
-                        opacity: interactive ? 1.0 : 0.4
-                        onClicked: root.media.next()
+                    Item {
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        opacity: root.media.canGoNext ? 1.0 : 0.4
+                        scale: nextMouse.containsMouse && root.media.canGoNext ? 1.1 : 1.0
+
+                        Behavior on scale {
+                            enabled: !Config.reducedMotion
+                            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒭"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 16
+                            color: "#EAE3D2"
+                        }
+
+                        MouseArea {
+                            id: nextMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: root.media.canGoNext
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: root.media.next()
+                        }
                     }
 
                     Item { Layout.fillWidth: true }
