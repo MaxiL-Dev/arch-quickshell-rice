@@ -9,12 +9,13 @@ Singleton {
 
     property bool dnd: false
     property var history: []
-    property var popups: []
+    property var activeToast: null
+    property int toastDurationMs: 4000
 
     readonly property int count: history.length
-    readonly property int popupCount: popups.length
+    readonly property bool hasToast: activeToast !== null
 
-    signal openCenterRequested()
+    signal toastReceived(var entry)
 
     property NotificationServer _server: NotificationServer {
         id: server
@@ -29,19 +30,35 @@ Singleton {
             notif.tracked = true
             const entry = {
                 id: notif.id,
+                appName: notif.appName || "Sistema",
+                appIcon: notif.appIcon || "",
+                summary: notif.summary || "",
+                body: notif.body || "",
+                urgency: notif.urgency,
                 notif: notif,
                 timestamp: Qt.formatDateTime(new Date(), "HH:mm")
             }
+
             root.history = [entry].concat(root.history).slice(0, 50)
 
             if (!root.dnd) {
-                root.popups = [entry].concat(root.popups).slice(0, 4)
+                root.activeToast = entry
+                toastTimer.restart()
+                root.toastReceived(entry)
             }
         }
     }
 
-    function dismissPopup(id) {
-        root.popups = root.popups.filter(item => item.id !== id)
+    property Timer _toastTimer: Timer {
+        id: toastTimer
+        interval: root.toastDurationMs
+        repeat: false
+        onTriggered: root.dismissToast()
+    }
+
+    function dismissToast() {
+        toastTimer.stop()
+        activeToast = null
     }
 
     function dismiss(id) {
@@ -50,7 +67,9 @@ Singleton {
             entry.notif.dismiss()
         }
         root.history = root.history.filter(item => item.id !== id)
-        root.popups = root.popups.filter(item => item.id !== id)
+        if (root.activeToast && root.activeToast.id === id) {
+            dismissToast()
+        }
     }
 
     function clearAll() {
@@ -59,13 +78,13 @@ Singleton {
             if (n) n.dismiss()
         }
         root.history = []
-        root.popups = []
+        dismissToast()
     }
 
     function toggleDnd() {
         root.dnd = !root.dnd
         if (root.dnd) {
-            root.popups = []
+            dismissToast()
         }
     }
 

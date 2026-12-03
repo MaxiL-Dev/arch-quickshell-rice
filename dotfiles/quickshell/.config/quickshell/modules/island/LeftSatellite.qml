@@ -3,14 +3,14 @@ import Quickshell.Widgets
 import qs.config
 import qs.core as Core
 import qs.components
+import qs.services as Services
 
 Item {
     id: root
 
-    // Bound to MediaService once Module 2 is added
-    property bool hasMedia: false
-    property bool isPlaying: false
-    property string artUrl: ""
+    readonly property bool hasMedia: Services.MediaService.hasPlayer
+    readonly property bool isPlaying: Services.MediaService.isPlaying
+    readonly property string artUrl: Services.MediaService.artUrl
 
     readonly property bool isActive: Core.ShellState.activeMode === "media"
     readonly property bool shouldShow: !Config.gameMode && (Config.alwaysShowMediaPill || hasMedia || isActive)

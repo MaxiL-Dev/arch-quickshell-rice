@@ -1,9 +1,13 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import QtQuick
+import qs.config
 
 Singleton {
+    id: root
+
     readonly property var dev: UPower.displayDevice
     readonly property bool isLaptop: dev.ready && dev.isLaptopBattery
     readonly property int batteryPercent: isLaptop ? Math.round(dev.percentage * 100) : 100
@@ -16,9 +20,38 @@ Singleton {
     readonly property string powerProfileLabel: powerProfilesAvailable ? _ppLoader.item.profileLabel : "Balanceado"
     readonly property string powerProfileIcon: powerProfilesAvailable ? _ppLoader.item.profileIcon : "󰾅"
 
+    readonly property bool gameMode: Config.gameMode
+    readonly property string username: Quickshell.env("USER") || "user"
+
     property LazyLoader _ppLoader: LazyLoader {
-        active: isLaptop
+        active: root.isLaptop
         source: "PowerProfileAdapter.qml"
+    }
+
+    property Process _gameModeProc: Process {
+        id: gameModeProc
+    }
+
+    property Connections _cfgConn: Connections {
+        target: Config
+        function onGameModeChanged() {
+            root.applyGameModeHypr(Config.gameMode)
+        }
+    }
+
+    function applyGameModeHypr(enabled) {
+        const anim = enabled ? 0 : 1
+        const blur = enabled ? 0 : 1
+        gameModeProc.command = [
+            "hyprctl", "--batch",
+            `keyword animations:enabled ${anim} ; keyword decoration:blur:enabled ${blur}`
+        ]
+        gameModeProc.running = true
+    }
+
+    function toggleGameMode() {
+        Config.gameMode = !Config.gameMode
+        Config.save()
     }
 
     function setPowerProfile(nextProfile) {

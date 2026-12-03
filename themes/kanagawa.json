@@ -1,0 +1,14 @@
+{
+  "id": "kanagawa",
+  "name": "Kanagawa Wave",
+  "background": "#1f1f28",
+  "surface": "#2a2a37",
+  "surfaceAlt": "#363646",
+  "foreground": "#dcd7ba",
+  "subtext": "#9cabca",
+  "accent": "#7e9cd8",
+  "success": "#98bb6c",
+  "warning": "#e6c384",
+  "urgent": "#e46876",
+  "border": "#54546d"
+}

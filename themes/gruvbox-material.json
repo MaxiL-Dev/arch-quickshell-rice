@@ -1,0 +1,14 @@
+{
+  "id": "gruvbox-material",
+  "name": "Gruvbox Material",
+  "background": "#1d2021",
+  "surface": "#282828",
+  "surfaceAlt": "#3c3836",
+  "foreground": "#ebdbb2",
+  "subtext": "#a89984",
+  "accent": "#d8a657",
+  "success": "#a9b665",
+  "warning": "#e78a4e",
+  "urgent": "#ea6962",
+  "border": "#504945"
+}

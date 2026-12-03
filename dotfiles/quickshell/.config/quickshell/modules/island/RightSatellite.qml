@@ -9,8 +9,8 @@ Item {
     id: root
 
     readonly property bool isActive: Core.ShellState.activeMode === "controlCenter"
-    readonly property int unreadCount: Services.Notifications.count
-    readonly property bool dndActive: Services.Notifications.dnd
+    readonly property int unreadCount: Services.NotificationService.count
+    readonly property bool dndActive: Services.NotificationService.dnd
     readonly property bool showBattery: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
     readonly property bool onBattery: Services.SystemInfo.onBattery

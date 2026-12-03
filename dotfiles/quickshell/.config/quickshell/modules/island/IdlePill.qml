@@ -14,7 +14,7 @@ Item {
 
     readonly property bool showDate: (Core.ShellState.activeMode === "hoverClock" || hovered) && !Config.gameMode
     readonly property int activeWsId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-    readonly property bool dndActive: Services.Notifications.dnd
+    readonly property bool dndActive: Services.NotificationService.dnd
     readonly property bool showBatteryBadge: Config.showStatusIcons && !Config.gameMode && Services.SystemInfo.isLaptop
 
     implicitWidth: Math.max(Config.gameMode ? 120 : Config.collapsedWidth, contentRow.implicitWidth + Config.innerPadding * 2)

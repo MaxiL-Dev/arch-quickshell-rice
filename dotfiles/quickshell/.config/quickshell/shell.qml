@@ -8,10 +8,17 @@ import qs.modules.island
 Scope {
     id: root
 
-    // Retain Config & Theme singletons at startup
+    // Retain core & system singletons at startup
     readonly property var _config: Config
     readonly property var _theme: Theme
-    readonly property var _notifications: Services.Notifications
+    readonly property bool _sysReady: Services.SystemInfo.isLaptop || true
+    readonly property bool _audioReady: Services.AudioService.ready
+    readonly property bool _mediaReady: Services.MediaService.hasPlayer
+    readonly property bool _netReady: Services.NetworkService.available
+    readonly property bool _btReady: Services.BluetoothService.available
+    readonly property int _monCount: Services.DisplayService.monitors.length
+    readonly property int _notifCount: Services.NotificationService.count
+    readonly property int _themeCount: Services.ThemeWallpaperService.themes.length
 
     Core.IpcRouter {
         id: ipcRouter
