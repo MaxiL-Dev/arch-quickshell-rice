@@ -108,6 +108,7 @@ Item {
                 id: dragArea
                 anchors.fill: parent
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton
                 cursorShape: Qt.PointingHandCursor
 
                 function updateFromMouse(mx) {

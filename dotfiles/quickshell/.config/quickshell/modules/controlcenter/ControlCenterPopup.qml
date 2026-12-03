@@ -13,10 +13,11 @@ Item {
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
     property string _loadedSubmenu: currentSubmenu
     readonly property int desiredHeight: {
-        if ((currentSubmenu === "wifi" || currentSubmenu === "bluetooth")
+        if ((currentSubmenu === "wifi" || currentSubmenu === "bluetooth" || currentSubmenu === "sound")
                 && subLoader.item
                 && subLoader.item.desiredContentHeight !== undefined) {
-            return Math.min(504, Math.max(228, subLoader.item.desiredContentHeight + 28))
+            const maxH = currentSubmenu === "sound" ? 548 : 504
+            return Math.min(maxH, Math.max(228, subLoader.item.desiredContentHeight + 28))
         }
         return 494
     }
@@ -369,6 +370,13 @@ Item {
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
                                 color: Theme.fg
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openSubmenu("sound")
+                                }
                             }
 
                             Rectangle {
@@ -548,7 +556,10 @@ Item {
                 // Generic drill-down header (hidden for submenus that provide their own OLED header)
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: root.currentSubmenu !== "" && root.currentSubmenu !== "wifi" && root.currentSubmenu !== "bluetooth"
+                    visible: root.currentSubmenu !== ""
+                        && root.currentSubmenu !== "wifi"
+                        && root.currentSubmenu !== "bluetooth"
+                        && root.currentSubmenu !== "sound"
                     spacing: 8
 
                     Rectangle {
