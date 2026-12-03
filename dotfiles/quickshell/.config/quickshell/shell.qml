@@ -5,6 +5,7 @@ import qs.core as Core
 import qs.services as Services
 import qs.modules.island
 import qs.modules.lockscreen
+import qs.modules.settings
 
 Scope {
     id: root
@@ -32,5 +33,9 @@ Scope {
 
     LockScreen {
         id: lockScreen
+    }
+
+    SettingsWindow {
+        onLockRequested: lockScreen.lock()
     }
 }
