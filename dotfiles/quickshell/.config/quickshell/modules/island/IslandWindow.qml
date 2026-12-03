@@ -64,7 +64,9 @@ Scope {
     Connections {
         target: Services.NotificationService
         function onToastReceived(entry) {
-            Core.ShellState.open("toast")
+            if (!Core.ShellState.open("toast")) {
+                Services.NotificationService.dismissToast()
+            }
         }
         function onHasToastChanged() {
             if (!Services.NotificationService.hasToast) {
@@ -123,6 +125,7 @@ Scope {
                 || modeHere === "powerMenu"
                 || modeHere === "media"
                 || modeHere === "controlCenter"
+                || modeHere === "toast"
                 || ((modeHere === "wallpaperPicker" || modeHere === "themePicker") && satellitesFitWideSwitcher)
 
             function targetWidthFor(mode) {
@@ -147,7 +150,7 @@ Scope {
                 case "osd":
                     return 290
                 case "toast":
-                    return 390
+                    return 360
                 default:
                     return isIdleHovered ? 112 : Config.collapsedWidth
                 }
@@ -175,7 +178,7 @@ Scope {
                 case "osd":
                     return 58
                 case "toast":
-                    return 92
+                    return 68
                 default:
                     return isIdleHovered ? 44 : Config.collapsedHeight
                 }
@@ -301,6 +304,7 @@ Scope {
                                             || screenScope.stageModeHere === "wallpaperPicker"
                                             || screenScope.stageModeHere === "themePicker") return 26
                                     if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
+                                    if (screenScope.stageModeHere === "toast") return Math.round(targetH / 2)
                                     if (screenScope.isStageExpandedHere) return Config.expandedRadius
                                     return Math.round(targetH / 2)
                                 }
@@ -311,6 +315,7 @@ Scope {
                                     && screenScope.stageModeHere !== "powerMenu"
                                     && screenScope.stageModeHere !== "wallpaperPicker"
                                     && screenScope.stageModeHere !== "themePicker"
+                                    && screenScope.stageModeHere !== "toast"
                                 clip: true
 
                                 Behavior on y {
@@ -430,7 +435,16 @@ Scope {
 
                                 NotificationToastView {
                                     anchors.fill: parent
-                                    visible: screenScope.stageModeHere === "toast"
+                                    opacity: screenScope.stageModeHere === "toast" ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: screenScope.stageModeHere === "toast"
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 220
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                 }
 
                                 PolkitView {
@@ -478,6 +492,7 @@ Scope {
                                     enabled: screenScope.isStageExpandedHere
                                         && screenScope.stageModeHere !== "polkit"
                                         && screenScope.stageModeHere !== "powerMenu"
+                                        && screenScope.stageModeHere !== "toast"
                                     acceptedButtons: Qt.RightButton
                                     onTapped: Core.ShellState.collapse()
                                 }

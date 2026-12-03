@@ -12,6 +12,10 @@ Singleton {
     readonly property int padding: Config.innerPadding
     readonly property string fontFamily: "Inter"
     readonly property string iconFontFamily: "JetBrainsMono Nerd Font"
+    readonly property var fonts: ({
+        ui: fontFamily,
+        icon: iconFontFamily
+    })
     readonly property alias colors: colorAdapter
 
     // Pure OLED outer surfaces & theme-reactive inner tokens
