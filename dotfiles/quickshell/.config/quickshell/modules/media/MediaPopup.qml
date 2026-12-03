@@ -24,33 +24,20 @@ Item {
         Core.ShellState.close()
     }
 
-    function launchYoutube() {
-        Quickshell.execDetached(["xdg-open", "https://www.youtube.com"])
-        Core.ShellState.close()
-    }
-
     onHasArtChanged: coverCanvas.syncCover()
     Connections {
         target: Services.MediaService
         function onArtUrlChanged() { coverCanvas.syncCover() }
     }
 
-    // Outer OLED black frame margin (10px) around inner card
+    // Outer OLED black frame margin (10px) around inner content
     Item {
         id: innerCard
         anchors.fill: parent
         anchors.margins: 10
         clip: true
 
-        // Solid rounded card surface (used in empty state and as fallback when art is absent)
-        Rectangle {
-            anchors.fill: parent
-            radius: 18
-            color: root.media.hasActivePlayer ? "#151514" : "#161514"
-            visible: !root.media.hasActivePlayer || !root.hasArt || ambientImg.status !== Image.Ready
-        }
-
-        // Software-safe zero-cost blurred ambient background (tiny 24x24 scaled with smooth filtering)
+        // Software-safe zero-cost blurred ambient background (only when active player has cover art)
         Image {
             id: ambientImg
             anchors.fill: parent
@@ -129,7 +116,7 @@ Item {
             }
         }
 
-        // Empty state when no MPRIS player is active
+        // Empty state when no MPRIS player is active (pure #000000 OLED, no nested card)
         Item {
             id: emptyState
             anchors.fill: parent
@@ -138,142 +125,64 @@ Item {
             ColumnLayout {
                 anchors.centerIn: parent
                 width: Math.max(0, parent.width - 28)
-                spacing: 14
+                spacing: 10
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 5
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 48
+                    Layout.preferredHeight: 48
+                    radius: 24
+                    color: spotifyBtnMouse.containsMouse ? "#22211F" : "#161514"
+                    scale: spotifyBtnMouse.containsMouse ? 1.08 : 1.0
 
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 36
-                        Layout.preferredHeight: 36
-                        radius: 18
-                        color: "#242321"
+                    Behavior on color {
+                        enabled: !Config.reducedMotion
+                        ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                    }
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰎈"
-                            font.family: Theme.iconFontFamily
-                            font.pixelSize: 16
-                            color: Theme.colors.accent !== "" ? Theme.colors.accent : "#9C968B"
-                        }
+                    Behavior on scale {
+                        enabled: !Config.reducedMotion
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                     }
 
                     Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        text: "Sin reproducción activa"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 14
-                        font.weight: Font.DemiBold
-                        color: "#EAE3D2"
+                        anchors.centerIn: parent
+                        text: "󰓇"
+                        font.family: Theme.iconFontFamily
+                        font.pixelSize: 22
+                        color: Theme.colors.accent !== "" ? Theme.colors.accent : Theme.accent
                     }
 
-                    Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        text: "Abrí Spotify o YouTube para controlar tu media"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 11
-                        color: "#8E887E"
+                    MouseArea {
+                        id: spotifyBtnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.launchSpotify()
                     }
                 }
 
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 10
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: "Sin reproducción activa"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: "#EAE3D2"
+                }
 
-                    Rectangle {
-                        Layout.preferredWidth: spotifyRow.implicitWidth + 32
-                        Layout.preferredHeight: 36
-                        radius: 18
-                        color: spotifyMouse.containsMouse ? "#302F2C" : "#242321"
-
-                        Behavior on color {
-                            enabled: !Config.reducedMotion
-                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                        }
-
-                        Row {
-                            id: spotifyRow
-                            anchors.centerIn: parent
-                            spacing: 7
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "󰓇"
-                                font.family: Theme.iconFontFamily
-                                font.pixelSize: 15
-                                color: "#1DB954"
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Spotify"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: "#EAE3D2"
-                            }
-                        }
-
-                        MouseArea {
-                            id: spotifyMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.launchSpotify()
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: youtubeRow.implicitWidth + 32
-                        Layout.preferredHeight: 36
-                        radius: 18
-                        color: youtubeMouse.containsMouse ? "#302F2C" : "#242321"
-
-                        Behavior on color {
-                            enabled: !Config.reducedMotion
-                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                        }
-
-                        Row {
-                            id: youtubeRow
-                            anchors.centerIn: parent
-                            spacing: 7
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "󰗃"
-                                font.family: Theme.iconFontFamily
-                                font.pixelSize: 15
-                                color: "#E05A5A"
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "YouTube"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: "#EAE3D2"
-                            }
-                        }
-
-                        MouseArea {
-                            id: youtubeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.launchYoutube()
-                        }
-                    }
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    text: "Tocá el ícono para abrir Spotify o reproducí un video"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
+                    color: "#8E887E"
                 }
             }
 
