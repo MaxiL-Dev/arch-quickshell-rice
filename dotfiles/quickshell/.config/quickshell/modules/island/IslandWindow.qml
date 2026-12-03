@@ -16,6 +16,7 @@ import qs.modules.powermenu
 import qs.modules.osd
 import qs.modules.notifications
 import qs.modules.polkit
+import qs.modules.switchers
 
 Scope {
     id: root
@@ -305,78 +306,14 @@ Scope {
                                 }
                             }
 
-                            // Placeholder stage for remaining expanded modes until Module 7 is plugged in
-                            Item {
-                                id: expandedPlaceholder
+                            ThemePickerView {
                                 anchors.fill: parent
-                                anchors.margins: Config.innerPadding + 4
                                 visible: screenScope.modeHere === "themePicker"
-                                    || screenScope.modeHere === "wallpaperPicker"
+                            }
 
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    spacing: 10
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-
-                                        Text {
-                                            text: "󰀻"
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeLg
-                                            color: Theme.accent
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: screenScope.modeHere
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeLg
-                                            font.bold: true
-                                            color: Theme.fg
-                                        }
-
-                                        IconButton {
-                                            size: 28
-                                            icon: "󰅖"
-                                            iconSize: Theme.fontSizeSm
-                                            onClicked: Core.ShellState.close()
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 1
-                                        color: Theme.border
-                                        opacity: 0.5
-                                    }
-
-                                    Item {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-
-                                        Column {
-                                            anchors.centerIn: parent
-                                            spacing: 6
-
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: "Dynamic Island — vista \"" + screenScope.modeHere + "\" lista"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: Theme.fontSizeMd
-                                                color: Theme.fg
-                                            }
-
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: "Clic afuera o Esc para volver a idle"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: Theme.fontSizeSm
-                                                color: Theme.fgMuted
-                                            }
-                                        }
-                                    }
-                                }
+                            WallpaperPickerView {
+                                anchors.fill: parent
+                                visible: screenScope.modeHere === "wallpaperPicker"
                             }
                         }
 
