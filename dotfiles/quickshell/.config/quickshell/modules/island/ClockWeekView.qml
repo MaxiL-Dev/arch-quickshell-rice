@@ -128,6 +128,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
         cursorShape: Qt.PointingHandCursor
         onClicked: Core.ShellState.open("calendar")
     }

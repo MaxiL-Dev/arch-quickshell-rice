@@ -66,14 +66,8 @@ Rectangle {
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                root.rightClicked()
-            } else {
-                root.clicked()
-            }
-        }
+        onClicked: root.clicked()
     }
 }

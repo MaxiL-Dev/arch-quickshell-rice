@@ -120,6 +120,16 @@ Singleton {
         }
     }
 
+    function stepBack() {
+        if (activeMode === "calendar") {
+            open("clockWeek")
+        } else if (activeMode === "controlCenter" && controlCenterSubmenu !== "") {
+            controlCenterSubmenu = ""
+        } else if (activeMode !== "idle") {
+            close()
+        }
+    }
+
     function close() {
         controlCenterSubmenu = ""
         activeMode = "idle"

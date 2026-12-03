@@ -85,10 +85,11 @@ Item {
         }
     }
 
-    // Absorb background clicks inside calendar so popup stays open
+    // Absorb left-clicks on empty area; right-clicks pass to stageContainer TapHandler (stepBack)
     MouseArea {
         anchors.fill: parent
         z: -1
+        acceptedButtons: Qt.LeftButton
     }
 
     ColumnLayout {
@@ -146,12 +147,11 @@ Item {
                     id: titleMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: !root.isCurrentMonth ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
                         if (!root.isCurrentMonth) {
                             root.goToday()
-                        } else {
-                            Core.ShellState.close()
                         }
                     }
                 }

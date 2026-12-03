@@ -183,6 +183,7 @@ Scope {
 
                 MouseArea {
                     anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: Core.ShellState.close()
                 }
             }
@@ -411,6 +412,13 @@ Scope {
                                     anchors.fill: parent
                                     visible: screenScope.modeHere === "wallpaperPicker"
                                 }
+
+                                // Unified right-click handler: step back one level or close to idle
+                                TapHandler {
+                                    enabled: screenScope.isExpandedHere && screenScope.modeHere !== "polkit"
+                                    acceptedButtons: Qt.RightButton
+                                    onTapped: Core.ShellState.stepBack()
+                                }
                             }
 
                             // Anti-flicker hover/click area anchored at y: 0 covering 0..49px
@@ -422,10 +430,15 @@ Scope {
                                 height: Math.max(stageSlot.height, 49)
                                 z: 10
                                 hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 visible: !screenScope.isExpandedHere && Core.ShellState.activeMode === "idle"
                                 enabled: visible
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Core.ShellState.open("clockWeek")
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.LeftButton) {
+                                        Core.ShellState.open("clockWeek")
+                                    }
+                                }
                                 onWheel: (wheel) => {
                                     const dir = wheel.angleDelta.y > 0 ? "e-1" : "e+1"
                                     Hyprland.dispatch(

@@ -181,7 +181,14 @@ Item {
         height: 49
         z: 10
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: Core.ShellState.toggle("media")
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                Core.ShellState.stepBack()
+            } else {
+                Core.ShellState.open("media")
+            }
+        }
     }
 }
