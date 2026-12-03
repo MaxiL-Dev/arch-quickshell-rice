@@ -89,7 +89,6 @@ ln -sfn "$REPO_DIR/profiles/${PROFILE}.lua" "$HOME/.config/hypr/host.lua"
 # 6. Inicializar configuración y paleta por defecto si no existen
 if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
   reduced="false"
-  [[ "$PROFILE" == "vm" ]] && reduced="true"
   cat > "$HOME/.config/quickshell/settings.json" <<EOF
 {
   "activeTheme": "oled",

@@ -107,7 +107,10 @@ Scope {
                 : "idle"
 
             readonly property bool isExpandedHere: modeHere !== "idle"
-            readonly property bool isIdleHovered: !isExpandedHere && idlePill.isIdleHovered
+            readonly property bool isIdleHovered: Config.stageLiftOnHover
+                && !isExpandedHere
+                && Core.ShellState.activeMode === "idle"
+                && idleHoverArea.containsMouse
             readonly property bool showSatellitesHere: !isExpandedHere || modeHere === "clockWeek" || modeHere === "calendar"
 
             function targetWidthFor(mode) {
@@ -197,7 +200,7 @@ Scope {
 
                 implicitHeight: screenScope.isExpandedHere
                     ? Math.min((screenScope.modelData.height || 900) - 24, 580)
-                    : (Math.max(44, Config.collapsedHeight) + (Config.notchMode ? 0 : Config.edgeGap) + 16)
+                    : ((Config.notchMode ? 0 : Config.edgeGap) + 60)
 
                 color: "transparent"
                 WlrLayershell.layer: Core.ShellState.needsKeyboardFocus ? WlrLayer.Overlay : WlrLayer.Top
@@ -226,9 +229,9 @@ Scope {
 
                         Behavior on spacing {
                             NumberAnimation {
-                                duration: Config.reducedMotion ? 100 : 180
-                                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
-                                easing.overshoot: 1.15
+                                duration: Config.reducedMotion ? 100 : 360
+                                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                             }
                         }
 
@@ -240,67 +243,112 @@ Scope {
                             visible: screenScope.showSatellitesHere && leftSat.shouldShow
                         }
 
-                        IslandSurface {
-                            id: stageContainer
-
-                            readonly property int targetW: screenScope.targetWidthFor(screenScope.modeHere)
-                            readonly property int targetH: screenScope.targetHeightFor(screenScope.modeHere)
-
+                        Item {
+                            id: stageSlot
                             Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: implicitWidth
-                            Layout.preferredHeight: implicitHeight
-                            implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
-                            implicitHeight: targetH
-                            topFlat: Config.notchMode
-                            swellMode: !screenScope.isExpandedHere
-                            cornerRadius: {
-                                if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") return 24
-                                if (screenScope.isExpandedHere) return Config.expandedRadius
-                                return Math.round(targetH / 2)
-                            }
-                            elevated: screenScope.isExpandedHere && screenScope.modeHere !== "clockWeek" && screenScope.modeHere !== "calendar"
-                            clip: true
+                            Layout.preferredWidth: stageContainer.implicitWidth
+                            Layout.preferredHeight: stageContainer.y + stageContainer.implicitHeight
 
-                            Behavior on implicitWidth {
-                                NumberAnimation {
-                                    duration: screenScope.isExpandedHere
-                                        ? (Config.reducedMotion ? 120 : 240)
-                                        : (Config.reducedMotion ? 100 : 180)
-                                    easing.type: screenScope.isExpandedHere || Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
-                                    easing.overshoot: 1.15
+                            IslandSurface {
+                                id: stageContainer
+
+                                readonly property int targetW: screenScope.targetWidthFor(screenScope.modeHere)
+                                readonly property int targetH: screenScope.targetHeightFor(screenScope.modeHere)
+
+                                x: 0
+                                y: screenScope.isIdleHovered ? 5 : 0
+                                width: implicitWidth
+                                height: implicitHeight
+                                implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
+                                implicitHeight: targetH
+                                topFlat: Config.notchMode
+                                swellMode: !screenScope.isExpandedHere
+                                cornerRadius: {
+                                    if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") return 24
+                                    if (screenScope.isExpandedHere) return Config.expandedRadius
+                                    return Math.round(targetH / 2)
                                 }
-                            }
+                                elevated: screenScope.isExpandedHere && screenScope.modeHere !== "clockWeek" && screenScope.modeHere !== "calendar"
+                                clip: true
 
-                            Behavior on implicitHeight {
-                                NumberAnimation {
-                                    duration: screenScope.isExpandedHere
-                                        ? (Config.reducedMotion ? 120 : 240)
-                                        : (Config.reducedMotion ? 100 : 180)
-                                    easing.type: screenScope.isExpandedHere || Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
-                                    easing.overshoot: 1.15
+                                Behavior on y {
+                                    NumberAnimation {
+                                        duration: !screenScope.isExpandedHere
+                                            ? (Config.reducedMotion ? 100 : 360)
+                                            : (Config.reducedMotion ? 120 : 420)
+                                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                    }
                                 }
-                            }
 
-                            IdlePill {
-                                id: idlePill
-                                anchors.fill: parent
-                                visible: !screenScope.isExpandedHere
-                            }
+                                Behavior on implicitWidth {
+                                    NumberAnimation {
+                                        duration: !screenScope.isExpandedHere
+                                            ? (Config.reducedMotion ? 100 : 360)
+                                            : (Config.reducedMotion ? 120 : 420)
+                                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                    }
+                                }
 
-                            ClockWeekView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "clockWeek"
-                            }
+                                Behavior on implicitHeight {
+                                    NumberAnimation {
+                                        duration: !screenScope.isExpandedHere
+                                            ? (Config.reducedMotion ? 100 : 360)
+                                            : (Config.reducedMotion ? 120 : 420)
+                                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                    }
+                                }
 
-                            MediaPopup {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "media"
-                            }
+                                IdlePill {
+                                    id: idlePill
+                                    anchors.fill: parent
+                                    isIdleHovered: screenScope.isIdleHovered
+                                    opacity: !screenScope.isExpandedHere ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: !screenScope.isExpandedHere
 
-                            CalendarPopup {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "calendar"
-                            }
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 240
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
+
+                                ClockWeekView {
+                                    anchors.fill: parent
+                                    opacity: screenScope.modeHere === "clockWeek" ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: screenScope.modeHere === "clockWeek"
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 240
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
+
+                                MediaPopup {
+                                    anchors.fill: parent
+                                    visible: screenScope.modeHere === "media"
+                                }
+
+                                CalendarPopup {
+                                    anchors.fill: parent
+                                    opacity: screenScope.modeHere === "calendar" ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    enabled: screenScope.modeHere === "calendar"
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Config.reducedMotion ? 80 : 240
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
 
                             ControlCenterPopup {
                                 anchors.fill: parent
@@ -345,14 +393,38 @@ Scope {
                                 }
                             }
 
-                            ThemePickerView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "themePicker"
+                                ThemePickerView {
+                                    anchors.fill: parent
+                                    visible: screenScope.modeHere === "themePicker"
+                                }
+
+                                WallpaperPickerView {
+                                    anchors.fill: parent
+                                    visible: screenScope.modeHere === "wallpaperPicker"
+                                }
                             }
 
-                            WallpaperPickerView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "wallpaperPicker"
+                            // Anti-flicker hover/click area anchored at y: 0 covering 0..49px
+                            MouseArea {
+                                id: idleHoverArea
+                                x: 0
+                                y: 0
+                                width: stageSlot.width
+                                height: Math.max(stageSlot.height, 49)
+                                z: 10
+                                hoverEnabled: true
+                                visible: !screenScope.isExpandedHere && Core.ShellState.activeMode === "idle"
+                                enabled: visible
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Core.ShellState.open("clockWeek")
+                                onWheel: (wheel) => {
+                                    const dir = wheel.angleDelta.y > 0 ? "e-1" : "e+1"
+                                    Hyprland.dispatch(
+                                        Hyprland.usingLua
+                                            ? `hl.dsp.focus({ workspace = "${dir}" })`
+                                            : `workspace ${dir}`
+                                    )
+                                }
                             }
                         }
 

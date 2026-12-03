@@ -1,16 +1,11 @@
 import QtQuick
-import Quickshell.Hyprland
 import qs.config
 import qs.core as Core
 
 Item {
     id: root
 
-    readonly property bool hovered: pillMouse.containsMouse
-    readonly property bool isIdleHovered: Config.stageLiftOnHover
-        && Core.ShellState.activeMode === "idle"
-        && hovered
-
+    property bool isIdleHovered: false
     property string timeText: ""
 
     implicitWidth: isIdleHovered ? 112 : Config.collapsedWidth
@@ -43,27 +38,10 @@ Item {
 
         Behavior on scale {
             NumberAnimation {
-                duration: Config.reducedMotion ? 100 : 180
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.OutBack
-                easing.overshoot: 1.15
+                duration: Config.reducedMotion ? 100 : 360
+                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
             }
-        }
-    }
-
-    MouseArea {
-        id: pillMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        enabled: Core.ShellState.activeMode === "idle"
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Core.ShellState.open("clockWeek")
-        onWheel: (wheel) => {
-            const dir = wheel.angleDelta.y > 0 ? "e-1" : "e+1"
-            Hyprland.dispatch(
-                Hyprland.usingLua
-                    ? `hl.dsp.focus({ workspace = "${dir}" })`
-                    : `workspace ${dir}`
-            )
         }
     }
 }

@@ -33,10 +33,10 @@ Rectangle {
     Behavior on radius {
         NumberAnimation {
             duration: root.swellMode
-                ? (Config.reducedMotion ? 100 : 180)
-                : (Config.reducedMotion ? 120 : 240)
-            easing.type: root.swellMode && !Config.reducedMotion ? Easing.OutBack : Easing.OutCubic
-            easing.overshoot: 1.15
+                ? (Config.reducedMotion ? 100 : 360)
+                : (Config.reducedMotion ? 120 : 420)
+            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
         }
     }
 }
