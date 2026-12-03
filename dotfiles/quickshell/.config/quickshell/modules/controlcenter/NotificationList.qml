@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
 import qs.config
-import qs.components
 import qs.services as Services
 
 ColumnLayout {
@@ -15,35 +16,26 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: "Notificaciones" + (root.notifService.count > 0 ? " (" + root.notifService.count + ")" : "")
+            text: "Notificaciones"
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSm
-            font.bold: true
-            color: Theme.fg
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            color: Theme.fgMuted
         }
 
-        Rectangle {
+        Text {
             visible: root.notifService.count > 0
-            implicitWidth: clearTxt.implicitWidth + 14
-            implicitHeight: 22
-            radius: 11
-            color: clearMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            border.width: 1
-            border.color: Theme.border
-
-            Text {
-                id: clearTxt
-                anchors.centerIn: parent
-                text: "Clear all"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeXs
-                color: Theme.fgMuted
-            }
+            text: "Limpiar todo"
+            font.family: Theme.fontFamily
+            font.pixelSize: 12
+            color: clearMouse.containsMouse ? Theme.fg : Theme.fgMuted
 
             MouseArea {
                 id: clearMouse
                 anchors.fill: parent
+                anchors.margins: -4
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.notifService.clearAll()
             }
@@ -51,114 +43,138 @@ ColumnLayout {
     }
 
     // Empty state
-    Rectangle {
+    Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: 64
+        Layout.fillHeight: true
         visible: root.notifService.count === 0
-        radius: Theme.radiusMd
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.border
 
         Text {
             anchors.centerIn: parent
-            text: root.notifService.dnd ? "Modo Focus activo (sin interrupciones)" : "Sin notificaciones recientes"
+            text: "Sin notificaciones"
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSm
+            font.pixelSize: 12
             color: Theme.fgMuted
         }
     }
 
-    // Scrollable notification history
-    Flickable {
+    // Scrollable notification list
+    ListView {
+        id: notifList
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumHeight: 80
-        Layout.maximumHeight: 170
         visible: root.notifService.count > 0
-        contentHeight: notifCol.implicitHeight
+        spacing: 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        model: root.notifService.history
 
-        ColumnLayout {
-            id: notifCol
-            width: parent.width
-            spacing: 6
+        delegate: Rectangle {
+            id: notifCard
+            required property var modelData
+            readonly property string appLabel: modelData.appName || "Sistema"
+            readonly property string initialChar: appLabel.length > 0 ? appLabel.charAt(0).toUpperCase() : "N"
+            readonly property bool hasAppIcon: (modelData.appIcon || "") !== ""
 
-            Repeater {
-                model: root.notifService.history
+            width: notifList.width
+            implicitHeight: itemRow.implicitHeight + 20
+            radius: 14
+            color: "#21201E"
 
+            RowLayout {
+                id: itemRow
+                anchors.fill: parent
+                anchors.topMargin: 10
+                anchors.bottomMargin: 10
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 10
+
+                // Circular avatar (app icon or initial on #1E352F)
                 Rectangle {
-                    required property var modelData
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 16
+                    color: "#1E352F"
+                    clip: true
+
+                    IconImage {
+                        anchors.centerIn: parent
+                        implicitSize: 20
+                        visible: notifCard.hasAppIcon && status === Image.Ready
+                        source: notifCard.hasAppIcon ? Quickshell.iconPath(notifCard.modelData.appIcon, "") : ""
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !notifCard.hasAppIcon
+                        text: notifCard.initialChar
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: Theme.accent
+                    }
+                }
+
+                // 3 compact text lines: app, summary, body
+                ColumnLayout {
                     Layout.fillWidth: true
-                    implicitHeight: itemRow.implicitHeight + 14
-                    radius: Theme.radiusMd
-                    color: Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
+                    spacing: 1
 
-                    RowLayout {
-                        id: itemRow
+                    Text {
+                        Layout.fillWidth: true
+                        text: notifCard.appLabel
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        color: Theme.fgMuted
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: (notifCard.modelData.summary || "") !== ""
+                        text: notifCard.modelData.summary || ""
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: (notifCard.modelData.body || "") !== ""
+                        text: notifCard.modelData.body || ""
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        color: Theme.fgMuted
+                    }
+                }
+
+                // Individual dismiss button
+                Item {
+                    Layout.preferredWidth: 20
+                    Layout.preferredHeight: 20
+                    Layout.alignment: Qt.AlignTop
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "×"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 15
+                        color: dismissMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                    }
+
+                    MouseArea {
+                        id: dismissMouse
                         anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 8
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 6
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.appName
-                                    elide: Text.ElideRight
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeXs
-                                    font.bold: true
-                                    color: Theme.accent
-                                }
-
-                                Text {
-                                    text: modelData.timestamp
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeXs
-                                    color: Theme.fgMuted
-                                }
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                visible: modelData.summary !== ""
-                                text: modelData.summary
-                                elide: Text.ElideRight
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSm
-                                font.bold: true
-                                color: Theme.fg
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                visible: modelData.body !== ""
-                                text: modelData.body
-                                wrapMode: Text.WordWrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeXs
-                                color: Theme.fgMuted
-                            }
-                        }
-
-                        IconButton {
-                            size: 24
-                            icon: "󰅖"
-                            iconSize: Theme.fontSizeXs
-                            onClicked: root.notifService.dismiss(modelData.id)
-                        }
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.notifService.dismiss(notifCard.modelData.id)
                     }
                 }
             }

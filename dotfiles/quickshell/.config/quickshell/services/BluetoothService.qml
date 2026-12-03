@@ -47,11 +47,20 @@ Singleton {
         return count
     }
 
+    readonly property string connectedDeviceName: {
+        for (let i = 0; i < pairedDevices.length; i++) {
+            const d = pairedDevices[i]
+            if (d && d.connected) {
+                return d.name || d.deviceName || d.address || "Conectado"
+            }
+        }
+        return ""
+    }
+
     readonly property string statusLabel: {
-        if (!available) return "No disponible"
-        if (!powered) return "Apagado"
-        if (connectedCount > 0) return connectedCount + " conectado" + (connectedCount > 1 ? "s" : "")
-        return "Encendido"
+        if (!available || !powered) return "Desactivado"
+        if (connectedDeviceName !== "") return connectedDeviceName
+        return "Activado"
     }
 
     readonly property string icon: {

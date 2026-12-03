@@ -62,7 +62,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 - **Geometría base (`Config.qml` + `IslandWindow.qml`):** altura unificada `34px`, píldora central `92x34` (`radius: 17`) mostrando únicamente `HH:mm` centrado en `idle`, separación de `8px` entre satélites y margen superior `8px`.
 - **Satélites:**
   - `LeftSatellite.qml` (`34x34`, `#000000` sin borde): carátula `18x18` redondeada (`r = 4`) por `Canvas` cuando `MediaService.hasPlayer` tiene `artUrl`, o ícono musical `13px` discreto.
-  - `RightSatellite.qml` (`34x34`, `#000000` sin borde): anillo interior dividido por `Canvas` (`lineWidth: 2`, `lineCap: "round"`, inset `3px`, separación de `28°` a las 9 y 3 en punto):
+  - `RightSatellite.qml` (`34x34`, `#000000` sin borde; al hacer clic izquierdo se expande vía morphing a `392x494`, `radius: 26`, `#000000` sin borde, albergando `ControlCenterPopup.qml` mientras `LeftSatellite` y la píldora central del reloj permanecen visibles arriba a la izquierda):
     - **Mitad superior (`194°` → `346°`, `152°`):** indicador de batería (`152°` completo en `#EAE3D2` en `desktop`/`vm`, y track `#262626` + carga `#EAE3D2` proporcional a `SystemInfo.batteryPercent` en `laptop`).
     - **Mitad inferior (`166°` → `14°`, `152°`):** hasta 5 workspaces de Hyprland (excluye `id <= 0`, incluye ocupados + enfocado ordenados por `id`) distribuidos proporcionalmente con `gap = 16°` (`segAngle = (152 - 16 * (N - 1)) / N`): `#4FD1A5` para el actual y `#EAE3D2` para ocupados.
     - Centro: ícono Wi-Fi de 3 arcos (`Canvas` `14x14`) según `NetworkService.signalStrength` / conexión. Repinta `Canvas` solo ante cambios de batería/workspaces (nunca durante el hover).
@@ -183,7 +183,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
   - [ ] **Pendiente Módulo 2:** probar en hardware real `laptop` (`brightnessctl`, `powerprofilesctl`, `BluetoothService`) y `desktop` (`ddcutil`), e instalar `hyprsunset` en la VM para validar Night Light.
 - [x] **Módulo 3 — Popups Contextuales (`MediaPopup`, `CalendarPopup`).**
   - [ ] **Pendiente Módulo 3:** validar visualmente `MediaPopup` con reproductor MPRIS activo (`playerctl` / navegador) y revisar si `ClippingRectangle` en `MediaPopup.qml` requiere reemplazo por `Canvas` bajo `software` rendering.
-- [x] **Módulo 4 — Control Center y Submenús (`ControlCenterPopup`, `Wifi`, `Bluetooth`, `Sound`, `Display`, `NotificationList`).**
+- [x] **Módulo 4 — Control Center y Submenús (`ControlCenterPopup`, `Wifi`, `Bluetooth`, `Sound`, `Display`, `NotificationList`):** vista principal OLED rediseñada con morphing desde `RightSatellite` (`392x494`, `#161514`, 4 píldoras `Wi-Fi`/`No molestar`/`Bluetooth`/`Modo Juego`, botones `Bloquear`/`Luz Nocturna`, sliders `Sonido`/`Pantalla` `#0A0A0A` + `#4FD1A5` y `NotificationList` con avatar `#1E352F` y `Limpiar todo`), `TapHandler` de clic derecho y `SystemInfo.applyGameModeHypr` actualizado a `hyprctl eval`.
   - [ ] **Pendiente Módulo 4:** probar `WifiSubmenu` y `BluetoothSubmenu` con adaptadores reales en laptop, y `SoundSubmenu` con múltiples streams de audio.
 - [x] **Módulo 5 — Vistas Morphing (`LauncherView`, `PowerMenuView`, `OsdView`, `NotificationToastView`, `PolkitView`).**
   - [ ] **Pendiente Módulo 5:** instalar `libnotify` y `wl-clipboard` en VM para probar toasts (`notify-send`) y verificar flujo interactivo de `PolkitView` frente a `hyprpolkitagent`.

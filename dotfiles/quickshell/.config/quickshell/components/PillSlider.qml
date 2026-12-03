@@ -12,6 +12,11 @@ Item {
     property bool showPercent: true
     property bool hasSubmenu: false
     property color fillColor: muted ? Theme.urgent : Theme.accent
+    property color trackColor: Theme.surface
+    property int trackBorderWidth: 1
+    property real fillOpacity: muted ? 0.45 : 0.85
+    property int minFillWidth: 0
+    property color iconColor: (clampedValue > 0.14 && !muted) ? Theme.accentFg : Theme.fg
     property int pillHeight: 36
 
     signal moved(real newValue)
@@ -33,8 +38,8 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: height / 2
-            color: Theme.surface
-            border.width: 1
+            color: root.trackColor
+            border.width: root.trackBorderWidth
             border.color: dragArea.containsMouse ? Theme.accent : Theme.border
             clip: true
 
@@ -48,10 +53,10 @@ Item {
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
-                width: Math.max(0, parent.width * root.clampedValue)
+                width: Math.min(parent.width, Math.max(root.minFillWidth, parent.width * root.clampedValue))
                 radius: height / 2
                 color: root.fillColor
-                opacity: root.muted ? 0.45 : 0.85
+                opacity: root.fillOpacity
 
                 Behavior on width {
                     enabled: !dragArea.pressed && !Config.reducedMotion
@@ -61,7 +66,7 @@ Item {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 12
+                anchors.leftMargin: root.label === "" ? 8 : 12
                 anchors.rightMargin: 12
                 spacing: 8
 
@@ -71,7 +76,7 @@ Item {
                     text: root.icon
                     font.family: Theme.iconFontFamily
                     font.pixelSize: Theme.fontSizeMd
-                    color: root.clampedValue > 0.14 && !root.muted ? Theme.accentFg : Theme.fg
+                    color: root.iconColor
                 }
 
                 Text {
@@ -114,7 +119,7 @@ Item {
                 }
 
                 onPressed: (mouse) => {
-                    if (mouse.x <= 34 && root.icon !== "") {
+                    if (mouse.x <= 28 && root.icon !== "") {
                         root.iconClicked()
                     } else {
                         updateFromMouse(mouse.x)

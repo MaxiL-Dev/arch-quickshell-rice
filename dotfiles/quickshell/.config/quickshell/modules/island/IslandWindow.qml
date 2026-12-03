@@ -106,12 +106,17 @@ Scope {
                 ? Core.ShellState.activeMode
                 : "idle"
 
+            readonly property string stageModeHere: modeHere === "controlCenter" ? "idle" : modeHere
             readonly property bool isExpandedHere: modeHere !== "idle"
+            readonly property bool isStageExpandedHere: stageModeHere !== "idle"
             readonly property bool isIdleHovered: Config.stageLiftOnHover
                 && !isExpandedHere
                 && Core.ShellState.activeMode === "idle"
                 && idleHoverArea.containsMouse
-            readonly property bool showSatellitesHere: !isExpandedHere || modeHere === "clockWeek" || modeHere === "calendar"
+            readonly property bool showSatellitesHere: !isExpandedHere
+                || modeHere === "clockWeek"
+                || modeHere === "calendar"
+                || modeHere === "controlCenter"
 
             function targetWidthFor(mode) {
                 switch (mode) {
@@ -262,8 +267,8 @@ Scope {
                             IslandSurface {
                                 id: stageContainer
 
-                                readonly property int targetW: screenScope.targetWidthFor(screenScope.modeHere)
-                                readonly property int targetH: screenScope.targetHeightFor(screenScope.modeHere)
+                                readonly property int targetW: screenScope.targetWidthFor(screenScope.stageModeHere)
+                                readonly property int targetH: screenScope.targetHeightFor(screenScope.stageModeHere)
 
                                 x: 0
                                 y: screenScope.isIdleHovered ? 5 : 0
@@ -272,18 +277,18 @@ Scope {
                                 implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
                                 implicitHeight: targetH
                                 topFlat: Config.notchMode
-                                swellMode: !screenScope.isExpandedHere
+                                swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
-                                    if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") return 24
-                                    if (screenScope.isExpandedHere) return Config.expandedRadius
+                                    if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
+                                    if (screenScope.isStageExpandedHere) return Config.expandedRadius
                                     return Math.round(targetH / 2)
                                 }
-                                elevated: screenScope.isExpandedHere && screenScope.modeHere !== "clockWeek" && screenScope.modeHere !== "calendar"
+                                elevated: screenScope.isStageExpandedHere && screenScope.stageModeHere !== "clockWeek" && screenScope.stageModeHere !== "calendar"
                                 clip: true
 
                                 Behavior on y {
                                     NumberAnimation {
-                                        duration: !screenScope.isExpandedHere
+                                        duration: !screenScope.isStageExpandedHere
                                             ? (Config.reducedMotion ? 100 : 360)
                                             : (Config.reducedMotion ? 120 : 420)
                                         easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
@@ -293,7 +298,7 @@ Scope {
 
                                 Behavior on implicitWidth {
                                     NumberAnimation {
-                                        duration: !screenScope.isExpandedHere
+                                        duration: !screenScope.isStageExpandedHere
                                             ? (Config.reducedMotion ? 100 : 360)
                                             : (Config.reducedMotion ? 120 : 420)
                                         easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
@@ -303,7 +308,7 @@ Scope {
 
                                 Behavior on implicitHeight {
                                     NumberAnimation {
-                                        duration: !screenScope.isExpandedHere
+                                        duration: !screenScope.isStageExpandedHere
                                             ? (Config.reducedMotion ? 100 : 360)
                                             : (Config.reducedMotion ? 120 : 420)
                                         easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
@@ -315,9 +320,9 @@ Scope {
                                     id: idlePill
                                     anchors.fill: parent
                                     isIdleHovered: screenScope.isIdleHovered
-                                    opacity: !screenScope.isExpandedHere ? 1.0 : 0.0
+                                    opacity: !screenScope.isStageExpandedHere ? 1.0 : 0.0
                                     visible: opacity > 0.01
-                                    enabled: !screenScope.isExpandedHere
+                                    enabled: !screenScope.isStageExpandedHere
 
                                     Behavior on opacity {
                                         NumberAnimation {
@@ -329,9 +334,9 @@ Scope {
 
                                 ClockWeekView {
                                     anchors.fill: parent
-                                    opacity: screenScope.modeHere === "clockWeek" ? 1.0 : 0.0
+                                    opacity: screenScope.stageModeHere === "clockWeek" ? 1.0 : 0.0
                                     visible: opacity > 0.01
-                                    enabled: screenScope.modeHere === "clockWeek"
+                                    enabled: screenScope.stageModeHere === "clockWeek"
 
                                     Behavior on opacity {
                                         NumberAnimation {
@@ -343,14 +348,14 @@ Scope {
 
                                 MediaPopup {
                                     anchors.fill: parent
-                                    visible: screenScope.modeHere === "media"
+                                    visible: screenScope.stageModeHere === "media"
                                 }
 
                                 CalendarPopup {
                                     anchors.fill: parent
-                                    opacity: screenScope.modeHere === "calendar" ? 1.0 : 0.0
+                                    opacity: screenScope.stageModeHere === "calendar" ? 1.0 : 0.0
                                     visible: opacity > 0.01
-                                    enabled: screenScope.modeHere === "calendar"
+                                    enabled: screenScope.stageModeHere === "calendar"
 
                                     Behavior on opacity {
                                         NumberAnimation {
@@ -360,62 +365,57 @@ Scope {
                                     }
                                 }
 
-                            ControlCenterPopup {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "controlCenter"
-                            }
-
-                            LauncherView {
-                                id: launcherView
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "launcher"
-                            }
-
-                            PowerMenuView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "powerMenu"
-                                onLockRequested: root.lockRequested()
-                            }
-
-                            OsdView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "osd"
-                                label: root.osdLabel
-                                glyph: root.osdGlyph
-                                percent: root.osdPercent
-                                muted: root.osdMuted
-                            }
-
-                            NotificationToastView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "toast"
-                            }
-
-                            PolkitView {
-                                anchors.fill: parent
-                                visible: screenScope.modeHere === "polkit"
-                                flow: polkitAgent.flow
-                                onCancelRequested: {
-                                    if (polkitAgent.flow) {
-                                        polkitAgent.flow.cancelAuthenticationRequest()
-                                    }
-                                    Core.ShellState.closeIf("polkit")
+                                LauncherView {
+                                    id: launcherView
+                                    anchors.fill: parent
+                                    visible: screenScope.stageModeHere === "launcher"
                                 }
-                            }
+
+                                PowerMenuView {
+                                    anchors.fill: parent
+                                    visible: screenScope.stageModeHere === "powerMenu"
+                                    onLockRequested: root.lockRequested()
+                                }
+
+                                OsdView {
+                                    anchors.fill: parent
+                                    visible: screenScope.stageModeHere === "osd"
+                                    label: root.osdLabel
+                                    glyph: root.osdGlyph
+                                    percent: root.osdPercent
+                                    muted: root.osdMuted
+                                }
+
+                                NotificationToastView {
+                                    anchors.fill: parent
+                                    visible: screenScope.stageModeHere === "toast"
+                                }
+
+                                PolkitView {
+                                    anchors.fill: parent
+                                    visible: screenScope.stageModeHere === "polkit"
+                                    flow: polkitAgent.flow
+                                    onCancelRequested: {
+                                        if (polkitAgent.flow) {
+                                            polkitAgent.flow.cancelAuthenticationRequest()
+                                        }
+                                        Core.ShellState.closeIf("polkit")
+                                    }
+                                }
 
                                 ThemePickerView {
                                     anchors.fill: parent
-                                    visible: screenScope.modeHere === "themePicker"
+                                    visible: screenScope.stageModeHere === "themePicker"
                                 }
 
                                 WallpaperPickerView {
                                     anchors.fill: parent
-                                    visible: screenScope.modeHere === "wallpaperPicker"
+                                    visible: screenScope.stageModeHere === "wallpaperPicker"
                                 }
 
                                 // Unified right-click handler: step back one level or close to idle
                                 TapHandler {
-                                    enabled: screenScope.isExpandedHere && screenScope.modeHere !== "polkit"
+                                    enabled: screenScope.isStageExpandedHere && screenScope.stageModeHere !== "polkit"
                                     acceptedButtons: Qt.RightButton
                                     onTapped: Core.ShellState.collapse()
                                 }
@@ -455,9 +455,12 @@ Scope {
                         RightSatellite {
                             id: rightSat
                             Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: implicitWidth
-                            Layout.preferredHeight: 49
+                            Layout.preferredWidth: rightSat.implicitWidth
+                            Layout.preferredHeight: rightSat.implicitHeight
+                            maxPopupWidth: Math.min(392, Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            activeOnScreen: screenScope.modeHere === "controlCenter"
                             visible: screenScope.showSatellitesHere && rightSat.shouldShow
+                            onLockRequested: root.lockRequested()
                         }
                     }
                 }

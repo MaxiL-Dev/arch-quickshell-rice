@@ -40,12 +40,9 @@ Singleton {
     }
 
     function applyGameModeHypr(enabled) {
-        const anim = enabled ? 0 : 1
-        const blur = enabled ? 0 : 1
-        gameModeProc.command = [
-            "hyprctl", "--batch",
-            `keyword animations:enabled ${anim} ; keyword decoration:blur:enabled ${blur}`
-        ]
+        const flag = enabled ? "false" : "true"
+        const luaCmd = `hl.config({ animations = { enabled = ${flag} }, decoration = { blur = { enabled = ${flag} } } })`
+        gameModeProc.command = ["hyprctl", "eval", luaCmd]
         gameModeProc.running = true
     }
 

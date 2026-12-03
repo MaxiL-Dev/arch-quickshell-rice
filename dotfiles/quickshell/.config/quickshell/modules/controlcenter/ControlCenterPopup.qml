@@ -8,7 +8,15 @@ import qs.services as Services
 Item {
     id: root
 
+    signal lockRequested()
+
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
+
+    readonly property color cardColor: "#161514"
+    readonly property color cardHoverColor: "#1F1E1C"
+    readonly property color circleIdleColor: "#262523"
+    readonly property color roundBtnHoverColor: "#242321"
+    readonly property color chevronBtnColor: "#22211F"
 
     onVisibleChanged: {
         if (visible) {
@@ -47,13 +55,92 @@ Item {
         }
     }
 
+    component ControlPill: Rectangle {
+        id: pill
+        property string icon: ""
+        property string title: ""
+        property string subtitle: ""
+        property bool active: false
+        signal clicked()
+
+        Layout.fillWidth: true
+        implicitHeight: 54
+        radius: 27
+        color: pillMouse.containsMouse ? root.cardHoverColor : root.cardColor
+
+        Behavior on color {
+            enabled: !Config.reducedMotion
+            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 8
+            anchors.rightMargin: 10
+            spacing: 8
+
+            Rectangle {
+                Layout.preferredWidth: 38
+                Layout.preferredHeight: 38
+                radius: 19
+                color: pill.active ? Theme.accent : root.circleIdleColor
+
+                Behavior on color {
+                    enabled: !Config.reducedMotion
+                    ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: pill.icon
+                    font.family: Theme.iconFontFamily
+                    font.pixelSize: 16
+                    color: pill.active ? Theme.bg : Theme.fg
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+
+                Text {
+                    Layout.fillWidth: true
+                    text: pill.title
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    color: Theme.fg
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: pill.subtitle
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
+                    color: Theme.fgMuted
+                }
+            }
+        }
+
+        MouseArea {
+            id: pillMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: pill.clicked()
+        }
+    }
+
     Item {
         id: viewport
         anchors.fill: parent
-        anchors.margins: Config.innerPadding + 4
+        anchors.margins: 14
         clip: true
 
-        // Main view (slides left when a submenu opens)
+        // Main OLED Control Center view
         Item {
             id: mainPage
             width: viewport.width
@@ -76,77 +163,307 @@ Item {
                 anchors.fill: parent
                 spacing: 10
 
-                // Top header bar
+                // Top block: 2 rows x 3 columns (4 pills + 2 circular buttons)
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 10
 
-                    Text {
+                    GridLayout {
                         Layout.fillWidth: true
-                        text: "Control Center"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeLg
-                        font.bold: true
-                        color: Theme.fg
-                    }
+                        columns: 2
+                        columnSpacing: 10
+                        rowSpacing: 10
 
-                    // Circular Night Light quick button
-                    IconButton {
-                        visible: Config.controlCenterLayout.showNightLight
-                        size: 32
-                        icon: "󰖔"
-                        iconSize: Theme.fontSizeMd
-                        active: Services.DisplayService.nightLightEnabled
-                        activeColor: Theme.warning
-                        interactive: Services.DisplayService.nightLightSupported
-                        opacity: Services.DisplayService.nightLightSupported ? 1.0 : 0.45
-                        onClicked: Services.DisplayService.toggleNightLight()
-                    }
-
-                    // Optional Power Profile pill on laptop
-                    IconButton {
-                        visible: Services.SystemInfo.powerProfilesAvailable
-                        size: 32
-                        icon: Services.SystemInfo.powerProfileIcon
-                        iconSize: Theme.fontSizeMd
-                        onClicked: Services.SystemInfo.cyclePowerProfile()
-                    }
-
-                    IconButton {
-                        size: 32
-                        icon: "󰒓"
-                        iconSize: Theme.fontSizeMd
-                        onClicked: {
-                            Core.ShellState.close()
-                            Core.ShellState.openSettings()
-                        }
-                    }
-                }
-
-                // Configurable section order from Config.controlCenterLayout.order
-                Repeater {
-                    model: Config.controlCenterLayout.order
-
-                    Loader {
-                        required property string modelData
-                        visible: item !== null
-                        Layout.fillWidth: true
-                        Layout.fillHeight: modelData === "notifications"
-
-                        sourceComponent: {
-                            if (modelData === "toggles") return togglesBlock
-                            if (modelData === "sliders") return slidersBlock
-                            if (modelData === "notifications" && Config.controlCenterLayout.showNotifications) {
-                                return notificationsBlock
+                        // Wi-Fi / Ethernet
+                        ControlPill {
+                            icon: Services.NetworkService.icon
+                            title: "Wi-Fi"
+                            subtitle: {
+                                if (Services.NetworkService.isWifi && Services.NetworkService.connectedSsid !== "") {
+                                    return Services.NetworkService.connectedSsid
+                                }
+                                if (Services.NetworkService.isWired) return "Ethernet"
+                                if (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled) return "Activado"
+                                return "Desactivado"
                             }
-                            return null
+                            active: Services.NetworkService.connected || (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled)
+                            onClicked: {
+                                if (Services.NetworkService.hasWifiDevice) {
+                                    Services.NetworkService.toggleWifi()
+                                } else {
+                                    root.openSubmenu("wifi")
+                                }
+                            }
+                        }
+
+                        // No molestar (Focus / DND)
+                        ControlPill {
+                            icon: "󰍷"
+                            title: "No molestar"
+                            subtitle: Services.NotificationService.dnd ? "Activado" : "Desactivado"
+                            active: Services.NotificationService.dnd
+                            onClicked: Services.NotificationService.toggleDnd()
+                        }
+
+                        // Bluetooth
+                        ControlPill {
+                            icon: Services.BluetoothService.icon
+                            title: "Bluetooth"
+                            subtitle: Services.BluetoothService.statusLabel
+                            active: Services.BluetoothService.powered
+                            onClicked: {
+                                if (Services.BluetoothService.available) {
+                                    Services.BluetoothService.togglePower()
+                                } else {
+                                    root.openSubmenu("bluetooth")
+                                }
+                            }
+                        }
+
+                        // Modo Juego
+                        ControlPill {
+                            icon: "󰊗"
+                            title: "Modo Juego"
+                            subtitle: Config.gameMode ? "Activado" : "Desactivado"
+                            active: Config.gameMode
+                            onClicked: Services.SystemInfo.toggleGameMode()
+                        }
+                    }
+
+                    // Column 3: Lock + Night Light circular buttons
+                    ColumnLayout {
+                        Layout.preferredWidth: 54
+                        spacing: 10
+
+                        // Lock
+                        Rectangle {
+                            Layout.preferredWidth: 54
+                            Layout.preferredHeight: 54
+                            radius: 27
+                            color: lockMouse.containsMouse ? root.roundBtnHoverColor : root.cardColor
+
+                            Behavior on color {
+                                enabled: !Config.reducedMotion
+                                ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰌾"
+                                font.family: Theme.iconFontFamily
+                                font.pixelSize: 18
+                                color: Theme.fg
+                            }
+
+                            MouseArea {
+                                id: lockMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Core.ShellState.close()
+                                    root.lockRequested()
+                                }
+                            }
+                        }
+
+                        // Night Light
+                        Rectangle {
+                            Layout.preferredWidth: 54
+                            Layout.preferredHeight: 54
+                            radius: 27
+                            color: Services.DisplayService.nightLightEnabled
+                                ? Theme.accent
+                                : (nlMouse.containsMouse ? root.roundBtnHoverColor : root.cardColor)
+                            opacity: Services.DisplayService.nightLightSupported ? 1.0 : 0.72
+
+                            Behavior on color {
+                                enabled: !Config.reducedMotion
+                                ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰖔"
+                                font.family: Theme.iconFontFamily
+                                font.pixelSize: 18
+                                color: Services.DisplayService.nightLightEnabled ? Theme.bg : Theme.fg
+                            }
+
+                            MouseArea {
+                                id: nlMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Services.DisplayService.toggleNightLight()
+                            }
                         }
                     }
                 }
 
-                Item {
+                // Sound Card
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: soundCol.implicitHeight + 24
+                    radius: 18
+                    color: root.cardColor
+
+                    ColumnLayout {
+                        id: soundCol
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Sonido"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                color: Theme.fg
+                            }
+
+                            Rectangle {
+                                implicitWidth: 24
+                                implicitHeight: 24
+                                radius: 12
+                                color: soundSubMouse.containsMouse ? root.cardHoverColor : root.chevronBtnColor
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰅂"
+                                    font.family: Theme.iconFontFamily
+                                    font.pixelSize: 13
+                                    color: Theme.fg
+                                }
+
+                                MouseArea {
+                                    id: soundSubMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openSubmenu("sound")
+                                }
+                            }
+                        }
+
+                        PillSlider {
+                            Layout.fillWidth: true
+                            pillHeight: 26
+                            trackColor: "#0A0A0A"
+                            trackBorderWidth: 0
+                            fillColor: Theme.accent
+                            fillOpacity: Services.AudioService.muted ? 0.55 : 1.0
+                            minFillWidth: 28
+                            iconColor: Theme.bg
+                            icon: Services.AudioService.icon
+                            label: ""
+                            showPercent: false
+                            hasSubmenu: false
+                            value: Services.AudioService.volume
+                            muted: Services.AudioService.muted
+                            onMoved: (v) => Services.AudioService.setVolume(v)
+                            onIconClicked: Services.AudioService.toggleMute()
+                        }
+                    }
+                }
+
+                // Display Card
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: dispCol.implicitHeight + 24
+                    radius: 18
+                    color: root.cardColor
+
+                    ColumnLayout {
+                        id: dispCol
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Pantalla"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                color: Theme.fg
+                            }
+
+                            Rectangle {
+                                implicitWidth: 24
+                                implicitHeight: 24
+                                radius: 12
+                                color: dispSubMouse.containsMouse ? root.cardHoverColor : root.chevronBtnColor
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰅂"
+                                    font.family: Theme.iconFontFamily
+                                    font.pixelSize: 13
+                                    color: Theme.fg
+                                }
+
+                                MouseArea {
+                                    id: dispSubMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.openSubmenu("display")
+                                }
+                            }
+                        }
+
+                        PillSlider {
+                            Layout.fillWidth: true
+                            pillHeight: 26
+                            trackColor: "#0A0A0A"
+                            trackBorderWidth: 0
+                            fillColor: Theme.accent
+                            fillOpacity: 1.0
+                            minFillWidth: 28
+                            iconColor: Theme.bg
+                            icon: Services.DisplayService.brightnessAvailable
+                                ? Services.DisplayService.brightnessIcon
+                                : "󰃠"
+                            label: ""
+                            showPercent: false
+                            hasSubmenu: false
+                            value: Services.DisplayService.brightnessAvailable
+                                ? (Services.DisplayService.brightnessPercent / 100.0)
+                                : 1.0
+                            onMoved: (v) => {
+                                if (Services.DisplayService.brightnessAvailable) {
+                                    Services.DisplayService.setBrightness(v * 100)
+                                }
+                            }
+                            onIconClicked: root.openSubmenu("display")
+                        }
+                    }
+                }
+
+                // Notifications Card
+                Rectangle {
+                    Layout.fillWidth: true
                     Layout.fillHeight: true
-                    visible: !Config.controlCenterLayout.showNotifications
+                    Layout.minimumHeight: 170
+                    radius: 18
+                    color: root.cardColor
+
+                    NotificationList {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                    }
                 }
             }
         }
@@ -184,8 +501,6 @@ Item {
                         implicitHeight: 30
                         radius: 15
                         color: backMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                        border.width: 1
-                        border.color: Theme.border
 
                         RowLayout {
                             id: backRow
@@ -212,6 +527,7 @@ Item {
                             id: backMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.goBack()
                         }
@@ -242,116 +558,5 @@ Item {
                 }
             }
         }
-    }
-
-    Component {
-        id: togglesBlock
-
-        GridLayout {
-            columns: 2
-            columnSpacing: 8
-            rowSpacing: 8
-
-            ToggleTile {
-                visible: Config.controlCenterLayout.showWifi
-                Layout.fillWidth: true
-                icon: Services.NetworkService.icon
-                title: Services.NetworkService.hasWifiDevice ? "Wi-Fi" : "Red"
-                subtitle: Services.NetworkService.activeName
-                active: Services.NetworkService.connected || (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled)
-                hasSubmenu: true
-                onToggled: {
-                    if (Services.NetworkService.hasWifiDevice) {
-                        Services.NetworkService.toggleWifi()
-                    } else {
-                        root.openSubmenu("wifi")
-                    }
-                }
-                onSubmenuClicked: root.openSubmenu("wifi")
-            }
-
-            ToggleTile {
-                visible: Config.controlCenterLayout.showBluetooth
-                Layout.fillWidth: true
-                icon: Services.BluetoothService.icon
-                title: "Bluetooth"
-                subtitle: Services.BluetoothService.statusLabel
-                active: Services.BluetoothService.powered
-                hasSubmenu: true
-                onToggled: {
-                    if (Services.BluetoothService.available) {
-                        Services.BluetoothService.togglePower()
-                    } else {
-                        root.openSubmenu("bluetooth")
-                    }
-                }
-                onSubmenuClicked: root.openSubmenu("bluetooth")
-            }
-
-            ToggleTile {
-                visible: Config.controlCenterLayout.showFocus
-                Layout.fillWidth: true
-                icon: Services.NotificationService.dnd ? "󰂛" : "󰂚"
-                title: "Focus"
-                subtitle: Services.NotificationService.dnd ? "DND activo" : "Normal"
-                active: Services.NotificationService.dnd
-                onToggled: Services.NotificationService.toggleDnd()
-            }
-
-            ToggleTile {
-                visible: Config.controlCenterLayout.showGameMode
-                Layout.fillWidth: true
-                icon: "󰊗"
-                title: "Game Mode"
-                subtitle: Config.gameMode ? "Compacto" : "Normal"
-                active: Config.gameMode
-                onToggled: Services.SystemInfo.toggleGameMode()
-            }
-        }
-    }
-
-    Component {
-        id: slidersBlock
-
-        ColumnLayout {
-            spacing: 8
-
-            PillSlider {
-                visible: Config.controlCenterLayout.showSound
-                Layout.fillWidth: true
-                icon: Services.AudioService.icon
-                label: "Sonido"
-                value: Services.AudioService.volume
-                muted: Services.AudioService.muted
-                hasSubmenu: true
-                onMoved: (v) => Services.AudioService.setVolume(v)
-                onIconClicked: Services.AudioService.toggleMute()
-                onSubmenuClicked: root.openSubmenu("sound")
-            }
-
-            PillSlider {
-                visible: Config.controlCenterLayout.showDisplay
-                Layout.fillWidth: true
-                icon: Services.DisplayService.brightnessIcon
-                label: Services.DisplayService.brightnessAvailable ? "Brillo" : "Pantalla"
-                value: Services.DisplayService.brightnessAvailable ? (Services.DisplayService.brightnessPercent / 100.0) : 1.0
-                showPercent: Services.DisplayService.brightnessAvailable
-                fillColor: Theme.warning
-                hasSubmenu: true
-                onMoved: (v) => {
-                    if (Services.DisplayService.brightnessAvailable) {
-                        Services.DisplayService.setBrightness(v * 100)
-                    }
-                }
-                onIconClicked: root.openSubmenu("display")
-                onSubmenuClicked: root.openSubmenu("display")
-            }
-        }
-    }
-
-    Component {
-        id: notificationsBlock
-
-        NotificationList {}
     }
 }
