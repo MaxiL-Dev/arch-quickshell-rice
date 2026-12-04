@@ -41,7 +41,8 @@ Singleton {
 
     function applyGameModeHypr(enabled) {
         const flag = enabled ? "false" : "true"
-        const luaCmd = `hl.config({ animations = { enabled = ${flag} }, decoration = { blur = { enabled = ${flag} } } })`
+        const roundingVal = enabled ? 0 : 12
+        const luaCmd = `hl.config({ animations = { enabled = ${flag} }, general = { border_size = 0 }, decoration = { rounding = ${roundingVal}, blur = { enabled = ${flag} } } })`
         gameModeProc.command = ["hyprctl", "eval", luaCmd]
         gameModeProc.running = true
     }

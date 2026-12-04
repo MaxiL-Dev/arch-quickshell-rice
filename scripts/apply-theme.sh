@@ -61,6 +61,9 @@ sync_targets_from_colors() {
 [colors-dark]
 background=000000
 foreground=$(strip_hash "$fg")
+cursor=$(strip_hash "$acc_fg") $(strip_hash "$acc")
+selection-foreground=$(strip_hash "$fg")
+selection-background=$(strip_hash "$surf_alt")
 regular0=$(strip_hash "$surf")
 regular1=$(strip_hash "$urg")
 regular2=$(strip_hash "$ok")
@@ -149,13 +152,6 @@ EOF
 EOF
   mv "$tmp_gtk4" "$GTK4_COLORS"
   ln -sfn "$GTK4_COLORS" "$GTK4_CONFIG_DIR/gtk4-colors.css"
-
-  if command -v hyprctl >/dev/null 2>&1; then
-    # Mantener ventanas sin bordes de color conservando esquinas redondeadas
-    if ! hyprctl eval "hl.config({ general = { border_size = 0, col = { active_border = \"rgba(00000000)\", inactive_border = \"rgba(00000000)\" } } })" >/dev/null 2>&1; then
-      hyprctl --batch "keyword general:border_size 0 ; keyword general:col.active_border rgba(00000000) ; keyword general:col.inactive_border rgba(00000000)" >/dev/null 2>&1 || true
-    fi
-  fi
 }
 
 write_hyprpaper_conf() {
