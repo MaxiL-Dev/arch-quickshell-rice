@@ -1,9 +1,12 @@
 pragma Singleton
 import Quickshell
 import QtQuick
+import qs.config
 
 Singleton {
     id: root
+
+    readonly property bool gameModeActive: Config.gameMode
 
     // Valid modes:
     // "idle", "hoverClock", "clockWeek", "calendar", "media", "controlCenter",

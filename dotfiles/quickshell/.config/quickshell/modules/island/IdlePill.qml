@@ -36,7 +36,7 @@ Item {
         font.pixelSize: 16
         font.weight: Font.DemiBold
         color: Theme.fg
-        scale: Config.gameMode ? 0.85 : (root.isIdleHovered ? 1.12 : 1.0)
+        scale: Config.gameMode ? 0.75 : (root.isIdleHovered ? 1.12 : 1.0)
 
         Behavior on scale {
             NumberAnimation {

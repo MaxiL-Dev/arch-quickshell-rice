@@ -390,12 +390,28 @@ FocusScope {
         height: root.isActive ? parent.height : targetH
         swellMode: !root.isActive
         cornerRadius: root.isActive ? 26 : (targetH / 2)
-        topFlat: Config.notchMode || Config.gameMode
+        topFlat: root.isActive ? false : (Config.notchMode || Config.gameMode)
         elevated: false
         border.width: 0
         border.color: "transparent"
-        color: Theme.bgAlpha
+        color: (Config.gameMode && !root.isActive) ? "transparent" : Theme.bgAlpha
         clip: true
+
+        // Subtle circular hover indicator when integrated inside the 26px Game Mode bar
+        Rectangle {
+            anchors.centerIn: parent
+            width: 22
+            height: 22
+            radius: 11
+            color: Theme.colors.surface
+            opacity: (Config.gameMode && !root.isActive && satMouse.containsMouse) ? 1.0 : 0.0
+            visible: opacity > 0.01
+
+            Behavior on opacity {
+                enabled: !Config.reducedMotion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
+        }
 
         Behavior on width {
             NumberAnimation {
@@ -433,7 +449,7 @@ FocusScope {
             anchors.centerIn: parent
             width: 34
             height: 34
-            scale: Config.gameMode ? (24 / 34) : (root.isHovered ? 1.18 : 1.0)
+            scale: Config.gameMode ? 0.72 : (root.isHovered ? 1.18 : 1.0)
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -446,8 +462,12 @@ FocusScope {
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: Config.reducedMotion ? 100 : 360
-                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                    duration: Config.gameMode
+                        ? (Config.reducedMotion ? 120 : 420)
+                        : (Config.reducedMotion ? 100 : 360)
+                    easing.type: Config.gameMode
+                        ? Easing.OutQuint
+                        : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
                     easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                 }
             }

@@ -15,6 +15,7 @@ Canvas {
     antialiasing: true
 
     Component.onCompleted: requestPaint()
+    onVisibleChanged: if (visible) requestPaint()
     onBarsChanged: requestPaint()
     onActiveColorChanged: requestPaint()
     onInactiveColorChanged: requestPaint()

@@ -241,7 +241,8 @@ Scope {
                     : WlrKeyboardFocus.None
 
                 mask: Region {
-                    item: clusterHitRegion
+                    Region { item: clusterHitRegion }
+                    Region { item: gameBarHitRegion }
                 }
 
                 FocusScope {
@@ -307,23 +308,47 @@ Scope {
                     }
 
                     Item {
+                        id: gameBarHitRegion
+                        x: 0
+                        y: 0
+                        width: Config.gameMode ? focusScope.width : 0
+                        height: Config.gameMode ? 26 : 0
+                    }
+
+                    Item {
                         id: clusterHitRegion
-                        readonly property real minLeft: Math.min(stageSlot.x, leftSat.visible ? leftSat.x : stageSlot.x)
-                        readonly property real maxRight: Math.max(
-                            stageSlot.x + stageSlot.width,
-                            rightSat.visible ? (rightSat.x + rightSat.width) : (stageSlot.x + stageSlot.width)
-                        )
+                        readonly property real minLeft: {
+                            if (Config.gameMode && screenScope.isExpandedHere) {
+                                if (leftSat.isActive) return leftSat.x
+                                if (rightSat.isActive) return rightSat.x
+                                return stageSlot.x
+                            }
+                            return Math.min(stageSlot.x, leftSat.visible ? leftSat.x : stageSlot.x)
+                        }
+                        readonly property real maxRight: {
+                            if (Config.gameMode && screenScope.isExpandedHere) {
+                                if (leftSat.isActive) return leftSat.x + leftSat.width
+                                if (rightSat.isActive) return rightSat.x + rightSat.width
+                                return stageSlot.x + stageSlot.width
+                            }
+                            return Math.max(
+                                stageSlot.x + stageSlot.width,
+                                rightSat.visible ? (rightSat.x + rightSat.width) : (stageSlot.x + stageSlot.width)
+                            )
+                        }
                         readonly property real maxBottom: Math.max(
                             stageSlot.y + stageSlot.height,
                             leftSat.visible ? (leftSat.y + leftSat.height) : 0,
                             rightSat.visible ? (rightSat.y + rightSat.height) : 0
                         )
                         x: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : (minLeft - 12)
-                        y: 0
-                        width: (Config.gameMode && !screenScope.isExpandedHere) ? focusScope.width : (maxRight - minLeft + 24)
+                        y: (Config.gameMode && screenScope.isExpandedHere) ? 30 : 0
+                        width: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : (maxRight - minLeft + 24)
                         height: (Config.gameMode && !screenScope.isExpandedHere)
-                            ? Math.max(26, maxBottom)
-                            : Math.max(maxBottom, 56)
+                            ? 0
+                            : (Config.gameMode && screenScope.isExpandedHere
+                                ? Math.max(0, maxBottom - 30 + 12)
+                                : Math.max(maxBottom, 56))
                     }
 
                     Item {
@@ -342,27 +367,230 @@ Scope {
                             }
                         }
 
+                        // Persistent 26px top bar while a floating popup is open during Game Mode
+                        IslandSurface {
+                            id: gameTopBar
+                            x: 0
+                            y: 0
+                            width: islandCluster.width
+                            height: 26
+                            cornerRadius: 0
+                            topFlat: true
+                            elevated: false
+                            border.width: 0
+                            border.color: "transparent"
+                            color: Theme.bgAlpha
+                            z: 2
+                            visible: Config.gameMode && screenScope.isExpandedHere
+
+                            // Left satellite indicator while MediaPopup is floating below
+                            Item {
+                                x: 10
+                                y: 0
+                                width: 26
+                                height: 26
+                                visible: leftSat.shouldShow && leftSat.isActive
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 22
+                                    height: 22
+                                    radius: 11
+                                    color: Theme.colors.surface
+                                    opacity: barLeftMouse.containsMouse ? 1.0 : 0.0
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰎈"
+                                    font.family: Theme.iconFontFamily
+                                    font.pixelSize: 10
+                                    color: Theme.fg
+                                }
+
+                                MouseArea {
+                                    id: barLeftMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Core.ShellState.close()
+                                }
+                            }
+
+                            // Centered clock inside persistent Game Mode bar
+                            Text {
+                                anchors.centerIn: parent
+                                text: idlePill.timeText
+                                font.family: Theme.fonts.ui
+                                font.italic: false
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                color: Theme.fg
+                            }
+
+                            MouseArea {
+                                anchors.centerIn: parent
+                                width: 92
+                                height: 26
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") {
+                                        Core.ShellState.close()
+                                    } else {
+                                        Core.ShellState.expand("center")
+                                    }
+                                }
+                            }
+
+                            // Right satellite indicator while ControlCenterPopup is floating below
+                            Item {
+                                x: parent.width - 10 - 26
+                                y: 0
+                                width: 26
+                                height: 26
+                                visible: rightSat.shouldShow && rightSat.isActive
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 22
+                                    height: 22
+                                    radius: 11
+                                    color: Theme.colors.surface
+                                    opacity: barRightMouse.containsMouse ? 1.0 : 0.0
+                                }
+
+                                WifiArcIcon {
+                                    anchors.centerIn: parent
+                                    width: 11
+                                    height: 11
+                                    bars: Services.NetworkService.wifiBars
+                                    activeColor: Theme.fg
+                                    inactiveColor: Theme.border
+                                    dotColor: Services.NetworkService.wifiBars >= 0 ? Theme.fg : Theme.fgMuted
+                                }
+
+                                MouseArea {
+                                    id: barRightMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Core.ShellState.close()
+                                }
+                            }
+                        }
+
                         LeftSatellite {
                             id: leftSat
                             readonly property real normalX: stageSlot.x - islandCluster.satGap - width
-                            readonly property real gameX: screenScope.isStageExpandedHere ? 10 : Math.max(10, stageSlot.x + 10)
+                            readonly property real gameX: (Config.gameMode && (leftSat.isActive || screenScope.isStageExpandedHere))
+                                ? 10
+                                : Math.max(10, stageSlot.x + 10)
+                            property real popupAnimScale: 1.0
+                            property real popupAnimOpacity: 1.0
+
                             x: normalX + (gameX - normalX) * screenScope.gameProgress
-                            y: islandCluster.topOffset
+                            y: (Config.gameMode && leftSat.isActive) ? 34 : islandCluster.topOffset
                             width: leftSat.implicitWidth
                             height: leftSat.implicitHeight
+                            scale: (Config.gameMode && leftSat.isActive) ? popupAnimScale : 1.0
+                            opacity: (Config.gameMode && leftSat.isActive) ? popupAnimOpacity : 1.0
                             z: leftSat.isActive ? 4 : 2
                             maxPopupWidth: Math.min(396, Math.max(280, (screenScope.modelData.width || 1280) - 180))
                             activeOnScreen: screenScope.modeHere === "media"
                             visible: screenScope.showSatellitesHere && leftSat.shouldShow
+
+                            onIsActiveChanged: {
+                                if (Config.gameMode && isActive) {
+                                    popupAnimScale = 0.97
+                                    popupAnimOpacity = 0.0
+                                    Qt.callLater(() => {
+                                        leftSat.popupAnimScale = 1.0
+                                        leftSat.popupAnimOpacity = 1.0
+                                    })
+                                } else {
+                                    popupAnimScale = 1.0
+                                    popupAnimOpacity = 1.0
+                                }
+                            }
+
+                            Behavior on y {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 100 : (Config.gameMode ? 320 : 420)
+                                    easing.type: Config.gameMode ? Easing.OutQuint : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
+                                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                }
+                            }
+
+                            Behavior on popupAnimScale {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 90 : 320
+                                    easing.type: Easing.OutQuint
+                                }
+                            }
+
+                            Behavior on popupAnimOpacity {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 80 : 320
+                                    easing.type: Easing.OutQuint
+                                }
+                            }
                         }
 
                         Item {
                             id: stageSlot
+                            property real popupAnimScale: 1.0
+                            property real popupAnimOpacity: 1.0
+                            property bool _enteringGamePopup: false
+
                             x: (islandCluster.width - width) / 2
-                            y: islandCluster.topOffset
+                            y: (Config.gameMode && screenScope.isStageExpandedHere) ? 34 : islandCluster.topOffset
                             width: stageContainer.implicitWidth
                             height: stageContainer.y + stageContainer.implicitHeight
+                            scale: (Config.gameMode && screenScope.isStageExpandedHere) ? popupAnimScale : 1.0
+                            opacity: (Config.gameMode && screenScope.isStageExpandedHere) ? popupAnimOpacity : 1.0
                             z: screenScope.isStageExpandedHere ? 3 : 1
+
+                            Connections {
+                                target: screenScope
+                                function onIsStageExpandedHereChanged() {
+                                    if (Config.gameMode && screenScope.isStageExpandedHere) {
+                                        stageSlot._enteringGamePopup = true
+                                        stageSlot.popupAnimScale = 0.97
+                                        stageSlot.popupAnimOpacity = 0.0
+                                        Qt.callLater(() => {
+                                            stageSlot._enteringGamePopup = false
+                                            stageSlot.popupAnimScale = 1.0
+                                            stageSlot.popupAnimOpacity = 1.0
+                                        })
+                                    } else {
+                                        stageSlot._enteringGamePopup = false
+                                        stageSlot.popupAnimScale = 1.0
+                                        stageSlot.popupAnimOpacity = 1.0
+                                    }
+                                }
+                            }
+
+                            Behavior on y {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 100 : (Config.gameMode ? 320 : 420)
+                                    easing.type: Config.gameMode ? Easing.OutQuint : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
+                                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                }
+                            }
+
+                            Behavior on popupAnimScale {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 90 : 320
+                                    easing.type: Easing.OutQuint
+                                }
+                            }
+
+                            Behavior on popupAnimOpacity {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 80 : 320
+                                    easing.type: Easing.OutQuint
+                                }
+                            }
 
                             IslandSurface {
                                 id: stageContainer
@@ -378,9 +606,10 @@ Scope {
                                     ? (screenScope.modelData.width || 1280)
                                     : Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
                                 implicitHeight: targetH
-                                topFlat: Config.notchMode || (Config.gameMode && !screenScope.isStageExpandedHere)
+                                topFlat: (Config.notchMode && !Config.gameMode) || (Config.gameMode && !screenScope.isStageExpandedHere)
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
+                                    if (Config.gameMode && screenScope.isStageExpandedHere) return 26
                                     if (screenScope.stageModeHere === "launcher"
                                             || screenScope.stageModeHere === "powerMenu"
                                             || screenScope.stageModeHere === "wallpaperPicker"
@@ -412,6 +641,7 @@ Scope {
                                 }
 
                                 Behavior on implicitWidth {
+                                    enabled: !stageSlot._enteringGamePopup
                                     NumberAnimation {
                                         duration: !screenScope.isStageExpandedHere
                                             ? (Config.reducedMotion ? 100 : 360)
@@ -422,6 +652,7 @@ Scope {
                                 }
 
                                 Behavior on implicitHeight {
+                                    enabled: !stageSlot._enteringGamePopup
                                     NumberAnimation {
                                         duration: !screenScope.isStageExpandedHere
                                             ? (Config.reducedMotion ? 100 : 360)
@@ -623,19 +854,60 @@ Scope {
                         RightSatellite {
                             id: rightSat
                             readonly property real normalX: stageSlot.x + stageSlot.width + islandCluster.satGap
-                            readonly property real gameX: screenScope.isStageExpandedHere
+                            readonly property real gameX: (Config.gameMode && (rightSat.isActive || screenScope.isStageExpandedHere))
                                 ? (islandCluster.width - 10 - width)
                                 : Math.min(islandCluster.width - 10 - width, stageSlot.x + stageSlot.width - 10 - width)
+                            property real popupAnimScale: 1.0
+                            property real popupAnimOpacity: 1.0
+
                             x: normalX + (gameX - normalX) * screenScope.gameProgress
-                            y: islandCluster.topOffset
+                            y: (Config.gameMode && rightSat.isActive) ? 34 : islandCluster.topOffset
                             width: rightSat.implicitWidth
                             height: rightSat.implicitHeight
+                            scale: (Config.gameMode && rightSat.isActive) ? popupAnimScale : 1.0
+                            opacity: (Config.gameMode && rightSat.isActive) ? popupAnimOpacity : 1.0
                             z: rightSat.isActive ? 4 : 2
                             focus: screenScope.modeHere === "controlCenter"
                             maxPopupWidth: Math.min(392, Math.max(280, (screenScope.modelData.width || 1280) - 180))
                             activeOnScreen: screenScope.modeHere === "controlCenter"
                             visible: screenScope.showSatellitesHere && rightSat.shouldShow
                             onLockRequested: root.lockRequested()
+
+                            onIsActiveChanged: {
+                                if (Config.gameMode && isActive) {
+                                    popupAnimScale = 0.97
+                                    popupAnimOpacity = 0.0
+                                    Qt.callLater(() => {
+                                        rightSat.popupAnimScale = 1.0
+                                        rightSat.popupAnimOpacity = 1.0
+                                    })
+                                } else {
+                                    popupAnimScale = 1.0
+                                    popupAnimOpacity = 1.0
+                                }
+                            }
+
+                            Behavior on y {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 100 : (Config.gameMode ? 320 : 420)
+                                    easing.type: Config.gameMode ? Easing.OutQuint : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
+                                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                }
+                            }
+
+                            Behavior on popupAnimScale {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 90 : 320
+                                    easing.type: Easing.OutQuint
+                                }
+                            }
+
+                            Behavior on popupAnimOpacity {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 80 : 320
+                                    easing.type: Easing.OutQuint
+                                }
+                            }
                         }
                     }
                 }
