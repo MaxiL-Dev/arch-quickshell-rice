@@ -137,7 +137,7 @@ Scope {
                 case "clockWeek":
                     return 248
                 case "calendar":
-                    return 296
+                    return 294
                 case "media":
                     return 400
                 case "powerMenu":
@@ -165,7 +165,7 @@ Scope {
                 case "clockWeek":
                     return 112
                 case "calendar":
-                    return 274
+                    return 322
                 case "media":
                     return 206
                 case "powerMenu":

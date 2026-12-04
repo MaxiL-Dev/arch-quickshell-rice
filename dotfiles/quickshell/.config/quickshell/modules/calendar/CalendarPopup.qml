@@ -92,14 +92,15 @@ Item {
         acceptedButtons: Qt.LeftButton
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
+    Column {
+        anchors.centerIn: parent
+        width: 262
+        spacing: 0
 
         // Header: < Month Year >
         RowLayout {
-            Layout.fillWidth: true
+            width: 262
+            height: 28
             spacing: 8
 
             Rectangle {
@@ -116,7 +117,8 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "←"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fonts.ui
+                    font.italic: false
                     font.pixelSize: 13
                     color: Theme.fg
                 }
@@ -137,7 +139,8 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: Core.DateUtils.monthYearLabel(root.displayMonth, root.displayYear)
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fonts.ui
+                    font.italic: false
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
                     color: titleMouse.containsMouse && !root.isCurrentMonth ? Theme.colors.accent : Theme.fg
@@ -171,7 +174,8 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "→"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fonts.ui
+                    font.italic: false
                     font.pixelSize: 13
                     color: Theme.fg
                 }
@@ -186,44 +190,58 @@ Item {
             }
         }
 
-        // Weekday headers (D L M X J V S)
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 7
-            rowSpacing: 3
-            columnSpacing: 2
+        Item { width: 1; height: 10 }
+
+        // Weekday headers: 7 fixed 34x24 cells with 4px spacing (total width 262px)
+        Row {
+            width: 262
+            height: 24
+            spacing: 4
 
             Repeater {
                 model: Core.DateUtils.weekdayInitials
 
-                Text {
+                Item {
                     required property string modelData
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 16
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: modelData
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
-                    color: Theme.weekdayMuted
+                    width: 34
+                    height: 24
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData
+                        font.family: Theme.fonts.ui
+                        font.italic: false
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: Theme.weekdayMuted
+                    }
                 }
             }
+        }
 
-            // 6x7 fixed 42 cells
+        Item { width: 1; height: 4 }
+
+        // 6x7 fixed 42 day cells (each 34x34, 4px spacing, total 262x224)
+        Grid {
+            width: 262
+            height: 224
+            columns: 7
+            columnSpacing: 4
+            rowSpacing: 4
+
             Repeater {
                 model: root.calendarCells
 
                 Item {
                     required property var modelData
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 28
+                    width: 34
+                    height: 34
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 28
-                        height: 28
-                        radius: 14
+                        width: 30
+                        height: 30
+                        radius: 15
                         color: modelData.isToday
                             ? Theme.colors.accent
                             : (dayMouse.containsMouse && modelData.inMonth ? Theme.surfaceHover : "transparent")
@@ -231,19 +249,20 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.day
-                            font.family: Theme.fontFamily
+                            font.family: Theme.fonts.ui
+                            font.italic: false
                             font.pixelSize: 12
                             font.weight: modelData.isToday ? Font.Bold : Font.Medium
                             color: modelData.isToday
                                 ? Theme.bg
                                 : (modelData.inMonth ? Theme.fg : Theme.dayOutOfMonth)
                         }
+                    }
 
-                        MouseArea {
-                            id: dayMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                        }
+                    MouseArea {
+                        id: dayMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
                     }
                 }
             }

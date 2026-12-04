@@ -26,4 +26,5 @@ curl
 imagemagick
 ttf-jetbrains-mono-nerd
 inter-font
+adwaita-fonts
 noto-fonts-emoji

@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import QtQuick
 import qs.core as Core
@@ -10,6 +11,7 @@ Singleton {
     property MprisPlayer preferredPlayer: null
     property MprisPlayer _lastActivePlayer: null
     property real position: 0.0
+    property bool _pendingPosQuery: false
 
     readonly property var players: Mpris.players ? Mpris.players.values : []
     readonly property int playersCount: players.length
@@ -124,11 +126,44 @@ Singleton {
         position = Math.max(0.0, activePlayer.position)
     }
 
+    function queryRealPosition() {
+        if (!activePlayer) {
+            position = 0.0
+            return
+        }
+        const bus = activePlayer.dbusName || ""
+        if (bus === "") {
+            syncPosition()
+            return
+        }
+        if (_posQueryProc.running) {
+            _pendingPosQuery = true
+            return
+        }
+        _posQueryProc.command = [
+            "busctl", "--user", "get-property",
+            bus, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", "Position"
+        ]
+        _posQueryProc.running = true
+    }
+
+    function scheduleResync() {
+        queryRealPosition()
+        _resync150.restart()
+        _resync450.restart()
+    }
+
     onActivePlayerChanged: {
         if (activePlayer) {
-            _lastActivePlayer = activePlayer
+            const nextPlayer = activePlayer
+            Qt.callLater(() => {
+                if (root._lastActivePlayer !== nextPlayer) {
+                    root._lastActivePlayer = nextPlayer
+                }
+            })
         }
         syncPosition()
+        queryRealPosition()
     }
 
     onPlayersChanged: {
@@ -140,14 +175,51 @@ Singleton {
         }
     }
 
+    property Process _posQueryProc: Process {
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = (text || "").trim()
+                const match = raw.match(/(-?\d+)/)
+                if (match) {
+                    const usecs = Number(match[1])
+                    if (!isNaN(usecs)) {
+                        root.position = Math.max(0.0, usecs / 1000000.0)
+                        return
+                    }
+                }
+                root.syncPosition()
+            }
+        }
+        onExited: (exitCode) => {
+            if (exitCode !== 0) {
+                root.syncPosition()
+            }
+            if (root._pendingPosQuery) {
+                root._pendingPosQuery = false
+                root.queryRealPosition()
+            }
+        }
+    }
+
+    property Timer _resync150: Timer {
+        interval: 150
+        repeat: false
+        onTriggered: root.queryRealPosition()
+    }
+
+    property Timer _resync450: Timer {
+        interval: 450
+        repeat: false
+        onTriggered: root.queryRealPosition()
+    }
+
     property Connections _shellConn: Connections {
         target: Core.ShellState
         function onActiveModeChanged() {
             if (Core.ShellState.activeMode === "media") {
-                if (root.activePlayer && root.activePlayer.positionSupported) {
-                    root.activePlayer.positionChanged()
-                }
                 root.syncPosition()
+                root.queryRealPosition()
             }
         }
     }
@@ -155,22 +227,16 @@ Singleton {
     property Connections _playerConn: Connections {
         target: root.activePlayer
         function onPositionChanged() { root.syncPosition() }
-        function onPostTrackChanged() { root.syncPosition() }
-        function onPlaybackStateChanged() { root.syncPosition() }
+        function onPostTrackChanged() { root.scheduleResync() }
+        function onPlaybackStateChanged() { root.scheduleResync() }
     }
 
-    // Only poll position while playing AND media popup is open to avoid idle CPU wakeups
+    // Poll real D-Bus MPRIS position while playing AND media popup is open
     property Timer _posTimer: Timer {
         interval: 1000
         running: root.hasPlayer && root.isPlaying && Core.ShellState.activeMode === "media"
         repeat: true
-        onTriggered: {
-            if (!root.activePlayer) return
-            root.activePlayer.positionChanged()
-            if (root.activePlayer.positionSupported) {
-                root.position = Math.max(0.0, root.activePlayer.position)
-            }
-        }
+        onTriggered: root.queryRealPosition()
     }
 
     function formatTime(secs) {
@@ -196,6 +262,7 @@ Singleton {
         } else if (!isPlaying && activePlayer.canPlay) {
             activePlayer.play()
         }
+        scheduleResync()
     }
 
     function playPause() {
@@ -205,12 +272,14 @@ Singleton {
     function next() {
         if (activePlayer && activePlayer.canGoNext) {
             activePlayer.next()
+            scheduleResync()
         }
     }
 
     function previous() {
         if (activePlayer && activePlayer.canGoPrevious) {
             activePlayer.previous()
+            scheduleResync()
         }
     }
 
@@ -219,6 +288,7 @@ Singleton {
         const targetPos = Math.max(0.0, Math.min(length, posSeconds))
         activePlayer.position = targetPos
         position = targetPos
+        scheduleResync()
     }
 
     function seekToRatio(ratio) {

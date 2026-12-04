@@ -24,6 +24,12 @@ Item {
         Core.ShellState.close()
     }
 
+    onHasArtChanged: coverCanvas.syncCover()
+    Connections {
+        target: Services.MediaService
+        function onArtUrlChanged() { coverCanvas.syncCover() }
+    }
+
     // Absorb left-clicks on empty card background; right-clicks pass to TapHandler
     MouseArea {
         anchors.fill: parent
@@ -203,7 +209,7 @@ Item {
             visible: root.media.hasActivePlayer
             spacing: 14
 
-            // Left column: 116x116 rounded cover / thumbnail (radius: 12, software-safe)
+            // Left column: 116x116 rounded cover / thumbnail (radius: 12, transparent corners via Canvas clip)
             Item {
                 Layout.preferredWidth: 116
                 Layout.preferredHeight: 116
@@ -213,7 +219,7 @@ Item {
                     anchors.fill: parent
                     radius: 12
                     color: Theme.surface
-                    visible: !coverImg.visible
+                    visible: coverSource.status !== Image.Ready || !coverCanvas.artDrawn
 
                     Text {
                         anchors.centerIn: parent
@@ -225,25 +231,39 @@ Item {
                 }
 
                 Image {
-                    id: coverImg
-                    anchors.fill: parent
+                    id: coverSource
+                    visible: false
                     source: root.hasArt ? root.media.artUrl : ""
                     sourceSize: Qt.size(240, 240)
-                    fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    smooth: true
                     cache: true
-                    visible: root.hasArt && status === Image.Ready
+                    onStatusChanged: coverCanvas.syncCover()
+                    onSourceChanged: coverCanvas.syncCover()
                 }
 
-                // Software-safe 4-corner rounding mask (radius: 12) over direct Image
                 Canvas {
-                    id: coverMask
+                    id: coverCanvas
                     anchors.fill: parent
                     antialiasing: true
-                    visible: coverImg.visible
+                    property bool artDrawn: false
+                    visible: root.hasArt && coverSource.status === Image.Ready
 
-                    Component.onCompleted: requestPaint()
+                    function syncCover() {
+                        if (!root.hasArt || root.media.artUrl === "") {
+                            artDrawn = false
+                            requestPaint()
+                            return
+                        }
+                        if (isImageLoaded(root.media.artUrl)) {
+                            requestPaint()
+                        } else {
+                            artDrawn = false
+                            loadImage(root.media.artUrl)
+                        }
+                    }
+
+                    Component.onCompleted: syncCover()
+                    onImageLoaded: requestPaint()
                     onWidthChanged: requestPaint()
                     onHeightChanged: requestPaint()
                     onVisibleChanged: if (visible) requestPaint()
@@ -251,42 +271,38 @@ Item {
                     onPaint: {
                         const ctx = getContext("2d")
                         ctx.clearRect(0, 0, width, height)
-                        if (width <= 0 || height <= 0) return
+                        if (!root.hasArt || width <= 0 || height <= 0 || !isImageLoaded(root.media.artUrl)) {
+                            artDrawn = false
+                            return
+                        }
 
                         const r = 12
-                        ctx.fillStyle = "#000000"
-
-                        // Top-left corner
+                        ctx.save()
                         ctx.beginPath()
-                        ctx.moveTo(0, 0)
-                        ctx.lineTo(r, 0)
-                        ctx.arcTo(0, 0, 0, r, r)
+                        ctx.moveTo(r, 0)
+                        ctx.lineTo(width - r, 0)
+                        ctx.arcTo(width, 0, width, r, r)
+                        ctx.lineTo(width, height - r)
+                        ctx.arcTo(width, height, width - r, height, r)
+                        ctx.lineTo(r, height)
+                        ctx.arcTo(0, height, 0, height - r, r)
+                        ctx.lineTo(0, r)
+                        ctx.arcTo(0, 0, r, 0, r)
                         ctx.closePath()
-                        ctx.fill()
+                        ctx.clip()
 
-                        // Top-right corner
-                        ctx.beginPath()
-                        ctx.moveTo(width, 0)
-                        ctx.lineTo(width, r)
-                        ctx.arcTo(width, 0, width - r, 0, r)
-                        ctx.closePath()
-                        ctx.fill()
-
-                        // Bottom-right corner
-                        ctx.beginPath()
-                        ctx.moveTo(width, height)
-                        ctx.lineTo(width - r, height)
-                        ctx.arcTo(width, height, width, height - r, r)
-                        ctx.closePath()
-                        ctx.fill()
-
-                        // Bottom-left corner
-                        ctx.beginPath()
-                        ctx.moveTo(0, height)
-                        ctx.lineTo(0, height - r)
-                        ctx.arcTo(0, height, r, height, r)
-                        ctx.closePath()
-                        ctx.fill()
+                        if (coverSource.status === Image.Ready && coverSource.implicitWidth > 0 && coverSource.implicitHeight > 0) {
+                            const iw = coverSource.implicitWidth
+                            const ih = coverSource.implicitHeight
+                            const side = Math.min(iw, ih)
+                            const sx = (iw - side) / 2
+                            const sy = (ih - side) / 2
+                            ctx.drawImage(root.media.artUrl, sx, sy, side, side, 0, 0, width, height)
+                        } else {
+                            ctx.drawImage(root.media.artUrl, 0, 0, width, height)
+                        }
+                        ctx.restore()
+                        artDrawn = true
                     }
                 }
             }

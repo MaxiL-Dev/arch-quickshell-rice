@@ -10,7 +10,9 @@ Singleton {
     readonly property int barHeight: Config.collapsedHeight
     readonly property int radius: Config.cornerRadius
     readonly property int padding: Config.innerPadding
-    readonly property string fontFamily: "Inter"
+    readonly property string fontFamily: Qt.fontFamilies().indexOf("Inter") !== -1
+        ? "Inter"
+        : (Qt.fontFamilies().indexOf("Adwaita Sans") !== -1 ? "Adwaita Sans" : "Liberation Sans")
     readonly property string iconFontFamily: "JetBrainsMono Nerd Font"
     readonly property var fonts: ({
         ui: fontFamily,
