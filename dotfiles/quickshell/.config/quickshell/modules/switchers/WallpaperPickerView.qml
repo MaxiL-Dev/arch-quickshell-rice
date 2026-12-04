@@ -45,21 +45,25 @@ FocusScope {
         }
     }
 
+    function focusInput() {
+        Qt.callLater(() => {
+            if (root.enabled && root.visible) {
+                keyCatcher.forceActiveFocus()
+            }
+        })
+    }
+
     onEnabledChanged: {
         if (enabled) {
             Services.ThemeWallpaperService.refreshAll()
             syncInitialSelection()
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) keyCatcher.forceActiveFocus()
-            })
+            focusInput()
         }
     }
 
     onVisibleChanged: {
         if (visible && enabled) {
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) keyCatcher.forceActiveFocus()
-            })
+            focusInput()
         }
     }
 

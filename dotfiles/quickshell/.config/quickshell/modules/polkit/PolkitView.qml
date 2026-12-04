@@ -8,10 +8,18 @@ FocusScope {
     property var flow: null
     signal cancelRequested()
 
+    function focusInput() {
+        Qt.callLater(() => {
+            if (root.visible) {
+                pwInput.forceActiveFocus()
+            }
+        })
+    }
+
     onVisibleChanged: {
         if (visible) {
             pwInput.text = ""
-            Qt.callLater(() => pwInput.forceActiveFocus())
+            focusInput()
         }
     }
 

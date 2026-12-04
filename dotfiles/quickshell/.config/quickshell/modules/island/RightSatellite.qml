@@ -27,6 +27,10 @@ FocusScope {
     property string _wsSignature: ""
     property real hoverOffsetX: isHovered ? 3 : 0
 
+    function focusInput() {
+        controlCenterView.focusInput()
+    }
+
     visible: shouldShow
     implicitWidth: shouldShow ? (isActive ? maxPopupWidth : Config.collapsedHeight) : 0
     implicitHeight: isActive ? 494 : 49

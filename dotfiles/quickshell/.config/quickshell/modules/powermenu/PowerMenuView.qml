@@ -76,15 +76,19 @@ FocusScope {
         }
     }
 
+    function focusInput() {
+        Qt.callLater(() => {
+            if (root.enabled && root.visible) {
+                keyCatcher.forceActiveFocus()
+            }
+        })
+    }
+
     onEnabledChanged: {
         if (enabled) {
             currentIndex = 0
             pendingConfirmId = ""
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) {
-                    keyCatcher.forceActiveFocus()
-                }
-            })
+            focusInput()
         } else {
             pendingConfirmId = ""
         }
@@ -92,11 +96,7 @@ FocusScope {
 
     onVisibleChanged: {
         if (visible && enabled) {
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) {
-                    keyCatcher.forceActiveFocus()
-                }
-            })
+            focusInput()
         }
     }
 

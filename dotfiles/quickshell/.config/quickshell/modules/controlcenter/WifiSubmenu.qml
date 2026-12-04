@@ -14,6 +14,17 @@ FocusScope {
     readonly property var net: Services.NetworkService
     property string passwordTargetSsid: ""
     readonly property var availableNetworks: net.availableNetworks || []
+    property var _activePwInput: null
+
+    function focusInput() {
+        if (passwordTargetSsid !== "" && _activePwInput) {
+            Qt.callLater(() => {
+                if (passwordTargetSsid !== "" && _activePwInput && _activePwInput.visible) {
+                    _activePwInput.forceActiveFocus()
+                }
+            })
+        }
+    }
 
     function isSecured(sec) {
         return sec !== undefined && sec !== null && sec !== "" && sec !== "--"
@@ -28,12 +39,13 @@ FocusScope {
 
     function openPasswordPrompt(ssid) {
         passwordTargetSsid = ssid
-        Core.ShellState.controlCenterInputActive = true
+        Core.ShellState.textInputFocused = true
     }
 
     function closePasswordPrompt() {
         passwordTargetSsid = ""
-        Core.ShellState.controlCenterInputActive = false
+        _activePwInput = null
+        Core.ShellState.textInputFocused = false
     }
 
     onVisibleChanged: {
@@ -48,7 +60,7 @@ FocusScope {
     }
 
     Component.onDestruction: {
-        Core.ShellState.controlCenterInputActive = false
+        Core.ShellState.textInputFocused = false
     }
 
     Connections {
@@ -531,12 +543,16 @@ FocusScope {
                 onPwOpenChanged: {
                     if (pwOpen) {
                         pwInput.text = ""
+                        root._activePwInput = pwInput
                         Qt.callLater(() => {
-                            if (typeof netCard !== "undefined" && netCard !== null && netCard.pwOpen) {
+                            if (typeof netCard !== "undefined" && netCard !== null && netCard.pwOpen && pwSection.visible) {
                                 pwInput.forceActiveFocus()
                             }
                         })
                     } else {
+                        if (root._activePwInput === pwInput) {
+                            root._activePwInput = null
+                        }
                         pwInput.text = ""
                     }
                 }

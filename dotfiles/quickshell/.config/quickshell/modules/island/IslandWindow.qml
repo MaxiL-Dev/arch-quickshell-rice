@@ -220,7 +220,7 @@ Scope {
 
                 color: "transparent"
                 WlrLayershell.layer: Core.ShellState.needsKeyboardFocus ? WlrLayer.Overlay : WlrLayer.Top
-                WlrLayershell.keyboardFocus: (screenScope.isActiveScreen && (Core.ShellState.needsKeyboardFocus || Core.ShellState.controlCenterInputActive))
+                WlrLayershell.keyboardFocus: (screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus)
                     ? WlrKeyboardFocus.Exclusive
                     : WlrKeyboardFocus.None
 
@@ -231,11 +231,55 @@ Scope {
                 FocusScope {
                     id: focusScope
                     anchors.fill: parent
-                    focus: screenScope.isActiveScreen && (Core.ShellState.needsKeyboardFocus || Core.ShellState.controlCenterInputActive)
+                    focus: screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus
+                    readonly property bool winActive: Window.active
+
+                    function restoreFocusForMode() {
+                        if (!screenScope.isActiveScreen || !Core.ShellState.needsKeyboardFocus) return
+                        switch (screenScope.modeHere) {
+                        case "launcher":
+                            launcherView.focusInput()
+                            break
+                        case "themePicker":
+                            themePickerView.focusInput()
+                            break
+                        case "wallpaperPicker":
+                            wallpaperPickerView.focusInput()
+                            break
+                        case "powerMenu":
+                            powerMenuView.focusInput()
+                            break
+                        case "polkit":
+                            polkitView.focusInput()
+                            break
+                        case "controlCenter":
+                            rightSat.focusInput()
+                            break
+                        }
+                    }
+
+                    onWinActiveChanged: {
+                        if (winActive && focus) {
+                            Qt.callLater(() => focusScope.restoreFocusForMode())
+                        }
+                    }
 
                     onFocusChanged: {
                         if (focus) {
-                            Qt.callLater(() => focusScope.forceActiveFocus())
+                            Qt.callLater(() => {
+                                focusScope.forceActiveFocus()
+                                focusScope.restoreFocusForMode()
+                            })
+                        }
+                    }
+
+                    Connections {
+                        target: Core.ShellState
+                        function onActiveModeChanged() {
+                            Qt.callLater(() => focusScope.restoreFocusForMode())
+                        }
+                        function onTextInputFocusedChanged() {
+                            Qt.callLater(() => focusScope.restoreFocusForMode())
                         }
                     }
 
@@ -452,6 +496,7 @@ Scope {
                                 }
 
                                 PolkitView {
+                                    id: polkitView
                                     anchors.fill: parent
                                     focus: screenScope.stageModeHere === "polkit"
                                     visible: screenScope.stageModeHere === "polkit"
@@ -465,6 +510,7 @@ Scope {
                                 }
 
                                 ThemePickerView {
+                                    id: themePickerView
                                     anchors.fill: parent
                                     focus: screenScope.stageModeHere === "themePicker"
                                     opacity: screenScope.stageModeHere === "themePicker" ? 1.0 : 0.0
@@ -480,6 +526,7 @@ Scope {
                                 }
 
                                 WallpaperPickerView {
+                                    id: wallpaperPickerView
                                     anchors.fill: parent
                                     focus: screenScope.stageModeHere === "wallpaperPicker"
                                     opacity: screenScope.stageModeHere === "wallpaperPicker" ? 1.0 : 0.0

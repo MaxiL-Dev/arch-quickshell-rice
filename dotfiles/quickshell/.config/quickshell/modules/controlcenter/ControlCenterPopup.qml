@@ -25,7 +25,7 @@ FocusScope {
             Services.DisplayService.refreshAll()
         } else {
             Services.BluetoothService.stopScan()
-            Core.ShellState.controlCenterInputActive = false
+            Core.ShellState.textInputFocused = false
             Core.ShellState.controlCenterSubmenu = ""
             currentSubmenu = ""
         }
@@ -50,7 +50,7 @@ FocusScope {
     }
 
     function openSubmenu(name) {
-        Core.ShellState.controlCenterInputActive = false
+        Core.ShellState.textInputFocused = false
         Core.ShellState.controlCenterSubmenu = name
         currentSubmenu = name
         if (name === "wifi") {
@@ -69,9 +69,15 @@ FocusScope {
 
     function goBack() {
         Services.BluetoothService.stopScan()
-        Core.ShellState.controlCenterInputActive = false
+        Core.ShellState.textInputFocused = false
         Core.ShellState.controlCenterSubmenu = ""
         currentSubmenu = ""
+    }
+
+    function focusInput() {
+        if (subLoader.item && typeof subLoader.item.focusInput === "function") {
+            subLoader.item.focusInput()
+        }
     }
 
     function submenuTitle(name) {
@@ -616,6 +622,7 @@ FocusScope {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     focus: true
+                    onLoaded: root.focusInput()
                     source: {
                         switch (root._loadedSubmenu) {
                         case "wifi": return "WifiSubmenu.qml"

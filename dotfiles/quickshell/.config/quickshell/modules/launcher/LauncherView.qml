@@ -78,16 +78,20 @@ FocusScope {
         return headerH + dividerH + listH + bottomPad
     }
 
-    function activateLauncher() {
-        searchInput.text = ""
-        query = ""
-        appList.currentIndex = 0
-        appList.positionViewAtBeginning()
+    function focusInput() {
         Qt.callLater(() => {
             if (root.enabled && root.visible) {
                 searchInput.forceActiveFocus()
             }
         })
+    }
+
+    function activateLauncher() {
+        searchInput.text = ""
+        query = ""
+        appList.currentIndex = 0
+        appList.positionViewAtBeginning()
+        focusInput()
     }
 
     onEnabledChanged: {
@@ -98,11 +102,7 @@ FocusScope {
 
     onVisibleChanged: {
         if (visible && enabled) {
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) {
-                    searchInput.forceActiveFocus()
-                }
-            })
+            focusInput()
         }
     }
 

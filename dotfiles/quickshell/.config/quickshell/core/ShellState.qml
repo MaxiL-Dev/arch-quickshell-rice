@@ -13,7 +13,8 @@ Singleton {
 
     // Transient payload hints for OSD / Toast / Submenus
     property string controlCenterSubmenu: ""
-    property bool controlCenterInputActive: false
+    property bool textInputFocused: false
+    property alias controlCenterInputActive: root.textInputFocused
     property bool settingsWindowOpen: false
 
     readonly property var validModes: [
@@ -45,10 +46,6 @@ Singleton {
     ]
 
     readonly property var keyboardInputModes: [
-        "clockWeek",
-        "calendar",
-        "media",
-        "controlCenter",
         "launcher",
         "powerMenu",
         "themePicker",
@@ -63,6 +60,7 @@ Singleton {
     readonly property bool isInteractive: interactiveModes.indexOf(activeMode) !== -1
     readonly property bool isTransient: transientModes.indexOf(activeMode) !== -1
     readonly property bool needsKeyboardFocus: keyboardInputModes.indexOf(activeMode) !== -1
+        || (activeMode === "controlCenter" && textInputFocused)
     readonly property bool showScrim: isInteractive && activeMode !== "polkit"
 
     function _isValid(mode) {
@@ -92,7 +90,7 @@ Singleton {
 
         if (mode !== "controlCenter") {
             controlCenterSubmenu = ""
-            controlCenterInputActive = false
+            textInputFocused = false
         }
 
         activeMode = mode
@@ -153,7 +151,7 @@ Singleton {
         if (target === "right" || (target === "" && activeMode === "controlCenter")) {
             if (activeMode === "controlCenter") {
                 if (controlCenterSubmenu !== "") {
-                    controlCenterInputActive = false
+                    textInputFocused = false
                     controlCenterSubmenu = ""
                 } else {
                     close()
@@ -174,7 +172,7 @@ Singleton {
     }
 
     function close() {
-        controlCenterInputActive = false
+        textInputFocused = false
         controlCenterSubmenu = ""
         activeMode = "idle"
     }

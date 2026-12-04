@@ -66,23 +66,27 @@ FocusScope {
         }
     }
 
+    function focusInput() {
+        Qt.callLater(() => {
+            if (root.enabled && root.visible) {
+                searchInput.forceActiveFocus()
+            }
+        })
+    }
+
     onEnabledChanged: {
         if (enabled) {
             Services.ThemeWallpaperService.refreshAll()
             searchInput.text = ""
             query = ""
             selectActiveTheme()
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) searchInput.forceActiveFocus()
-            })
+            focusInput()
         }
     }
 
     onVisibleChanged: {
         if (visible && enabled) {
-            Qt.callLater(() => {
-                if (root.enabled && root.visible) searchInput.forceActiveFocus()
-            })
+            focusInput()
         }
     }
 
