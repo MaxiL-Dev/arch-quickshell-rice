@@ -106,6 +106,14 @@ FocusScope {
         }
     }
 
+    // Absorb left-clicks on empty card background; right-clicks pass to TapHandler
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.LeftButton
+        onClicked: searchInput.forceActiveFocus()
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: 16

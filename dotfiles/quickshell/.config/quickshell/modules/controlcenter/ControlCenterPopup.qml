@@ -184,6 +184,13 @@ FocusScope {
         }
     }
 
+    // Absorb left-clicks on empty card background; right-clicks pass to TapHandler
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.LeftButton
+    }
+
     Item {
         id: viewport
         anchors.fill: parent

@@ -30,6 +30,13 @@ Item {
         function onArtUrlChanged() { coverCanvas.syncCover() }
     }
 
+    // Absorb left-clicks on empty card background; right-clicks pass to TapHandler
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.LeftButton
+    }
+
     // Outer OLED black frame margin (10px) around inner content
     Item {
         id: innerCard
