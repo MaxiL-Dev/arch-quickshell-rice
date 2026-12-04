@@ -103,13 +103,13 @@ Item {
         anchors.rightMargin: 16
         spacing: 12
 
-        // Left circular avatar (38x38, #1E1D1B, no ring/border)
+        // Left circular avatar (38x38, no ring/border)
         Rectangle {
             Layout.preferredWidth: 38
             Layout.preferredHeight: 38
             Layout.alignment: Qt.AlignVCenter
             radius: 19
-            color: "#1E1D1B"
+            color: Theme.surface
             border.width: 0
             clip: true
 
@@ -204,7 +204,7 @@ Item {
                 font.family: Theme.fonts.ui
                 font.pixelSize: 11
                 font.weight: Font.Medium
-                color: "#8E887E"
+                color: Theme.fgMuted
             }
 
             Text {
@@ -217,7 +217,7 @@ Item {
                 font.family: Theme.fonts.ui
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
-                color: "#EAE3D2"
+                color: Theme.fg
             }
 
             Text {
@@ -230,7 +230,7 @@ Item {
                 font.family: Theme.fonts.ui
                 font.pixelSize: 11
                 font.weight: Font.Normal
-                color: "#8E887E"
+                color: Theme.fgMuted
             }
         }
     }

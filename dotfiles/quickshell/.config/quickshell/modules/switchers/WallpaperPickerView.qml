@@ -8,9 +8,7 @@ Item {
     id: root
 
     readonly property var wallpapers: Services.ThemeWallpaperService.wallpapers || []
-    readonly property color accentColor: (Theme.colors.accent !== "" && Theme.colors.accent !== undefined)
-        ? Theme.colors.accent
-        : Theme.accent
+    readonly property color accentColor: Theme.accent
 
     function fileNameOf(path) {
         if (!path) return ""
@@ -106,14 +104,14 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
-                color: "#EAE3D2"
+                color: Theme.fg
             }
 
             Text {
                 text: Config.activeTheme
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
 
@@ -128,7 +126,7 @@ Item {
                 text: "No se encontraron fondos en ~/Pictures/Wallpapers"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
 
@@ -182,6 +180,13 @@ Item {
                             NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
                         }
 
+                        // Placeholder while thumbnail decodes asynchronously
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 12
+                            color: Theme.surface
+                        }
+
                         // Async downscaled thumbnail image
                         Image {
                             id: thumbImg
@@ -194,32 +199,54 @@ Item {
                             cache: true
                         }
 
-                        // Software-safe static Canvas rounding mask (outer #000000 corners outside r=12)
+                        // Software-safe 4-corner Canvas rounding mask (outer #000000 corners outside r=12)
                         Canvas {
                             anchors.fill: parent
                             antialiasing: true
 
                             Component.onCompleted: requestPaint()
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
 
                             onPaint: {
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
+                                if (width <= 0 || height <= 0) return
 
                                 const r = 12
                                 ctx.fillStyle = "#000000"
+
+                                // Top-left corner
                                 ctx.beginPath()
-                                ctx.rect(0, 0, width, height)
-                                ctx.moveTo(r, 0)
-                                ctx.lineTo(width - r, 0)
-                                ctx.arcTo(width, 0, width, r, r)
-                                ctx.lineTo(width, height - r)
-                                ctx.arcTo(width, height, width - r, height, r)
-                                ctx.lineTo(r, height)
-                                ctx.arcTo(0, height, 0, height - r, r)
-                                ctx.lineTo(0, r)
-                                ctx.arcTo(0, 0, r, 0, r)
+                                ctx.moveTo(0, 0)
+                                ctx.lineTo(r, 0)
+                                ctx.arcTo(0, 0, 0, r, r)
                                 ctx.closePath()
-                                ctx.fill("evenodd")
+                                ctx.fill()
+
+                                // Top-right corner
+                                ctx.beginPath()
+                                ctx.moveTo(width, 0)
+                                ctx.lineTo(width, r)
+                                ctx.arcTo(width, 0, width - r, 0, r)
+                                ctx.closePath()
+                                ctx.fill()
+
+                                // Bottom-right corner
+                                ctx.beginPath()
+                                ctx.moveTo(width, height)
+                                ctx.lineTo(width - r, height)
+                                ctx.arcTo(width, height, width, height - r, r)
+                                ctx.closePath()
+                                ctx.fill()
+
+                                // Bottom-left corner
+                                ctx.beginPath()
+                                ctx.moveTo(0, height)
+                                ctx.lineTo(0, height - r)
+                                ctx.arcTo(0, height, r, height, r)
+                                ctx.closePath()
+                                ctx.fill()
                             }
                         }
 
@@ -240,7 +267,7 @@ Item {
                             width: 6
                             height: 6
                             radius: 3
-                            color: "#EAE3D2"
+                            color: Theme.fg
                             opacity: 0.85
                             visible: thumbSlot.isCurrent
                         }
@@ -320,7 +347,7 @@ Item {
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#8E887E"
+                color: Theme.fgMuted
             }
 
             Text {
@@ -329,7 +356,7 @@ Item {
                     : "0/0"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
     }

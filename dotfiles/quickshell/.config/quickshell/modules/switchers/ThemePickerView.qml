@@ -109,7 +109,7 @@ Item {
                 text: "󰍉"
                 font.family: Theme.iconFontFamily
                 font.pixelSize: 14
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
 
             Item {
@@ -125,7 +125,7 @@ Item {
                     elide: Text.ElideRight
                     font.family: Theme.fontFamily
                     font.pixelSize: 14
-                    color: "#6E6A63"
+                    color: Theme.weekdayMuted
                 }
 
                 TextInput {
@@ -136,9 +136,9 @@ Item {
                     focus: root.enabled
                     font.family: Theme.fontFamily
                     font.pixelSize: 14
-                    color: "#EAE3D2"
+                    color: Theme.fg
                     selectionColor: root.accentColor
-                    selectedTextColor: "#000000"
+                    selectedTextColor: Theme.accentFg
                     clip: true
 
                     cursorDelegate: Rectangle {
@@ -173,7 +173,7 @@ Item {
                     : "0/0"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
 
@@ -188,7 +188,7 @@ Item {
                 text: "Sin temas encontrados"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
 
@@ -230,11 +230,11 @@ Item {
                         width: 166
                         height: 102
                         radius: 14
-                        color: cardSlot.modelData.cardBg || "#141416"
+                        color: cardSlot.modelData.cardBg || Theme.surface
                         scale: cardSlot.isSelected ? 1.06 : 0.94
                         opacity: cardSlot.isSelected ? 1.0 : 0.72
                         border.width: cardSlot.isSelected ? 2 : 1
-                        border.color: cardSlot.isSelected ? root.accentColor : "#181818"
+                        border.color: cardSlot.isSelected ? root.accentColor : Theme.border
 
                         Behavior on scale {
                             enabled: !Config.reducedMotion
@@ -291,7 +291,7 @@ Item {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
                                 font.weight: cardSlot.isSelected ? Font.DemiBold : Font.Medium
-                                color: cardSlot.modelData.fg || "#EAE3D2"
+                                color: cardSlot.modelData.fg || Theme.fg
                             }
                         }
 
@@ -366,7 +366,7 @@ Item {
                 text: "Enter para aplicar"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
     }

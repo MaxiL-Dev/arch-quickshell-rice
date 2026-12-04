@@ -211,7 +211,7 @@ Scope {
                                         text: Services.NetworkService.icon
                                         font.family: Theme.fonts.icon
                                         font.pixelSize: 13
-                                        color: Services.NetworkService.connected ? Theme.accent : "#8E887E"
+                                        color: Services.NetworkService.connected ? Theme.accent : Theme.fgMuted
                                     }
 
                                     Text {
@@ -220,7 +220,7 @@ Scope {
                                         font.family: Theme.fonts.ui
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                         elide: Text.ElideRight
                                         Layout.maximumWidth: 160
                                     }
@@ -231,7 +231,7 @@ Scope {
                                     text: "·"
                                     font.family: Theme.fonts.ui
                                     font.pixelSize: 12
-                                    color: "#8E887E"
+                                    color: Theme.fgMuted
                                 }
 
                                 RowLayout {
@@ -254,7 +254,7 @@ Scope {
                                         font.weight: Font.Medium
                                         color: Services.SystemInfo.batteryPercent <= 20 && Services.SystemInfo.onBattery
                                             ? Theme.urgent
-                                            : "#EAE3D2"
+                                            : Theme.fg
                                     }
                                 }
 
@@ -263,7 +263,7 @@ Scope {
                                     text: "·"
                                     font.family: Theme.fonts.ui
                                     font.pixelSize: 12
-                                    color: "#8E887E"
+                                    color: Theme.fgMuted
                                 }
 
                                 RowLayout {
@@ -283,7 +283,7 @@ Scope {
                                         font.family: Theme.fonts.ui
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                         elide: Text.ElideRight
                                         Layout.maximumWidth: 160
                                     }
@@ -305,7 +305,7 @@ Scope {
                                 font.pixelSize: 88
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: -2
-                                color: "#EAE3D2"
+                                color: Theme.fg
                             }
 
                             Text {
@@ -314,7 +314,7 @@ Scope {
                                 font.family: Theme.fonts.ui
                                 font.pixelSize: 16
                                 font.weight: Font.Medium
-                                color: Qt.rgba(0.918, 0.890, 0.824, 0.78)
+                                color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.78)
                             }
                         }
 
@@ -335,7 +335,7 @@ Scope {
                                     width: 38
                                     height: 38
                                     radius: 19
-                                    color: "#161514"
+                                    color: Theme.surface
                                     border.width: 0
 
                                     Text {
@@ -353,7 +353,7 @@ Scope {
                                     font.family: Theme.fonts.ui
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
-                                    color: "#EAE3D2"
+                                    color: Theme.fg
                                 }
                             }
 
@@ -413,7 +413,7 @@ Scope {
                                             echoMode: TextInput.Password
                                             font.family: Theme.fonts.ui
                                             font.pixelSize: 14
-                                            color: "#EAE3D2"
+                                            color: Theme.fg
                                             enabled: !root.authenticating
                                             clip: true
 
@@ -463,7 +463,7 @@ Scope {
                                                 text: "Contraseña..."
                                                 font.family: Theme.fonts.ui
                                                 font.pixelSize: 14
-                                                color: "#7A766F"
+                                                color: Theme.weekdayMuted
                                             }
                                         }
 
@@ -475,9 +475,7 @@ Scope {
                                             Layout.alignment: Qt.AlignVCenter
                                             radius: 16
                                             readonly property bool hasInput: pwInput.text.length > 0
-                                            color: hasInput
-                                                ? ((Theme.colors.accent !== "" && Theme.colors.accent !== undefined) ? Theme.colors.accent : Theme.accent)
-                                                : "#1F1E1C"
+                                            color: hasInput ? Theme.accent : Theme.surfaceHover
 
                                             Behavior on color {
                                                 enabled: !Config.reducedMotion
@@ -500,7 +498,7 @@ Scope {
                                                 text: "󰅂"
                                                 font.family: Theme.iconFontFamily
                                                 font.pixelSize: 15
-                                                color: submitBtn.hasInput ? "#000000" : "#7A766F"
+                                                color: submitBtn.hasInput ? Theme.accentFg : Theme.weekdayMuted
 
                                                 Behavior on color {
                                                     enabled: !Config.reducedMotion
@@ -533,7 +531,7 @@ Scope {
                                     font.family: Theme.fonts.ui
                                     font.pixelSize: 12
                                     font.weight: Font.Medium
-                                    color: root.authenticating ? "#9C968B" : Theme.urgent
+                                    color: root.authenticating ? Theme.fgMuted : Theme.urgent
                                 }
                             }
                         }

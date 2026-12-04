@@ -162,7 +162,7 @@ Item {
                     text: "󰍉"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
-                    color: "#7A766F"
+                    color: Theme.weekdayMuted
                 }
 
                 Item {
@@ -178,7 +178,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
-                        color: "#6E6A63"
+                        color: Theme.weekdayMuted
                     }
 
                     TextInput {
@@ -188,14 +188,14 @@ Item {
                         anchors.right: parent.right
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
-                        color: "#EAE3D2"
-                        selectionColor: "#4FD1A5"
-                        selectedTextColor: "#000000"
+                        color: Theme.fg
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentFg
                         clip: true
 
                         cursorDelegate: Rectangle {
                             width: 2
-                            color: "#4FD1A5"
+                            color: Theme.accent
                             visible: searchInput.activeFocus && searchInput.cursorVisible
                         }
 
@@ -229,7 +229,7 @@ Item {
             Layout.rightMargin: 14
             Layout.bottomMargin: 8
             implicitHeight: 1
-            color: "#1F1E1C"
+            color: Theme.border
         }
 
         // Applications list
@@ -263,8 +263,8 @@ Item {
                 height: Config.launcherRowHeight
                 radius: 14
                 color: isSelected
-                    ? "#21201E"
-                    : (rowMouse.containsMouse ? "#141413" : "transparent")
+                    ? Theme.surfaceHover
+                    : (rowMouse.containsMouse ? Theme.surface : "transparent")
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -279,7 +279,7 @@ Item {
                     width: 3
                     height: 26
                     radius: 1.5
-                    color: "#4FD1A5"
+                    color: Theme.accent
                     visible: appRow.isSelected
                 }
 
@@ -295,7 +295,7 @@ Item {
                         Layout.preferredHeight: 34
                         Layout.alignment: Qt.AlignVCenter
                         radius: 9
-                        color: appRow.isSelected ? "#292826" : "#1A1918"
+                        color: appRow.isSelected ? Theme.border : Theme.surface
 
                         IconImage {
                             id: appIconImg
@@ -311,7 +311,7 @@ Item {
                             text: "󰣆"
                             font.family: Theme.iconFontFamily
                             font.pixelSize: 16
-                            color: "#8E887E"
+                            color: Theme.fgMuted
                         }
                     }
 
@@ -328,7 +328,7 @@ Item {
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
-                            color: "#EAE3D2"
+                            color: Theme.fg
                         }
 
                         Text {
@@ -338,7 +338,7 @@ Item {
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: "#8E887E"
+                            color: Theme.fgMuted
                         }
                     }
                 }
@@ -370,7 +370,7 @@ Item {
                 text: "Sin aplicaciones encontradas"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#7A766F"
+                color: Theme.weekdayMuted
             }
         }
     }

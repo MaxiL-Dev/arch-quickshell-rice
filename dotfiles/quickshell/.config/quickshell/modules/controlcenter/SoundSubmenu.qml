@@ -25,7 +25,7 @@ Item {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
-                color: backBtnMouse.containsMouse ? "#2A2926" : "#1E1D1B"
+                color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -37,7 +37,7 @@ Item {
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 MouseArea {
@@ -56,7 +56,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
-                color: "#EAE3D2"
+                color: Theme.fg
             }
         }
 
@@ -84,7 +84,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#9C968B"
+                        color: Theme.fgMuted
                     }
 
                     ColumnLayout {
@@ -96,7 +96,7 @@ Item {
                             text: "Sin dispositivos de salida"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
-                            color: "#7A766F"
+                            color: Theme.weekdayMuted
                         }
 
                         Repeater {
@@ -110,7 +110,7 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: sinkRow.implicitHeight + 16
                                 radius: 14
-                                color: sinkMouse.containsMouse ? "#1F1E1C" : "#161514"
+                                color: sinkMouse.containsMouse ? Theme.surfaceHover : Theme.surface
 
                                 Behavior on color {
                                     enabled: !Config.reducedMotion
@@ -130,7 +130,7 @@ Item {
                                         Layout.preferredWidth: 30
                                         Layout.preferredHeight: 30
                                         radius: 15
-                                        color: sinkCard.isSelected ? "#4FD1A5" : "#262523"
+                                        color: sinkCard.isSelected ? Theme.accent : Theme.border
 
                                         Behavior on color {
                                             enabled: !Config.reducedMotion
@@ -142,7 +142,7 @@ Item {
                                             text: root.audio.sinkGlyph(sinkCard.modelData)
                                             font.family: Theme.iconFontFamily
                                             font.pixelSize: 14
-                                            color: sinkCard.isSelected ? "#000000" : "#EAE3D2"
+                                            color: sinkCard.isSelected ? Theme.accentFg : Theme.fg
                                         }
                                     }
 
@@ -153,7 +153,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     Text {
@@ -162,7 +162,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.bold: true
-                                        color: "#4FD1A5"
+                                        color: Theme.accent
                                     }
                                 }
 
@@ -186,12 +186,12 @@ Item {
                         PillSlider {
                             Layout.fillWidth: true
                             pillHeight: 26
-                            trackColor: "#0A0A0A"
+                            trackColor: Theme.trackBg
                             trackBorderWidth: 0
-                            fillColor: "#4FD1A5"
+                            fillColor: Theme.accent
                             fillOpacity: root.audio.muted ? 0.55 : 1.0
                             minFillWidth: 28
-                            iconColor: "#000000"
+                            iconColor: Theme.accentFg
                             icon: root.audio.icon
                             label: ""
                             showPercent: false
@@ -208,7 +208,7 @@ Item {
                             text: root.audio.volumePercent + "%"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
-                            color: "#9C968B"
+                            color: Theme.fgMuted
                         }
                     }
                 }
@@ -224,7 +224,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#9C968B"
+                        color: Theme.fgMuted
                     }
 
                     ColumnLayout {
@@ -236,7 +236,7 @@ Item {
                             text: "Sin dispositivos de entrada"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
-                            color: "#7A766F"
+                            color: Theme.weekdayMuted
                         }
 
                         Repeater {
@@ -250,7 +250,7 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: srcRow.implicitHeight + 16
                                 radius: 14
-                                color: srcMouse.containsMouse ? "#1F1E1C" : "#161514"
+                                color: srcMouse.containsMouse ? Theme.surfaceHover : Theme.surface
 
                                 Behavior on color {
                                     enabled: !Config.reducedMotion
@@ -270,7 +270,7 @@ Item {
                                         Layout.preferredWidth: 30
                                         Layout.preferredHeight: 30
                                         radius: 15
-                                        color: srcCard.isSelected ? "#4FD1A5" : "#262523"
+                                        color: srcCard.isSelected ? Theme.accent : Theme.border
 
                                         Behavior on color {
                                             enabled: !Config.reducedMotion
@@ -282,7 +282,7 @@ Item {
                                             text: "󰍬"
                                             font.family: Theme.iconFontFamily
                                             font.pixelSize: 14
-                                            color: srcCard.isSelected ? "#000000" : "#EAE3D2"
+                                            color: srcCard.isSelected ? Theme.accentFg : Theme.fg
                                         }
                                     }
 
@@ -293,7 +293,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     Text {
@@ -302,7 +302,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.bold: true
-                                        color: "#4FD1A5"
+                                        color: Theme.accent
                                     }
                                 }
 
@@ -327,12 +327,12 @@ Item {
                         PillSlider {
                             Layout.fillWidth: true
                             pillHeight: 26
-                            trackColor: "#0A0A0A"
+                            trackColor: Theme.trackBg
                             trackBorderWidth: 0
-                            fillColor: "#4FD1A5"
+                            fillColor: Theme.accent
                             fillOpacity: root.audio.sourceMuted ? 0.55 : 1.0
                             minFillWidth: 28
-                            iconColor: "#000000"
+                            iconColor: Theme.accentFg
                             icon: root.audio.sourceIcon
                             label: ""
                             showPercent: false
@@ -349,7 +349,7 @@ Item {
                             text: root.audio.sourceVolumePercent + "%"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
-                            color: "#9C968B"
+                            color: Theme.fgMuted
                         }
                     }
                 }
@@ -365,7 +365,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#9C968B"
+                        color: Theme.fgMuted
                     }
 
                     Rectangle {
@@ -373,14 +373,14 @@ Item {
                         visible: root.audio.appStreams.length === 0
                         implicitHeight: 38
                         radius: 14
-                        color: "#161514"
+                        color: Theme.surface
 
                         Text {
                             anchors.centerIn: parent
                             text: "Sin aplicaciones reproduciendo audio"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
-                            color: "#7A766F"
+                            color: Theme.weekdayMuted
                         }
                     }
 
@@ -396,7 +396,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: appCol.implicitHeight + 20
                             radius: 16
-                            color: "#161514"
+                            color: Theme.surface
 
                             ColumnLayout {
                                 id: appCol
@@ -414,7 +414,7 @@ Item {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
-                                    color: "#EAE3D2"
+                                    color: Theme.fg
                                 }
 
                                 RowLayout {
@@ -424,12 +424,12 @@ Item {
                                     PillSlider {
                                         Layout.fillWidth: true
                                         pillHeight: 26
-                                        trackColor: "#0A0A0A"
+                                        trackColor: Theme.trackBg
                                         trackBorderWidth: 0
-                                        fillColor: "#4FD1A5"
+                                        fillColor: Theme.accent
                                         fillOpacity: appCard.appMuted ? 0.55 : 1.0
                                         minFillWidth: 28
-                                        iconColor: "#000000"
+                                        iconColor: Theme.accentFg
                                         icon: appCard.appMuted ? "󰖁" : "󰕾"
                                         label: ""
                                         showPercent: false
@@ -446,7 +446,7 @@ Item {
                                         text: Math.round(appCard.appVol * 100) + "%"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
-                                        color: "#9C968B"
+                                        color: Theme.fgMuted
                                     }
                                 }
                             }

@@ -38,7 +38,7 @@ Item {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
-                color: backBtnMouse.containsMouse ? "#2A2926" : "#1E1D1B"
+                color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -50,7 +50,7 @@ Item {
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 MouseArea {
@@ -72,7 +72,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
-                color: "#EAE3D2"
+                color: Theme.fg
             }
 
             // Pill toggle switch (44x24, radius: 12)
@@ -83,7 +83,7 @@ Item {
                 implicitWidth: 44
                 implicitHeight: 24
                 radius: 12
-                color: isOn ? "#4FD1A5" : "#262523"
+                color: isOn ? Theme.accent : Theme.border
                 opacity: root.bt.available ? 1.0 : 0.45
 
                 Behavior on color {
@@ -97,7 +97,7 @@ Item {
                     radius: 9
                     y: 3
                     x: btSwitch.isOn ? (parent.width - width - 3) : 3
-                    color: btSwitch.isOn ? "#000000" : "#9C968B"
+                    color: btSwitch.isOn ? Theme.accentFg : Theme.fgMuted
 
                     Behavior on x {
                         enabled: !Config.reducedMotion
@@ -137,7 +137,7 @@ Item {
             implicitHeight: 148
             visible: !root.bt.available || !root.bt.powered
             radius: 18
-            color: "#161514"
+            color: Theme.surface
 
             Column {
                 anchors.centerIn: parent
@@ -149,7 +149,7 @@ Item {
                     text: "󰂲"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 22
-                    color: "#9C968B"
+                    color: Theme.fgMuted
                 }
 
                 Text {
@@ -158,7 +158,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 Text {
@@ -171,7 +171,7 @@ Item {
                         : "Activá el interruptor para conectar dispositivos."
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
-                    color: "#9C968B"
+                    color: Theme.fgMuted
                 }
             }
         }
@@ -208,7 +208,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#9C968B"
+                        color: Theme.fgMuted
                     }
 
                     Rectangle {
@@ -216,14 +216,14 @@ Item {
                         visible: root.bt.pairedDevices.length === 0
                         implicitHeight: 52
                         radius: 18
-                        color: "#161514"
+                        color: Theme.surface
 
                         Text {
                             anchors.centerIn: parent
                             text: "Sin dispositivos guardados"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
-                            color: "#7A766F"
+                            color: Theme.weekdayMuted
                         }
                     }
 
@@ -238,7 +238,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: savedRow.implicitHeight + 24
                             radius: 18
-                            color: savedHover.containsMouse ? "#1F1E1C" : "#161514"
+                            color: savedHover.containsMouse ? Theme.surfaceHover : Theme.surface
 
                             Behavior on color {
                                 enabled: !Config.reducedMotion
@@ -265,7 +265,7 @@ Item {
                                     Layout.preferredWidth: 38
                                     Layout.preferredHeight: 38
                                     radius: 19
-                                    color: savedCard.modelData.connected ? "#4FD1A5" : "#262523"
+                                    color: savedCard.modelData.connected ? Theme.accent : Theme.border
 
                                     Behavior on color {
                                         enabled: !Config.reducedMotion
@@ -277,7 +277,7 @@ Item {
                                         text: root.bt.glyphForType(savedCard.modelData.iconType)
                                         font.family: Theme.iconFontFamily
                                         font.pixelSize: 17
-                                        color: savedCard.modelData.connected ? "#000000" : "#EAE3D2"
+                                        color: savedCard.modelData.connected ? Theme.accentFg : Theme.fg
                                     }
                                 }
 
@@ -292,7 +292,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.weight: Font.DemiBold
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     Text {
@@ -300,7 +300,7 @@ Item {
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
-                                        color: "#9C968B"
+                                        color: Theme.fgMuted
                                         text: {
                                             if (savedCard.isBusy) return "Conectando..."
                                             if (savedCard.modelData.connected) {
@@ -318,8 +318,8 @@ Item {
                                     implicitHeight: 30
                                     radius: 15
                                     color: savedCard.isBusy
-                                        ? "#1E1D1B"
-                                        : (savedActionMouse.containsMouse ? "#32302D" : "#262523")
+                                        ? Theme.surface
+                                        : (savedActionMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border)
                                     opacity: savedCard.isBusy ? 0.65 : 1.0
 
                                     Behavior on color {
@@ -338,8 +338,8 @@ Item {
                                         font.pixelSize: 12
                                         font.weight: savedCard.modelData.connected ? Font.Medium : Font.DemiBold
                                         color: {
-                                            if (savedCard.isBusy) return "#9C968B"
-                                            return savedCard.modelData.connected ? "#EAE3D2" : "#4FD1A5"
+                                            if (savedCard.isBusy) return Theme.fgMuted
+                                            return savedCard.modelData.connected ? Theme.fg : Theme.accent
                                         }
                                     }
 
@@ -379,7 +379,7 @@ Item {
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.Medium
-                            color: "#9C968B"
+                            color: Theme.fgMuted
                         }
 
                         RowLayout {
@@ -391,7 +391,7 @@ Item {
                                 Layout.preferredWidth: 6
                                 Layout.preferredHeight: 6
                                 radius: 3
-                                color: "#4FD1A5"
+                                color: Theme.accent
                                 opacity: 1.0
 
                                 SequentialAnimation on opacity {
@@ -406,7 +406,7 @@ Item {
                                 text: "Escaneando"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
-                                color: "#9C968B"
+                                color: Theme.fgMuted
                             }
                         }
 
@@ -415,7 +415,7 @@ Item {
                             implicitWidth: btRefreshRow.implicitWidth + 14
                             implicitHeight: 22
                             radius: 11
-                            color: btRefreshMouse.containsMouse ? "#1E1D1B" : "transparent"
+                            color: btRefreshMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                             Behavior on color {
                                 enabled: !Config.reducedMotion
@@ -431,14 +431,14 @@ Item {
                                     text: "󰑐"
                                     font.family: Theme.iconFontFamily
                                     font.pixelSize: 12
-                                    color: btRefreshMouse.containsMouse ? "#EAE3D2" : "#9C968B"
+                                    color: btRefreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                                 }
 
                                 Text {
                                     text: "Actualizar"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
-                                    color: btRefreshMouse.containsMouse ? "#EAE3D2" : "#9C968B"
+                                    color: btRefreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                                 }
                             }
 
@@ -459,7 +459,7 @@ Item {
                         wrapMode: Text.WordWrap
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
-                        color: "#7A766F"
+                        color: Theme.weekdayMuted
                         text: root.bt.scanning
                             ? "Buscando dispositivos... poné el dispositivo en modo emparejamiento."
                             : "No se detectaron dispositivos cercanos."
@@ -476,7 +476,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: nearbyRow.implicitHeight + 24
                             radius: 18
-                            color: nearbyHover.containsMouse ? "#1F1E1C" : "#161514"
+                            color: nearbyHover.containsMouse ? Theme.surfaceHover : Theme.surface
 
                             Behavior on color {
                                 enabled: !Config.reducedMotion
@@ -503,14 +503,14 @@ Item {
                                     Layout.preferredWidth: 38
                                     Layout.preferredHeight: 38
                                     radius: 19
-                                    color: "#262523"
+                                    color: Theme.border
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: root.bt.glyphForType(nearbyCard.modelData.iconType)
                                         font.family: Theme.iconFontFamily
                                         font.pixelSize: 17
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
                                 }
 
@@ -525,7 +525,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.weight: Font.DemiBold
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     Text {
@@ -534,7 +534,7 @@ Item {
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
-                                        color: "#9C968B"
+                                        color: Theme.fgMuted
                                     }
                                 }
 
@@ -543,8 +543,8 @@ Item {
                                     implicitHeight: 30
                                     radius: 15
                                     color: nearbyCard.isBusy
-                                        ? "#1E1D1B"
-                                        : (pairBtnMouse.containsMouse ? "#32302D" : "#262523")
+                                        ? Theme.surface
+                                        : (pairBtnMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border)
                                     opacity: nearbyCard.isBusy ? 0.65 : 1.0
 
                                     Behavior on color {
@@ -559,7 +559,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: Font.DemiBold
-                                        color: nearbyCard.isBusy ? "#9C968B" : "#4FD1A5"
+                                        color: nearbyCard.isBusy ? Theme.fgMuted : Theme.accent
                                     }
 
                                     MouseArea {

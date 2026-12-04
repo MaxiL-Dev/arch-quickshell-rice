@@ -32,9 +32,11 @@ Singleton {
     readonly property color fgMuted: colorAdapter.fgMuted !== ""
         ? colorAdapter.fgMuted
         : (colorAdapter.subtext !== "" ? colorAdapter.subtext : "#9C968B")
-    readonly property color navButtonBg: "#121214"
-    readonly property color weekdayMuted: "#7A766F"
-    readonly property color dayOutOfMonth: "#424246"
+    readonly property color navButtonBg: Qt.darker(surface, 1.15)
+    readonly property color cardNested: Qt.darker(surface, 1.12)
+    readonly property color trackBg: Qt.darker(surface, 1.9)
+    readonly property color weekdayMuted: Qt.rgba(fgMuted.r, fgMuted.g, fgMuted.b, 0.78)
+    readonly property color dayOutOfMonth: Qt.rgba(fgMuted.r, fgMuted.g, fgMuted.b, 0.45)
     readonly property color accent: colorAdapter.accent !== "" ? colorAdapter.accent : "#4FD1A5"
     readonly property color accentFg: colorAdapter.accentFg !== "" ? colorAdapter.accentFg : bg
     readonly property color success: colorAdapter.success !== "" ? colorAdapter.success : "#4FD1A5"

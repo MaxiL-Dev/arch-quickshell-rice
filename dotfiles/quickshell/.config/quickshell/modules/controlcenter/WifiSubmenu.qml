@@ -73,7 +73,7 @@ Item {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
-                color: backBtnMouse.containsMouse ? "#2A2926" : "#1E1D1B"
+                color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -85,7 +85,7 @@ Item {
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 MouseArea {
@@ -107,7 +107,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
-                color: "#EAE3D2"
+                color: Theme.fg
             }
 
             // Pill toggle switch (44x24, radius: 12)
@@ -118,7 +118,7 @@ Item {
                 implicitWidth: 44
                 implicitHeight: 24
                 radius: 12
-                color: isOn ? "#4FD1A5" : "#262523"
+                color: isOn ? Theme.accent : Theme.border
                 opacity: root.net.hasWifiDevice ? 1.0 : 0.45
 
                 Behavior on color {
@@ -132,7 +132,7 @@ Item {
                     radius: 9
                     y: 3
                     x: wifiSwitch.isOn ? (parent.width - width - 3) : 3
-                    color: wifiSwitch.isOn ? "#000000" : "#9C968B"
+                    color: wifiSwitch.isOn ? Theme.accentFg : Theme.fgMuted
 
                     Behavior on x {
                         enabled: !Config.reducedMotion
@@ -165,7 +165,7 @@ Item {
             visible: root.net.isWifi && root.net.connectedSsid !== ""
             implicitHeight: connCardRow.implicitHeight + 24
             radius: 18
-            color: "#161514"
+            color: Theme.surface
 
             RowLayout {
                 id: connCardRow
@@ -180,16 +180,16 @@ Item {
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
                     radius: 20
-                    color: "#4FD1A5"
+                    color: Theme.accent
 
                     WifiArcIcon {
                         anchors.centerIn: parent
                         width: 18
                         height: 18
                         bars: root.net.wifiBars
-                        activeColor: "#000000"
-                        inactiveColor: Qt.rgba(0, 0, 0, 0.28)
-                        dotColor: "#000000"
+                        activeColor: Theme.accentFg
+                        inactiveColor: Qt.rgba(Theme.accentFg.r, Theme.accentFg.g, Theme.accentFg.b, 0.28)
+                        dotColor: Theme.accentFg
                     }
                 }
 
@@ -204,7 +204,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
-                        color: "#EAE3D2"
+                        color: Theme.fg
                     }
 
                     Text {
@@ -215,7 +215,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
-                        color: "#9C968B"
+                        color: Theme.fgMuted
                     }
                 }
 
@@ -223,7 +223,7 @@ Item {
                     implicitWidth: discTxt.implicitWidth + 28
                     implicitHeight: 30
                     radius: 15
-                    color: discMouse.containsMouse ? "#32302D" : "#262523"
+                    color: discMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border
 
                     Behavior on color {
                         enabled: !Config.reducedMotion
@@ -237,7 +237,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#EAE3D2"
+                        color: Theme.fg
                     }
 
                     MouseArea {
@@ -258,7 +258,7 @@ Item {
             visible: !root.net.hasWifiDevice && root.net.ethernetConnected
             implicitHeight: wiredRow.implicitHeight + 24
             radius: 18
-            color: "#161514"
+            color: Theme.surface
 
             RowLayout {
                 id: wiredRow
@@ -273,14 +273,14 @@ Item {
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
                     radius: 20
-                    color: "#1E352F"
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰈀"
                         font.family: Theme.iconFontFamily
                         font.pixelSize: 18
-                        color: "#4FD1A5"
+                        color: Theme.accent
                     }
                 }
 
@@ -297,7 +297,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
-                        color: "#EAE3D2"
+                        color: Theme.fg
                     }
 
                     Text {
@@ -306,7 +306,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
-                        color: "#9C968B"
+                        color: Theme.fgMuted
                     }
                 }
             }
@@ -318,7 +318,7 @@ Item {
             visible: root.net.lastError !== ""
             implicitHeight: errTxt.implicitHeight + 14
             radius: 12
-            color: "#221616"
+            color: Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.16)
 
             Text {
                 id: errTxt
@@ -331,7 +331,7 @@ Item {
                 wrapMode: Text.WordWrap
                 font.family: Theme.fontFamily
                 font.pixelSize: 11
-                color: "#D96B6B"
+                color: Theme.urgent
             }
         }
 
@@ -347,7 +347,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.Medium
-                color: "#9C968B"
+                color: Theme.fgMuted
             }
 
             // Scanning pulse indicator
@@ -360,7 +360,7 @@ Item {
                     width: 6
                     height: 6
                     radius: 3
-                    color: "#4FD1A5"
+                    color: Theme.accent
                     opacity: 1.0
 
                     SequentialAnimation on opacity {
@@ -375,7 +375,7 @@ Item {
                     text: "Escaneando"
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
-                    color: "#9C968B"
+                    color: Theme.fgMuted
                 }
             }
 
@@ -385,7 +385,7 @@ Item {
                 implicitWidth: refreshRow.implicitWidth + 14
                 implicitHeight: 22
                 radius: 11
-                color: refreshMouse.containsMouse ? "#1E1D1B" : "transparent"
+                color: refreshMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -401,14 +401,14 @@ Item {
                         text: "󰑐"
                         font.family: Theme.iconFontFamily
                         font.pixelSize: 12
-                        color: refreshMouse.containsMouse ? "#EAE3D2" : "#9C968B"
+                        color: refreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                     }
 
                     Text {
                         text: "Actualizar"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
-                        color: refreshMouse.containsMouse ? "#EAE3D2" : "#9C968B"
+                        color: refreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                     }
                 }
 
@@ -429,7 +429,7 @@ Item {
             implicitHeight: 136
             visible: !root.net.hasWifiDevice || !root.net.wifiEnabled
             radius: 18
-            color: "#161514"
+            color: Theme.surface
 
             Column {
                 anchors.centerIn: parent
@@ -441,9 +441,9 @@ Item {
                     width: 22
                     height: 22
                     bars: -1
-                    activeColor: "#9C968B"
-                    inactiveColor: "#3A3835"
-                    dotColor: "#9C968B"
+                    activeColor: Theme.fgMuted
+                    inactiveColor: Qt.rgba(Theme.fgMuted.r, Theme.fgMuted.g, Theme.fgMuted.b, 0.35)
+                    dotColor: Theme.fgMuted
                 }
 
                 Text {
@@ -452,7 +452,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 Text {
@@ -465,7 +465,7 @@ Item {
                         : "Este equipo no tiene interfaz inalámbrica disponible."
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
-                    color: "#9C968B"
+                    color: Theme.fgMuted
                 }
             }
         }
@@ -476,7 +476,7 @@ Item {
             implicitHeight: 84
             visible: root.net.hasWifiDevice && root.net.wifiEnabled && root.availableNetworks.length === 0
             radius: 18
-            color: "#161514"
+            color: Theme.surface
 
             Text {
                 anchors.centerIn: parent
@@ -488,7 +488,7 @@ Item {
                     : (root.net.connectedSsid !== "" ? "No hay otras redes disponibles" : "No se encontraron redes Wi-Fi")
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: "#9C968B"
+                color: Theme.fgMuted
             }
         }
 
@@ -521,7 +521,7 @@ Item {
                 width: netList.width
                 implicitHeight: cardCol.implicitHeight + 20
                 radius: 14
-                color: (rowHover.containsMouse || pwOpen) ? "#1F1E1C" : "#161514"
+                color: (rowHover.containsMouse || pwOpen) ? Theme.surfaceHover : Theme.surface
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -565,9 +565,9 @@ Item {
                             width: 16
                             height: 16
                             bars: root.barsForSignal(netCard.modelData.signal)
-                            activeColor: "#EAE3D2"
-                            inactiveColor: Qt.rgba(0.918, 0.890, 0.824, 0.25)
-                            dotColor: "#EAE3D2"
+                            activeColor: Theme.fg
+                            inactiveColor: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.25)
+                            dotColor: Theme.fg
                         }
 
                         ColumnLayout {
@@ -581,7 +581,7 @@ Item {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
-                                color: "#EAE3D2"
+                                color: Theme.fg
                             }
 
                             Text {
@@ -591,7 +591,7 @@ Item {
                                 elide: Text.ElideRight
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
-                                color: "#9C968B"
+                                color: Theme.fgMuted
                             }
                         }
 
@@ -600,7 +600,7 @@ Item {
                             text: "󰌾"
                             font.family: Theme.iconFontFamily
                             font.pixelSize: 12
-                            color: "#9C968B"
+                            color: Theme.fgMuted
                         }
 
                         Rectangle {
@@ -609,8 +609,8 @@ Item {
                             implicitHeight: 28
                             radius: 14
                             color: netCard.isConnecting
-                                ? "#1E352F"
-                                : (connMouse.containsMouse ? "#32302D" : "#262523")
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                : (connMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border)
 
                             Behavior on color {
                                 enabled: !Config.reducedMotion
@@ -624,7 +624,7 @@ Item {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: netCard.isConnecting ? "#4FD1A5" : "#EAE3D2"
+                                color: netCard.isConnecting ? Theme.accent : Theme.fg
                             }
 
                             MouseArea {
@@ -674,9 +674,9 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: 34
                                 radius: 10
-                                color: "#0D0D0D"
+                                color: Theme.trackBg
                                 border.width: 1
-                                border.color: pwInput.activeFocus ? "#4FD1A5" : "#262523"
+                                border.color: pwInput.activeFocus ? Theme.accent : Theme.border
 
                                 Behavior on border.color {
                                     enabled: !Config.reducedMotion
@@ -693,7 +693,7 @@ Item {
                                     text: "Contraseña..."
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
-                                    color: "#9C968B"
+                                    color: Theme.fgMuted
                                 }
 
                                 TextInput {
@@ -706,9 +706,9 @@ Item {
                                     echoMode: TextInput.Password
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
-                                    color: "#EAE3D2"
-                                    selectionColor: "#4FD1A5"
-                                    selectedTextColor: "#000000"
+                                    color: Theme.fg
+                                    selectionColor: Theme.accent
+                                    selectedTextColor: Theme.accentFg
                                     clip: true
 
                                     Keys.onPressed: (event) => {
@@ -737,7 +737,7 @@ Item {
                                     implicitWidth: cancelTxt.implicitWidth + 22
                                     implicitHeight: 28
                                     radius: 14
-                                    color: cancelMouse.containsMouse ? "#32302D" : "#262523"
+                                    color: cancelMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border
 
                                     Behavior on color {
                                         enabled: !Config.reducedMotion
@@ -751,7 +751,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.Medium
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     MouseArea {
@@ -770,8 +770,8 @@ Item {
                                     implicitHeight: 28
                                     radius: 14
                                     color: canSubmit
-                                        ? (submitMouse.containsMouse ? "#62DBB4" : "#4FD1A5")
-                                        : "#1E352F"
+                                        ? (submitMouse.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
+                                        : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                                     opacity: canSubmit ? 1.0 : 0.6
 
                                     Behavior on color {
@@ -786,7 +786,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
-                                        color: canSubmit ? "#000000" : "#9C968B"
+                                        color: canSubmit ? Theme.accentFg : Theme.fgMuted
                                     }
 
                                     MouseArea {

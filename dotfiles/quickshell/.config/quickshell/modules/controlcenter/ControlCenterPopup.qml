@@ -13,11 +13,11 @@ Item {
     property string currentSubmenu: Core.ShellState.controlCenterSubmenu
     property string _loadedSubmenu: currentSubmenu
 
-    readonly property color cardColor: "#161514"
-    readonly property color cardHoverColor: "#1F1E1C"
-    readonly property color circleIdleColor: "#262523"
-    readonly property color roundBtnHoverColor: "#242321"
-    readonly property color chevronBtnColor: "#22211F"
+    readonly property color cardColor: Theme.surface
+    readonly property color cardHoverColor: Theme.surfaceHover
+    readonly property color circleIdleColor: Theme.border
+    readonly property color roundBtnHoverColor: Theme.surfaceHover
+    readonly property color chevronBtnColor: Theme.surfaceHover
 
     onVisibleChanged: {
         if (visible) {
@@ -400,7 +400,7 @@ Item {
                         PillSlider {
                             Layout.fillWidth: true
                             pillHeight: 26
-                            trackColor: "#0A0A0A"
+                            trackColor: Theme.trackBg
                             trackBorderWidth: 0
                             fillColor: Theme.accent
                             fillOpacity: Services.AudioService.muted ? 0.55 : 1.0
@@ -478,7 +478,7 @@ Item {
                         PillSlider {
                             Layout.fillWidth: true
                             pillHeight: 26
-                            trackColor: "#0A0A0A"
+                            trackColor: Theme.trackBg
                             trackBorderWidth: 0
                             fillColor: Theme.accent
                             fillOpacity: 1.0

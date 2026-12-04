@@ -13,8 +13,8 @@ Item {
     property int currentIndex: 0
     property string pendingConfirmId: ""
 
-    readonly property color accentColor: Theme.colors.accent !== "" ? Theme.colors.accent : Theme.accent
-    readonly property color urgentColor: Theme.colors.urgent !== "" ? Theme.colors.urgent : "#D96B6B"
+    readonly property color accentColor: Theme.accent
+    readonly property color urgentColor: Theme.urgent
     readonly property int animDuration: Config.reducedMotion ? 80 : 220
 
     readonly property var actions: [
@@ -155,7 +155,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 Text {
@@ -164,7 +164,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: "#8E887E"
+                    color: Theme.fgMuted
                 }
             }
 
@@ -178,7 +178,7 @@ Item {
                     : "Enter para ejecutar · Esc"
                 font.family: Theme.fontFamily
                 font.pixelSize: 11
-                color: root.pendingConfirmId !== "" ? "#EAE3D2" : "#7A766F"
+                color: root.pendingConfirmId !== "" ? Theme.fg : Theme.weekdayMuted
             }
         }
 
@@ -204,7 +204,7 @@ Item {
                     Layout.preferredHeight: 84
                     radius: 18
                     scale: isSelected ? 1.03 : 1.0
-                    color: isSelected ? "#21201E" : "#161514"
+                    color: isSelected ? Theme.surfaceHover : Theme.surface
                     border.width: isSelected ? 1.5 : 0
                     border.color: Qt.rgba(
                         highlightColor.r,
@@ -234,7 +234,7 @@ Item {
                         width: 40
                         height: 40
                         radius: 20
-                        color: card.isSelected ? card.highlightColor : "#262523"
+                        color: card.isSelected ? card.highlightColor : Theme.border
 
                         Behavior on color {
                             ColorAnimation { duration: root.animDuration; easing.type: Easing.OutCubic }
@@ -246,8 +246,8 @@ Item {
                             font.family: Theme.iconFontFamily
                             font.pixelSize: 18
                             color: card.isSelected
-                                ? "#000000"
-                                : (card.modelData.urgentTint ? root.urgentColor : "#EAE3D2")
+                                ? Theme.accentFg
+                                : (card.modelData.urgentTint ? root.urgentColor : Theme.fg)
 
                             Behavior on color {
                                 ColorAnimation { duration: root.animDuration; easing.type: Easing.OutCubic }

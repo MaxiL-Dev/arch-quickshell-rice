@@ -91,7 +91,7 @@ Item {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: 14
-                color: backBtnMouse.containsMouse ? "#2A2926" : "#1E1D1B"
+                color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -103,7 +103,7 @@ Item {
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 MouseArea {
@@ -122,7 +122,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
-                color: "#EAE3D2"
+                color: Theme.fg
             }
         }
 
@@ -153,7 +153,7 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: monCol.implicitHeight + 24
                         radius: 18
-                        color: "#161514"
+                        color: Theme.surface
 
                         ColumnLayout {
                             id: monCol
@@ -173,14 +173,14 @@ Item {
                                     Layout.preferredWidth: 32
                                     Layout.preferredHeight: 32
                                     radius: 16
-                                    color: monitorCard.modelData.focused ? "#4FD1A5" : "#262523"
+                                    color: monitorCard.modelData.focused ? Theme.accent : Theme.border
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "󰍹"
                                         font.family: Theme.iconFontFamily
                                         font.pixelSize: 15
-                                        color: monitorCard.modelData.focused ? "#000000" : "#EAE3D2"
+                                        color: monitorCard.modelData.focused ? Theme.accentFg : Theme.fg
                                     }
                                 }
 
@@ -195,7 +195,7 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.weight: Font.DemiBold
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     Text {
@@ -206,7 +206,7 @@ Item {
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
-                                        color: "#9C968B"
+                                        color: Theme.fgMuted
                                     }
                                 }
 
@@ -216,7 +216,7 @@ Item {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: "#4FD1A5"
+                                    color: Theme.accent
                                 }
                             }
 
@@ -228,12 +228,12 @@ Item {
                                 PillSlider {
                                     Layout.fillWidth: true
                                     pillHeight: 26
-                                    trackColor: "#0A0A0A"
+                                    trackColor: Theme.trackBg
                                     trackBorderWidth: 0
-                                    fillColor: "#4FD1A5"
+                                    fillColor: Theme.accent
                                     fillOpacity: monitorCard.modelData.brightnessSupported ? 1.0 : 0.35
                                     minFillWidth: 28
-                                    iconColor: "#000000"
+                                    iconColor: Theme.accentFg
                                     icon: root.disp.brightnessIcon
                                     label: ""
                                     showPercent: false
@@ -254,7 +254,7 @@ Item {
                                         : "—"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
-                                    color: "#9C968B"
+                                    color: Theme.fgMuted
                                 }
                             }
 
@@ -275,8 +275,8 @@ Item {
                                         implicitHeight: 28
                                         radius: 14
                                         color: isActive
-                                            ? "#4FD1A5"
-                                            : (scaleMouse.containsMouse ? "#2E2D2A" : "#22211F")
+                                            ? Theme.accent
+                                            : (scaleMouse.containsMouse ? Qt.lighter(Theme.border, 1.2) : Theme.surfaceHover)
 
                                         Behavior on color {
                                             enabled: !Config.reducedMotion
@@ -289,7 +289,7 @@ Item {
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 12
                                             font.weight: isActive ? Font.Bold : Font.Medium
-                                            color: isActive ? "#000000" : "#EAE3D2"
+                                            color: isActive ? Theme.accentFg : Theme.fg
                                         }
 
                                         MouseArea {
@@ -309,7 +309,7 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: resRow.implicitHeight + 10
                                 radius: 10
-                                color: resMouse.containsMouse ? "#1F1E1C" : "transparent"
+                                color: resMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                                 Behavior on color {
                                     enabled: !Config.reducedMotion
@@ -330,7 +330,7 @@ Item {
                                         text: "Resolución"
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
-                                        color: "#9C968B"
+                                        color: Theme.fgMuted
                                     }
 
                                     Text {
@@ -339,14 +339,14 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: "#EAE3D2"
+                                        color: Theme.fg
                                     }
 
                                     Text {
                                         text: "󰅂"
                                         font.family: Theme.iconFontFamily
                                         font.pixelSize: 13
-                                        color: "#9C968B"
+                                        color: Theme.fgMuted
                                         rotation: monitorCard.modesOpen ? 90 : 0
 
                                         Behavior on rotation {
@@ -405,7 +405,7 @@ Item {
                                         width: ListView.view.width
                                         height: 30
                                         radius: 10
-                                        color: modeMouse.containsMouse ? "#242320" : "#121210"
+                                        color: modeMouse.containsMouse ? Theme.surfaceHover : Theme.cardNested
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -420,7 +420,7 @@ Item {
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 12
                                                 font.weight: modeItem.isCurrent ? Font.DemiBold : Font.Normal
-                                                color: modeItem.isCurrent ? "#4FD1A5" : "#EAE3D2"
+                                                color: modeItem.isCurrent ? Theme.accent : Theme.fg
                                             }
 
                                             Text {
@@ -429,7 +429,7 @@ Item {
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 12
                                                 font.bold: true
-                                                color: "#4FD1A5"
+                                                color: Theme.accent
                                             }
                                         }
 
@@ -456,7 +456,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: nlCol.implicitHeight + 24
                     radius: 18
-                    color: "#161514"
+                    color: Theme.surface
 
                     ColumnLayout {
                         id: nlCol
@@ -475,7 +475,7 @@ Item {
                                 Layout.preferredWidth: 32
                                 Layout.preferredHeight: 32
                                 radius: 16
-                                color: root.disp.nightLightEnabled ? "#4FD1A5" : "#262523"
+                                color: root.disp.nightLightEnabled ? Theme.accent : Theme.border
 
                                 Behavior on color {
                                     enabled: !Config.reducedMotion
@@ -487,7 +487,7 @@ Item {
                                     text: "󰖔"
                                     font.family: Theme.iconFontFamily
                                     font.pixelSize: 15
-                                    color: root.disp.nightLightEnabled ? "#000000" : "#EAE3D2"
+                                    color: root.disp.nightLightEnabled ? Theme.accentFg : Theme.fg
                                 }
                             }
 
@@ -501,7 +501,7 @@ Item {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
-                                    color: "#EAE3D2"
+                                    color: Theme.fg
                                 }
 
                                 Text {
@@ -511,7 +511,7 @@ Item {
                                         : (root.disp.nightLightSupported ? "Desactivada" : "No disponible")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
-                                    color: "#9C968B"
+                                    color: Theme.fgMuted
                                 }
                             }
 
@@ -523,7 +523,7 @@ Item {
                                 implicitWidth: 44
                                 implicitHeight: 24
                                 radius: 12
-                                color: isOn ? "#4FD1A5" : "#262523"
+                                color: isOn ? Theme.accent : Theme.border
                                 opacity: root.disp.nightLightSupported ? 1.0 : 0.45
 
                                 Behavior on color {
@@ -537,7 +537,7 @@ Item {
                                     radius: 9
                                     y: 3
                                     x: nlSwitch.isOn ? (parent.width - width - 3) : 3
-                                    color: nlSwitch.isOn ? "#000000" : "#9C968B"
+                                    color: nlSwitch.isOn ? Theme.accentFg : Theme.fgMuted
 
                                     Behavior on x {
                                         enabled: !Config.reducedMotion
@@ -565,12 +565,12 @@ Item {
                         PillSlider {
                             Layout.fillWidth: true
                             pillHeight: 26
-                            trackColor: "#0A0A0A"
+                            trackColor: Theme.trackBg
                             trackBorderWidth: 0
-                            fillColor: "#4FD1A5"
+                            fillColor: Theme.accent
                             fillOpacity: root.disp.nightLightEnabled ? 1.0 : 0.45
                             minFillWidth: 28
-                            iconColor: "#000000"
+                            iconColor: Theme.accentFg
                             icon: "󰖔"
                             label: ""
                             showPercent: false

@@ -132,7 +132,7 @@ Item {
                     Layout.preferredWidth: 48
                     Layout.preferredHeight: 48
                     radius: 24
-                    color: spotifyBtnMouse.containsMouse ? "#22211F" : "#161514"
+                    color: spotifyBtnMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     scale: spotifyBtnMouse.containsMouse ? 1.08 : 1.0
 
                     Behavior on color {
@@ -150,7 +150,7 @@ Item {
                         text: "󰓇"
                         font.family: Theme.iconFontFamily
                         font.pixelSize: 22
-                        color: Theme.colors.accent !== "" ? Theme.colors.accent : Theme.accent
+                        color: Theme.accent
                     }
 
                     MouseArea {
@@ -171,7 +171,7 @@ Item {
                     font.family: Theme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
-                    color: "#EAE3D2"
+                    color: Theme.fg
                 }
 
                 Text {
@@ -182,7 +182,7 @@ Item {
                     text: "Tocá el ícono para abrir Spotify o reproducí un video"
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
-                    color: "#8E887E"
+                    color: Theme.fgMuted
                 }
             }
 
@@ -208,7 +208,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 12
-                    color: "#1E1D1B"
+                    color: Theme.surface
                     visible: !coverCanvas.visible
 
                     Text {
@@ -216,7 +216,7 @@ Item {
                         text: "󰎈"
                         font.family: Theme.iconFontFamily
                         font.pixelSize: 28
-                        color: "#7A766F"
+                        color: Theme.weekdayMuted
                     }
                 }
 
@@ -310,7 +310,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 17
                         font.weight: Font.DemiBold
-                        color: "#EAE3D2"
+                        color: Theme.fg
                     }
 
                     Text {
@@ -322,7 +322,7 @@ Item {
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: "#C8C2B6"
+                        color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.84)
                     }
 
                     Text {
@@ -333,7 +333,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
-                        color: "#8E887E"
+                        color: Theme.fgMuted
                     }
 
                     Item {
@@ -351,7 +351,7 @@ Item {
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: sourceMouse.containsMouse && root.media.playersCount > 1 ? "#EAE3D2" : "#8E887E"
+                            color: sourceMouse.containsMouse && root.media.playersCount > 1 ? Theme.fg : Theme.fgMuted
                         }
 
                         MouseArea {
@@ -430,7 +430,7 @@ Item {
                             )
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: "#8E887E"
+                            color: Theme.fgMuted
                         }
 
                         Item { Layout.fillWidth: true }
@@ -439,7 +439,7 @@ Item {
                             text: root.media.formatTime(root.media.length)
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: "#8E887E"
+                            color: Theme.fgMuted
                         }
                     }
 
@@ -459,7 +459,7 @@ Item {
                             text: "En vivo"
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: "#8E887E"
+                            color: Theme.fgMuted
                         }
                     }
                 }
@@ -487,7 +487,7 @@ Item {
                             text: "󰒮"
                             font.family: Theme.iconFontFamily
                             font.pixelSize: 16
-                            color: "#EAE3D2"
+                            color: Theme.fg
                         }
 
                         MouseArea {
@@ -518,7 +518,7 @@ Item {
                             text: root.media.isPlaying ? "󰏤" : "󰐊"
                             font.family: Theme.iconFontFamily
                             font.pixelSize: 18
-                            color: "#EAE3D2"
+                            color: Theme.fg
                         }
 
                         MouseArea {
@@ -548,7 +548,7 @@ Item {
                             text: "󰒭"
                             font.family: Theme.iconFontFamily
                             font.pixelSize: 16
-                            color: "#EAE3D2"
+                            color: Theme.fg
                         }
 
                         MouseArea {

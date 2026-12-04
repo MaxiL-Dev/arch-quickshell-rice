@@ -73,12 +73,17 @@ ColumnLayout {
             required property var modelData
             readonly property string appLabel: modelData.appName || "Sistema"
             readonly property string initialChar: appLabel.length > 0 ? appLabel.charAt(0).toUpperCase() : "N"
-            readonly property bool hasAppIcon: (modelData.appIcon || "") !== ""
+            readonly property string rawAppIcon: modelData.appIcon || ""
+            readonly property string resolvedIcon: {
+                if (rawAppIcon === "") return ""
+                if (rawAppIcon.startsWith("/") || rawAppIcon.startsWith("file://")) return rawAppIcon
+                return Quickshell.hasThemeIcon(rawAppIcon) ? Quickshell.iconPath(rawAppIcon, "") : ""
+            }
 
             width: notifList.width
             implicitHeight: itemRow.implicitHeight + 20
             radius: 14
-            color: "#21201E"
+            color: Theme.surfaceHover
 
             RowLayout {
                 id: itemRow
@@ -89,25 +94,26 @@ ColumnLayout {
                 anchors.rightMargin: 12
                 spacing: 10
 
-                // Circular avatar (app icon or initial on #1E352F)
+                // Circular avatar (app icon or initial on accent tint)
                 Rectangle {
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 32
                     Layout.alignment: Qt.AlignVCenter
                     radius: 16
-                    color: "#1E352F"
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                     clip: true
 
                     IconImage {
+                        id: appIconImg
                         anchors.centerIn: parent
                         implicitSize: 20
-                        visible: notifCard.hasAppIcon && status === Image.Ready
-                        source: notifCard.hasAppIcon ? Quickshell.iconPath(notifCard.modelData.appIcon, "") : ""
+                        visible: notifCard.resolvedIcon !== "" && status === Image.Ready
+                        source: notifCard.resolvedIcon
                     }
 
                     Text {
                         anchors.centerIn: parent
-                        visible: !notifCard.hasAppIcon
+                        visible: !appIconImg.visible
                         text: notifCard.initialChar
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
@@ -124,7 +130,9 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: notifCard.appLabel
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
+                        maximumLineCount: 1
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         color: Theme.fgMuted
@@ -134,7 +142,9 @@ ColumnLayout {
                         Layout.fillWidth: true
                         visible: (notifCard.modelData.summary || "") !== ""
                         text: notifCard.modelData.summary || ""
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
+                        maximumLineCount: 1
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -145,6 +155,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         visible: (notifCard.modelData.body || "") !== ""
                         text: notifCard.modelData.body || ""
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         maximumLineCount: 1
                         font.family: Theme.fontFamily
