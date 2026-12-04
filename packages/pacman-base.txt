@@ -3,6 +3,8 @@ xdg-desktop-portal-hyprland
 hyprpolkitagent
 hyprpaper
 hyprsunset
+brightnessctl
+ddcutil
 quickshell
 qt6-declarative
 qt6-svg

@@ -58,6 +58,18 @@ Scope {
             Services.SystemInfo.toggleGameMode()
         }
 
+        function toggleNightLight(): void {
+            Services.DisplayService.toggleNightLight()
+        }
+
+        function brightnessUp(): void {
+            Services.DisplayService.stepBrightness(10)
+        }
+
+        function brightnessDown(): void {
+            Services.DisplayService.stepBrightness(-10)
+        }
+
         function close(): void {
             Core.ShellState.close()
         }

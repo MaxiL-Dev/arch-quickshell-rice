@@ -1,1 +1,1 @@
-# Herramientas opcionales para PC de escritorio (ej: ddcutil, nvtop)
+# Herramientas opcionales para PC de escritorio (ej: nvtop)

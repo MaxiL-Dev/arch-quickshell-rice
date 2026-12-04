@@ -34,6 +34,8 @@ Scope {
         onLockRequested: lockScreen.lock()
     }
 
+    ScreenFilterOverlay {}
+
     LockScreen {
         id: lockScreen
     }

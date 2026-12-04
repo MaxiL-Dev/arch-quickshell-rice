@@ -20,17 +20,8 @@ Item {
     Connections {
         target: Services.DisplayService
         function onNightLightTempChanged() {
-            if (!tempDebounce.running) {
-                root.previewTemp = Services.DisplayService.nightLightTemp
-            }
+            root.previewTemp = Services.DisplayService.nightLightTemp
         }
-    }
-
-    Timer {
-        id: tempDebounce
-        interval: 100
-        repeat: false
-        onTriggered: root.disp.setNightLightTemp(root.previewTemp, true)
     }
 
     function formatScale(sc) {
@@ -149,6 +140,9 @@ Item {
                         readonly property string monName: modelData ? modelData.name : ""
                         readonly property bool modesOpen: root.expandedModesMonitor === monName
                         readonly property var parsedModes: root.dedupedModes(modelData ? modelData.availableModes : [])
+                        readonly property int currentBrightness: root.disp.brightnessFor(monName)
+                        readonly property string currentBackendLabel: root.disp.backendLabelFor(monName)
+                        readonly property bool brightnessSupported: root.disp.isMonitorBrightnessSupported(monName)
 
                         Layout.fillWidth: true
                         implicitHeight: monCol.implicitHeight + 24
@@ -203,6 +197,7 @@ Item {
                                         text: monitorCard.modelData.width + "×" + monitorCard.modelData.height
                                             + " · " + monitorCard.modelData.refreshRate + " Hz"
                                             + " · " + root.formatScale(monitorCard.modelData.scale)
+                                            + (monitorCard.currentBackendLabel !== "" ? (" · " + monitorCard.currentBackendLabel) : "")
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 11
@@ -231,17 +226,17 @@ Item {
                                     trackColor: Theme.trackBg
                                     trackBorderWidth: 0
                                     fillColor: Theme.accent
-                                    fillOpacity: monitorCard.modelData.brightnessSupported ? 1.0 : 0.35
+                                    fillOpacity: monitorCard.brightnessSupported ? 1.0 : 0.35
                                     minFillWidth: 28
                                     iconColor: Theme.accentFg
-                                    icon: root.disp.brightnessIcon
+                                    icon: root.disp.brightnessIconFor(monitorCard.currentBrightness)
                                     label: ""
                                     showPercent: false
                                     hasSubmenu: false
-                                    enabled: monitorCard.modelData.brightnessSupported
-                                    opacity: monitorCard.modelData.brightnessSupported ? 1.0 : 0.5
-                                    value: monitorCard.modelData.brightnessSupported
-                                        ? (monitorCard.modelData.brightness / 100.0)
+                                    enabled: monitorCard.brightnessSupported
+                                    opacity: monitorCard.brightnessSupported ? 1.0 : 0.5
+                                    value: monitorCard.brightnessSupported
+                                        ? (monitorCard.currentBrightness / 100.0)
                                         : 1.0
                                     onMoved: (v) => root.disp.setMonitorBrightness(monitorCard.monName, v * 100)
                                 }
@@ -249,8 +244,8 @@ Item {
                                 Text {
                                     Layout.preferredWidth: 38
                                     horizontalAlignment: Text.AlignRight
-                                    text: monitorCard.modelData.brightnessSupported
-                                        ? (monitorCard.modelData.brightness + "%")
+                                    text: monitorCard.brightnessSupported
+                                        ? (monitorCard.currentBrightness + "%")
                                         : "—"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
@@ -506,9 +501,11 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: root.disp.nightLightEnabled
-                                        ? (root.previewTemp + " K")
-                                        : (root.disp.nightLightSupported ? "Desactivada" : "No disponible")
+                                    text: root.disp.nightLightAvailable
+                                        ? (root.disp.nightLightEnabled
+                                            ? ("Activada · " + root.previewTemp + " K")
+                                            : "Desactivada")
+                                        : "No disponible"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     color: Theme.fgMuted
@@ -518,13 +515,13 @@ Item {
                             // Pill toggle switch (44x24, radius: 12)
                             Rectangle {
                                 id: nlSwitch
-                                readonly property bool isOn: root.disp.nightLightSupported && root.disp.nightLightEnabled
+                                readonly property bool isOn: root.disp.nightLightAvailable && root.disp.nightLightEnabled
 
                                 implicitWidth: 44
                                 implicitHeight: 24
                                 radius: 12
                                 color: isOn ? Theme.accent : Theme.border
-                                opacity: root.disp.nightLightSupported ? 1.0 : 0.45
+                                opacity: root.disp.nightLightAvailable ? 1.0 : 0.45
 
                                 Behavior on color {
                                     enabled: !Config.reducedMotion
@@ -553,7 +550,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    enabled: root.disp.nightLightSupported
+                                    enabled: root.disp.nightLightAvailable
                                     acceptedButtons: Qt.LeftButton
                                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onClicked: root.disp.toggleNightLight()
@@ -561,7 +558,7 @@ Item {
                             }
                         }
 
-                        // Temperature slider (2500 K - 6500 K)
+                        // Temperature slider (2500 K - 6000 K)
                         PillSlider {
                             Layout.fillWidth: true
                             pillHeight: 26
@@ -575,11 +572,15 @@ Item {
                             label: ""
                             showPercent: false
                             hasSubmenu: false
-                            value: Math.max(0.0, Math.min(1.0, (root.previewTemp - 2500) / 4000.0))
+                            enabled: root.disp.nightLightAvailable
+                            opacity: root.disp.nightLightAvailable ? 1.0 : 0.5
+                            value: Math.max(0.0, Math.min(1.0, (root.previewTemp - 2500) / 3500.0))
                             onMoved: (v) => {
-                                root.previewTemp = Math.max(2500, Math.min(6500, Math.round((2500 + v * 4000) / 50) * 50))
-                                tempDebounce.restart()
+                                const nextTemp = Math.max(2500, Math.min(6000, Math.round((2500 + v * 3500) / 50) * 50))
+                                root.previewTemp = nextTemp
+                                root.disp.setNightLightTemp(nextTemp, true)
                             }
+                            onIconClicked: root.disp.toggleNightLight()
                         }
                     }
                 }

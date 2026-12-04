@@ -146,7 +146,26 @@ ensure_service() {
   fi
 }
 
-# 7. Habilitar servicios según perfil
+# 7. Permisos no destructivos para brillo (video para brightnessctl, i2c-dev / i2c para ddcutil)
+echo "==> Configurando permisos de brillo y DDC/CI..."
+add_group_if_exists() {
+  local grp="$1"
+  if getent group "$grp" >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw "$grp"; then
+    sudo usermod -aG "$grp" "$USER" || true
+  fi
+}
+
+add_group_if_exists video
+add_group_if_exists i2c
+
+if [[ ! -f /etc/modules-load.d/i2c-dev.conf ]] || ! grep -qxF "i2c-dev" /etc/modules-load.d/i2c-dev.conf; then
+  echo "i2c-dev" | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null || true
+fi
+if ! lsmod | grep -qw "i2c_dev"; then
+  sudo modprobe i2c-dev >/dev/null 2>&1 || true
+fi
+
+# 8. Habilitar servicios según perfil
 echo "==> Habilitando servicios..."
 ensure_service upower.service
 

@@ -326,7 +326,7 @@ FocusScope {
                             color: Services.DisplayService.nightLightEnabled
                                 ? Theme.accent
                                 : (nlMouse.containsMouse ? root.roundBtnHoverColor : root.cardColor)
-                            opacity: Services.DisplayService.nightLightSupported ? 1.0 : 0.72
+                            opacity: Services.DisplayService.nightLightAvailable ? 1.0 : 0.65
 
                             Behavior on color {
                                 enabled: !Config.reducedMotion
@@ -338,15 +338,16 @@ FocusScope {
                                 text: "󰖔"
                                 font.family: Theme.iconFontFamily
                                 font.pixelSize: 18
-                                color: Services.DisplayService.nightLightEnabled ? Theme.bg : Theme.fg
+                                color: Services.DisplayService.nightLightEnabled ? Theme.accentFg : Theme.fg
                             }
 
                             MouseArea {
                                 id: nlMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                enabled: Services.DisplayService.nightLightAvailable
                                 acceptedButtons: Qt.LeftButton
-                                cursorShape: Qt.PointingHandCursor
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: Services.DisplayService.toggleNightLight()
                             }
                         }
@@ -446,6 +447,7 @@ FocusScope {
 
                         RowLayout {
                             Layout.fillWidth: true
+                            spacing: 8
 
                             Text {
                                 Layout.fillWidth: true
@@ -461,6 +463,17 @@ FocusScope {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.openSubmenu("display")
                                 }
+                            }
+
+                            Text {
+                                visible: Services.DisplayService.brightnessAvailable
+                                text: Services.DisplayService.monitors.length > 1
+                                    ? (Services.DisplayService.activeMonitorName + " · " + Services.DisplayService.brightnessPercent + "%")
+                                    : (Services.DisplayService.brightnessPercent + "%")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: Theme.fgMuted
                             }
 
                             Rectangle {
@@ -494,15 +507,17 @@ FocusScope {
                             trackColor: Theme.trackBg
                             trackBorderWidth: 0
                             fillColor: Theme.accent
-                            fillOpacity: 1.0
+                            fillOpacity: Services.DisplayService.brightnessAvailable ? 1.0 : 0.4
                             minFillWidth: 28
-                            iconColor: Theme.bg
+                            iconColor: Theme.accentFg
                             icon: Services.DisplayService.brightnessAvailable
                                 ? Services.DisplayService.brightnessIcon
                                 : "󰃠"
                             label: ""
                             showPercent: false
                             hasSubmenu: false
+                            enabled: Services.DisplayService.brightnessAvailable
+                            opacity: Services.DisplayService.brightnessAvailable ? 1.0 : 0.55
                             value: Services.DisplayService.brightnessAvailable
                                 ? (Services.DisplayService.brightnessPercent / 100.0)
                                 : 1.0
