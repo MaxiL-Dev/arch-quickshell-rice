@@ -15,12 +15,12 @@ FocusScope {
     property bool activeOnScreen: Core.ShellState.activeMode === "controlCenter"
 
     readonly property bool isActive: activeOnScreen
-    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && satMouse.containsMouse
+    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && !Config.gameMode && satMouse.containsMouse
     readonly property bool isLaptop: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
     property real animatedBatteryPercent: batteryPercent
     readonly property int wifiBars: Services.NetworkService.wifiBars
-    readonly property bool shouldShow: !Config.gameMode
+    readonly property bool shouldShow: true
 
     property var visibleWorkspaces: []
     property bool _wsInitialized: false
@@ -32,8 +32,8 @@ FocusScope {
     }
 
     visible: shouldShow
-    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : Config.collapsedHeight) : 0
-    implicitHeight: isActive ? 494 : 49
+    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : (Config.gameMode ? 26 : Config.collapsedHeight)) : 0
+    implicitHeight: isActive ? 494 : (Config.gameMode ? 26 : 49)
     clip: false
 
     Behavior on implicitWidth {
@@ -381,8 +381,8 @@ FocusScope {
 
     IslandSurface {
         id: surface
-        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? 42 : Config.collapsedHeight)
-        readonly property int targetH: root.isActive ? 494 : (root.isHovered ? 42 : Config.collapsedHeight)
+        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? 42 : (Config.gameMode ? 26 : Config.collapsedHeight))
+        readonly property int targetH: root.isActive ? 494 : (root.isHovered ? 42 : (Config.gameMode ? 26 : Config.collapsedHeight))
 
         x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
         y: root.isActive ? 0 : (root.isHovered ? 5 : 0)
@@ -390,7 +390,7 @@ FocusScope {
         height: root.isActive ? parent.height : targetH
         swellMode: !root.isActive
         cornerRadius: root.isActive ? 26 : (targetH / 2)
-        topFlat: Config.notchMode
+        topFlat: Config.notchMode || Config.gameMode
         elevated: false
         border.width: 0
         border.color: "transparent"
@@ -433,7 +433,7 @@ FocusScope {
             anchors.centerIn: parent
             width: 34
             height: 34
-            scale: root.isHovered ? 1.18 : 1.0
+            scale: Config.gameMode ? (24 / 34) : (root.isHovered ? 1.18 : 1.0)
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -579,8 +579,8 @@ FocusScope {
         id: satMouse
         x: (parent.width - width) / 2
         y: 0
-        width: 44
-        height: 49
+        width: Config.gameMode ? 34 : 44
+        height: Config.gameMode ? 26 : 49
         z: 10
         hoverEnabled: true
         visible: !root.isActive

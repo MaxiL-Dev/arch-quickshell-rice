@@ -8,8 +8,8 @@ Item {
     property bool isIdleHovered: false
     property string timeText: ""
 
-    implicitWidth: isIdleHovered ? 112 : Config.collapsedWidth
-    implicitHeight: isIdleHovered ? 44 : Config.collapsedHeight
+    implicitWidth: Config.gameMode ? 92 : (isIdleHovered ? 112 : Config.collapsedWidth)
+    implicitHeight: Config.gameMode ? 26 : (isIdleHovered ? 44 : Config.collapsedHeight)
 
     function updateClock() {
         timeText = Core.DateUtils.formatTime(new Date())
@@ -36,7 +36,7 @@ Item {
         font.pixelSize: 16
         font.weight: Font.DemiBold
         color: Theme.fg
-        scale: root.isIdleHovered ? 1.12 : 1.0
+        scale: Config.gameMode ? 0.85 : (root.isIdleHovered ? 1.12 : 1.0)
 
         Behavior on scale {
             NumberAnimation {

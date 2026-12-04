@@ -114,9 +114,19 @@ Scope {
             readonly property bool isExpandedHere: modeHere !== "idle"
             readonly property bool isStageExpandedHere: stageModeHere !== "idle"
             readonly property bool isIdleHovered: Config.stageLiftOnHover
+                && !Config.gameMode
                 && !isExpandedHere
                 && Core.ShellState.activeMode === "idle"
                 && idleHoverArea.containsMouse
+            property real gameProgress: Config.gameMode ? 1.0 : 0.0
+
+            Behavior on gameProgress {
+                NumberAnimation {
+                    duration: Config.reducedMotion ? 120 : 420
+                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                }
+            }
             readonly property bool satellitesFitWideSwitcher: (screenScope.modelData.width || 1280) >= (targetWidthFor("wallpaperPicker") + 108)
             readonly property bool showSatellitesHere: !isExpandedHere
                 || modeHere === "clockWeek"
@@ -152,7 +162,9 @@ Scope {
                 case "toast":
                     return 360
                 default:
-                    return isIdleHovered ? 112 : Config.collapsedWidth
+                    return Config.gameMode
+                        ? (screenScope.modelData.width || 1280)
+                        : (isIdleHovered ? 112 : Config.collapsedWidth)
                 }
             }
 
@@ -180,7 +192,7 @@ Scope {
                 case "toast":
                     return 68
                 default:
-                    return isIdleHovered ? 44 : Config.collapsedHeight
+                    return Config.gameMode ? 26 : (isIdleHovered ? 44 : Config.collapsedHeight)
                 }
             }
 
@@ -211,12 +223,14 @@ Scope {
                 anchors { top: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: Config.gameMode
-                    ? 0
+                    ? 26
                     : (Config.collapsedHeight + (Config.notchMode ? 0 : Config.edgeGap))
 
-                implicitHeight: (screenScope.isExpandedHere || islandCluster.height > 54)
+                implicitHeight: (screenScope.isExpandedHere || stageSlot.height > 54 || leftSat.height > 54 || rightSat.height > 54)
                     ? Math.min((screenScope.modelData.height || 900) - 24, 580)
-                    : ((Config.notchMode ? 0 : Config.edgeGap) + 60)
+                    : ((Config.gameMode && screenScope.gameProgress > 0.99)
+                        ? 26
+                        : ((Config.notchMode ? 0 : Config.edgeGap) + 60))
 
                 color: "transparent"
                 WlrLayershell.layer: (Core.ShellState.isInteractive || Core.ShellState.needsKeyboardFocus)
@@ -294,21 +308,33 @@ Scope {
 
                     Item {
                         id: clusterHitRegion
-                        x: islandCluster.x - 12
-                        y: islandCluster.y
-                        width: islandCluster.width + 24
-                        height: Math.max(islandCluster.height, 56)
+                        readonly property real minLeft: Math.min(stageSlot.x, leftSat.visible ? leftSat.x : stageSlot.x)
+                        readonly property real maxRight: Math.max(
+                            stageSlot.x + stageSlot.width,
+                            rightSat.visible ? (rightSat.x + rightSat.width) : (stageSlot.x + stageSlot.width)
+                        )
+                        readonly property real maxBottom: Math.max(
+                            stageSlot.y + stageSlot.height,
+                            leftSat.visible ? (leftSat.y + leftSat.height) : 0,
+                            rightSat.visible ? (rightSat.y + rightSat.height) : 0
+                        )
+                        x: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : (minLeft - 12)
+                        y: 0
+                        width: (Config.gameMode && !screenScope.isExpandedHere) ? focusScope.width : (maxRight - minLeft + 24)
+                        height: (Config.gameMode && !screenScope.isExpandedHere)
+                            ? Math.max(26, maxBottom)
+                            : Math.max(maxBottom, 56)
                     }
 
-                    RowLayout {
+                    Item {
                         id: islandCluster
-                        anchors.top: parent.top
-                        anchors.topMargin: Config.notchMode ? 0 : Config.edgeGap
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.fill: parent
                         clip: false
-                        spacing: screenScope.isIdleHovered ? 12 : 8
 
-                        Behavior on spacing {
+                        readonly property int topOffset: Math.round((Config.notchMode ? 0 : Config.edgeGap) * (1.0 - screenScope.gameProgress))
+                        property real satGap: screenScope.isIdleHovered ? 12 : 8
+
+                        Behavior on satGap {
                             NumberAnimation {
                                 duration: Config.reducedMotion ? 100 : 360
                                 easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
@@ -318,9 +344,13 @@ Scope {
 
                         LeftSatellite {
                             id: leftSat
-                            Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: leftSat.implicitWidth
-                            Layout.preferredHeight: leftSat.implicitHeight
+                            readonly property real normalX: stageSlot.x - islandCluster.satGap - width
+                            readonly property real gameX: screenScope.isStageExpandedHere ? 10 : Math.max(10, stageSlot.x + 10)
+                            x: normalX + (gameX - normalX) * screenScope.gameProgress
+                            y: islandCluster.topOffset
+                            width: leftSat.implicitWidth
+                            height: leftSat.implicitHeight
+                            z: leftSat.isActive ? 4 : 2
                             maxPopupWidth: Math.min(396, Math.max(280, (screenScope.modelData.width || 1280) - 180))
                             activeOnScreen: screenScope.modeHere === "media"
                             visible: screenScope.showSatellitesHere && leftSat.shouldShow
@@ -328,9 +358,11 @@ Scope {
 
                         Item {
                             id: stageSlot
-                            Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: stageContainer.implicitWidth
-                            Layout.preferredHeight: stageContainer.y + stageContainer.implicitHeight
+                            x: (islandCluster.width - width) / 2
+                            y: islandCluster.topOffset
+                            width: stageContainer.implicitWidth
+                            height: stageContainer.y + stageContainer.implicitHeight
+                            z: screenScope.isStageExpandedHere ? 3 : 1
 
                             IslandSurface {
                                 id: stageContainer
@@ -342,9 +374,11 @@ Scope {
                                 y: screenScope.isIdleHovered ? 5 : 0
                                 width: implicitWidth
                                 height: implicitHeight
-                                implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
+                                implicitWidth: (Config.gameMode && screenScope.stageModeHere === "idle")
+                                    ? (screenScope.modelData.width || 1280)
+                                    : Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
                                 implicitHeight: targetH
-                                topFlat: Config.notchMode
+                                topFlat: Config.notchMode || (Config.gameMode && !screenScope.isStageExpandedHere)
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
                                     if (screenScope.stageModeHere === "launcher"
@@ -354,6 +388,7 @@ Scope {
                                     if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
                                     if (screenScope.stageModeHere === "toast") return Math.round(targetH / 2)
                                     if (screenScope.isStageExpandedHere) return Config.expandedRadius
+                                    if (Config.gameMode) return 0
                                     return Math.round(targetH / 2)
                                 }
                                 elevated: screenScope.isStageExpandedHere
@@ -560,9 +595,9 @@ Scope {
                                 x: 0
                                 y: 0
                                 width: stageSlot.width
-                                height: Math.max(stageSlot.height, 49)
+                                height: Config.gameMode ? stageSlot.height : Math.max(stageSlot.height, 49)
                                 z: 10
-                                hoverEnabled: true
+                                hoverEnabled: !Config.gameMode
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 visible: !screenScope.isExpandedHere && Core.ShellState.activeMode === "idle"
                                 enabled: visible
@@ -587,9 +622,15 @@ Scope {
 
                         RightSatellite {
                             id: rightSat
-                            Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: rightSat.implicitWidth
-                            Layout.preferredHeight: rightSat.implicitHeight
+                            readonly property real normalX: stageSlot.x + stageSlot.width + islandCluster.satGap
+                            readonly property real gameX: screenScope.isStageExpandedHere
+                                ? (islandCluster.width - 10 - width)
+                                : Math.min(islandCluster.width - 10 - width, stageSlot.x + stageSlot.width - 10 - width)
+                            x: normalX + (gameX - normalX) * screenScope.gameProgress
+                            y: islandCluster.topOffset
+                            width: rightSat.implicitWidth
+                            height: rightSat.implicitHeight
+                            z: rightSat.isActive ? 4 : 2
                             focus: screenScope.modeHere === "controlCenter"
                             maxPopupWidth: Math.min(392, Math.max(280, (screenScope.modelData.width || 1280) - 180))
                             activeOnScreen: screenScope.modeHere === "controlCenter"

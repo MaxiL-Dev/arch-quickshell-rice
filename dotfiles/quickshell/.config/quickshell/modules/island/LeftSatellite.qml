@@ -18,16 +18,16 @@ Item {
     readonly property bool vinylReady: hasValidArt && satVinylImg.status === Image.Ready
 
     readonly property bool isActive: activeOnScreen
-    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && root.width <= 44 && satMouse.containsMouse
-    readonly property bool shouldShow: !Config.gameMode && (Config.alwaysShowMediaPill || hasMedia || isActive)
+    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && !Config.gameMode && root.width <= 44 && satMouse.containsMouse
+    readonly property bool shouldShow: Config.alwaysShowMediaPill || hasMedia || isActive
 
     property real hoverExpand: isHovered ? 8 : 0
     property real hoverDropY: isHovered ? 5 : 0
     property real hoverShiftX: isHovered ? -3 : 0
 
     visible: shouldShow
-    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : Config.collapsedHeight) : 0
-    implicitHeight: isActive ? 206 : Config.collapsedHeight
+    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : (Config.gameMode ? 26 : Config.collapsedHeight)) : 0
+    implicitHeight: isActive ? 206 : (Config.gameMode ? 26 : Config.collapsedHeight)
     clip: false
 
     Behavior on implicitWidth {
@@ -77,16 +77,15 @@ Item {
     IslandSurface {
         id: surface
 
-        // Anchored to parent's right edge so expansion/collapse grows strictly leftward/downward
-        // keeping the 8px gap to the center clock constant on every frame
+        // Anchored to parent's right edge in normal mode (grows leftward), left-anchored in Game Mode bar
         anchors.right: parent.right
         anchors.rightMargin: -(root.hoverExpand / 2 + root.hoverShiftX)
         y: root.hoverDropY
-        width: Math.max(Config.collapsedHeight, root.width + root.hoverExpand)
-        height: Math.max(Config.collapsedHeight, root.height + root.hoverExpand)
+        width: Math.max(Config.gameMode && !root.isActive ? 26 : Config.collapsedHeight, root.width + root.hoverExpand)
+        height: Math.max(Config.gameMode && !root.isActive ? 26 : Config.collapsedHeight, root.height + root.hoverExpand)
         swellMode: !root.isActive
         cornerRadius: root.isActive ? 26 : Math.round(height / 2)
-        topFlat: Config.notchMode
+        topFlat: Config.notchMode || Config.gameMode
         elevated: false
         border.width: 0
         border.color: "transparent"
@@ -98,7 +97,7 @@ Item {
             anchors.centerIn: parent
             width: Config.collapsedHeight
             height: Config.collapsedHeight
-            scale: root.isHovered ? 1.14 : 1.0
+            scale: Config.gameMode ? (24 / 34) : (root.isHovered ? 1.14 : 1.0)
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -244,8 +243,8 @@ Item {
         id: satMouse
         x: (parent.width - width) / 2
         y: 0
-        width: 44
-        height: 49
+        width: Config.gameMode ? 34 : 44
+        height: Config.gameMode ? 26 : 49
         z: 10
         hoverEnabled: true
         visible: !root.isActive
