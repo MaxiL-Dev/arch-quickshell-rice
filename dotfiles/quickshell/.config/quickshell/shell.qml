@@ -6,6 +6,7 @@ import qs.services as Services
 import qs.modules.island
 import qs.modules.lockscreen
 import qs.modules.settings
+import qs.modules.switchers
 
 Scope {
     id: root
@@ -26,6 +27,8 @@ Scope {
         id: ipcRouter
         onLockRequested: lockScreen.lock()
     }
+
+    WallpaperBackground {}
 
     IslandWindow {
         onLockRequested: lockScreen.lock()

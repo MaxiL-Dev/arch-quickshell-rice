@@ -19,6 +19,7 @@ foot
 stow
 jq
 curl
+imagemagick
 ttf-jetbrains-mono-nerd
 inter-font
 noto-fonts-emoji

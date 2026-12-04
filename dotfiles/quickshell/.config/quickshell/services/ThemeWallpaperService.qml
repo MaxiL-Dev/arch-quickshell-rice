@@ -13,9 +13,18 @@ Singleton {
     property bool matugenAvailable: false
     property bool applying: false
     property string lastStatus: ""
+    property int lockWallpaperRevision: 0
+    property bool lockWallpaperReady: false
+    property bool fallbackWallpaperActive: Quickshell.env("QT_QUICK_BACKEND") === "software"
+    property string _pendingBlurPath: ""
+    property string _pendingWallpaperPath: ""
 
     readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string wallpapersDir: homeDir + "/Pictures/Wallpapers"
+    readonly property string lockWallpaperPath: homeDir + "/.cache/quickshell/lock-wallpaper.jpg"
+    readonly property string lockWallpaperUrl: lockWallpaperReady
+        ? ("file://" + lockWallpaperPath + (lockWallpaperRevision > 0 ? ("?v=" + lockWallpaperRevision) : ""))
+        : ""
     readonly property string repoThemesDir: {
         // Resolve relative to ~/.config/quickshell or ~/arch-quickshell-rice
         return homeDir + "/arch-quickshell-rice/themes"
@@ -37,11 +46,28 @@ Singleton {
         applyProc.running = true
     }
 
+    function generateLockWallpaper(wallpaperPath) {
+        if (!wallpaperPath) return
+        if (blurProc.running) {
+            _pendingBlurPath = wallpaperPath
+            return
+        }
+        _pendingBlurPath = ""
+        blurProc.command = ["bash", applyScriptPath, "--lock-blur", wallpaperPath]
+        blurProc.running = true
+    }
+
     function applyWallpaper(wallpaperPath) {
-        if (!wallpaperPath || applying) return
-        applying = true
+        if (!wallpaperPath) return
         currentWallpaper = wallpaperPath
-        applyProc.command = ["bash", applyScriptPath, "--wallpaper", wallpaperPath]
+        generateLockWallpaper(wallpaperPath)
+        if (applying) {
+            _pendingWallpaperPath = wallpaperPath
+            return
+        }
+        applying = true
+        _pendingWallpaperPath = ""
+        applyProc.command = ["bash", applyScriptPath, "--wallpaper", wallpaperPath, "--no-blur"]
         applyProc.running = true
     }
 
@@ -56,6 +82,8 @@ Singleton {
             if [ -f "${root.homeDir}/.cache/quickshell/current-wallpaper" ]; then
               echo "CURWALL:$(cat "${root.homeDir}/.cache/quickshell/current-wallpaper" 2>/dev/null)"
             fi
+            echo "LOCKWALL:$([ -f "${root.lockWallpaperPath}" ] && echo 1 || echo 0)"
+            echo "HYPRPAPER:$(pgrep -x hyprpaper >/dev/null 2>&1 && echo 1 || echo 0)"
             if [ -d "${root.repoThemesDir}" ]; then
               for f in "${root.repoThemesDir}"/*.json; do
                 [ -f "$f" ] || continue
@@ -79,6 +107,8 @@ Singleton {
                 const nextThemes = []
                 const nextWalls = []
                 let hasMatugen = false
+                let hasLockWall = false
+                let hasHyprpaper = false
                 let cachedWall = ""
 
                 for (let i = 0; i < lines.length; i++) {
@@ -87,6 +117,10 @@ Singleton {
                         hasMatugen = line.slice(8).trim() === "1"
                     } else if (line.startsWith("CURWALL:")) {
                         cachedWall = line.slice(8).trim()
+                    } else if (line.startsWith("LOCKWALL:")) {
+                        hasLockWall = line.slice(9).trim() === "1"
+                    } else if (line.startsWith("HYPRPAPER:")) {
+                        hasHyprpaper = line.slice(10).trim() === "1"
                     } else if (line.startsWith("THEME:")) {
                         try {
                             const obj = JSON.parse(line.slice(6))
@@ -116,6 +150,19 @@ Singleton {
                 } else if (root.currentWallpaper === "" && nextWalls.length > 0) {
                     root.currentWallpaper = nextWalls[0]
                 }
+
+                if (Quickshell.env("QT_QUICK_BACKEND") === "software") {
+                    root.fallbackWallpaperActive = true
+                } else if (hasHyprpaper) {
+                    root.fallbackWallpaperActive = false
+                }
+
+                root.lockWallpaperReady = hasLockWall
+                if (hasLockWall && root.lockWallpaperRevision === 0) {
+                    root.lockWallpaperRevision = 1
+                } else if (!hasLockWall && root.currentWallpaper !== "") {
+                    root.generateLockWallpaper(root.currentWallpaper)
+                }
             }
         }
     }
@@ -124,12 +171,42 @@ Singleton {
         id: applyProc
         stdout: StdioCollector {
             onStreamFinished: {
-                root.lastStatus = text.trim()
+                const raw = text.trim()
+                root.lastStatus = raw
+                const lines = raw.split("\n")
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim()
+                    if (line === "WALLPAPER_RENDERER:fallback") {
+                        root.fallbackWallpaperActive = true
+                    } else if (line === "WALLPAPER_RENDERER:hyprpaper" || line === "WALLPAPER_RENDERER:swww") {
+                        root.fallbackWallpaperActive = false
+                    }
+                }
             }
         }
         onExited: (exitCode) => {
             root.applying = false
             Theme.reloadPalette()
+            if (root._pendingWallpaperPath !== "") {
+                const nextPath = root._pendingWallpaperPath
+                root._pendingWallpaperPath = ""
+                root.applyWallpaper(nextPath)
+            }
+        }
+    }
+
+    property Process _blurProc: Process {
+        id: blurProc
+        onExited: (exitCode) => {
+            if (exitCode === 0) {
+                root.lockWallpaperReady = true
+                root.lockWallpaperRevision = root.lockWallpaperRevision + 1
+            }
+            if (root._pendingBlurPath !== "") {
+                const nextBlur = root._pendingBlurPath
+                root._pendingBlurPath = ""
+                root.generateLockWallpaper(nextBlur)
+            }
         }
     }
 }

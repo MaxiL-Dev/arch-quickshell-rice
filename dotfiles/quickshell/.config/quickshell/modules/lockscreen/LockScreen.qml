@@ -15,32 +15,9 @@ Scope {
     property bool authenticating: false
     property string errorText: ""
     property string passwordText: ""
-    property string cachedWallpaper: ""
-    property string activeWallpaper: ""
     property string _pendingPassword: ""
     property bool _hasPendingPassword: false
     property int shakeTick: 0
-
-    readonly property string _candidateWallpaper: {
-        const svcWp = (Services.ThemeWallpaperService.currentWallpaper || "").trim()
-        if (svcWp !== "") return svcWp
-        return cachedWallpaper
-    }
-
-    function _verifyWallpaper() {
-        const cand = _candidateWallpaper
-        if (cand === "") {
-            activeWallpaper = ""
-            return
-        }
-        const localPath = cand.startsWith("file://") ? cand.slice(7) : cand
-        if (wpVerifyProc.running) wpVerifyProc.running = false
-        wpVerifyProc.pendingPath = cand
-        wpVerifyProc.command = ["test", "-f", localPath]
-        wpVerifyProc.running = true
-    }
-
-    on_CandidateWallpaperChanged: _verifyWallpaper()
 
     readonly property string networkLabel: {
         const net = Services.NetworkService
@@ -52,8 +29,12 @@ Scope {
 
     function lock() {
         if (locked) return
-        cachedWallpaperFile.reload()
-        _verifyWallpaper()
+        if (Services.ThemeWallpaperService.lockWallpaperUrl === ""
+                && Services.ThemeWallpaperService.currentWallpaper !== "") {
+            Services.ThemeWallpaperService.generateLockWallpaper(
+                Services.ThemeWallpaperService.currentWallpaper
+            )
+        }
         passwordText = ""
         errorText = ""
         authenticating = false
@@ -74,23 +55,6 @@ Scope {
             _hasPendingPassword = false
             errorText = "No se pudo iniciar PAM"
             shakeTick++
-        }
-    }
-
-    FileView {
-        id: cachedWallpaperFile
-        path: Quickshell.env("HOME") + "/.cache/quickshell/current-wallpaper"
-        watchChanges: true
-        printErrors: false
-        onLoaded: root.cachedWallpaper = text().trim()
-        onFileChanged: reload()
-    }
-
-    Process {
-        id: wpVerifyProc
-        property string pendingPath: ""
-        onExited: (exitCode) => {
-            root.activeWallpaper = (exitCode === 0) ? pendingPath : ""
         }
     }
 
@@ -116,7 +80,6 @@ Scope {
                 root.passwordText = ""
                 root.errorText = ""
                 root.locked = false
-                sessionLock.unlock()
             } else {
                 root.passwordText = ""
                 root.errorText = "Contraseña incorrecta"
@@ -182,19 +145,16 @@ Scope {
                     id: keyRoot
                     anchors.fill: parent
 
-                    // Software-safe low-resolution ambient blurred wallpaper (zero GPU shaders)
+                    // Pre-rendered Gaussian-blurred wallpaper (zero GPU shaders, software-safe)
                     Image {
                         id: bgImg
                         anchors.fill: parent
-                        visible: root.activeWallpaper !== "" && status === Image.Ready
-                        source: root.activeWallpaper !== ""
-                            ? (root.activeWallpaper.startsWith("file://") ? root.activeWallpaper : ("file://" + root.activeWallpaper))
-                            : ""
-                        sourceSize: lockSurface.width >= lockSurface.height ? Qt.size(64, 36) : Qt.size(36, 64)
+                        visible: Services.ThemeWallpaperService.lockWallpaperUrl !== "" && status === Image.Ready
+                        source: Services.ThemeWallpaperService.lockWallpaperUrl
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         smooth: true
-                        cache: true
+                        cache: false
                     }
 
                     // OLED contrast veil over blurred wallpaper
@@ -515,7 +475,9 @@ Scope {
                                             Layout.alignment: Qt.AlignVCenter
                                             radius: 16
                                             readonly property bool hasInput: pwInput.text.length > 0
-                                            color: hasInput ? Theme.accent : "#1F1E1C"
+                                            color: hasInput
+                                                ? ((Theme.colors.accent !== "" && Theme.colors.accent !== undefined) ? Theme.colors.accent : Theme.accent)
+                                                : "#1F1E1C"
 
                                             Behavior on color {
                                                 enabled: !Config.reducedMotion
@@ -534,10 +496,10 @@ Scope {
 
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: "→"
-                                                font.family: Theme.fonts.ui
+                                                anchors.horizontalCenterOffset: 0.5
+                                                text: "󰅂"
+                                                font.family: Theme.iconFontFamily
                                                 font.pixelSize: 15
-                                                font.weight: Font.DemiBold
                                                 color: submitBtn.hasInput ? "#000000" : "#7A766F"
 
                                                 Behavior on color {

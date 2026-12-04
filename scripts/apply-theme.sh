@@ -5,17 +5,21 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 THEMES_DIR="$REPO_DIR/themes"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
+HYPR_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 COLORS_FILE="$CACHE_DIR/colors.json"
 FOOT_COLORS="$CACHE_DIR/foot-colors.ini"
 WALLPAPER_CACHE="$CACHE_DIR/current-wallpaper"
+LOCK_WALLPAPER="$CACHE_DIR/lock-wallpaper.jpg"
+HYPRPAPER_CONF="$HYPR_CONFIG_DIR/hyprpaper.conf"
 
-mkdir -p "$CACHE_DIR"
+mkdir -p "$CACHE_DIR" "$HYPR_CONFIG_DIR"
 
 usage() {
   cat <<'EOF'
 Uso:
   apply-theme.sh --theme <nombre|material-you>
-  apply-theme.sh --wallpaper <ruta-imagen>
+  apply-theme.sh --wallpaper <ruta-imagen> [--no-blur]
+  apply-theme.sh --lock-blur <ruta-imagen>
 EOF
   exit 1
 }
@@ -73,32 +77,237 @@ EOF
   fi
 }
 
+write_hyprpaper_conf() {
+  local img="$1"
+  local tmp_conf
+  tmp_conf="$(mktemp "${HYPRPAPER_CONF}.XXXXXX")"
+  cat > "$tmp_conf" <<EOF
+splash = false
+
+wallpaper {
+    monitor =
+    path = $img
+    fit_mode = cover
+}
+EOF
+  mv "$tmp_conf" "$HYPRPAPER_CONF"
+}
+
+generate_lock_blur() {
+  local img="$1"
+  [[ -f "$img" ]] || { echo "No existe la imagen para desenfoque: $img"; return 1; }
+
+  local tmp_blur
+  tmp_blur="$(mktemp "${LOCK_WALLPAPER}.XXXXXX.jpg")"
+
+  if command -v magick >/dev/null 2>&1; then
+    if magick "$img" -auto-orient -resize 1600x900^ -gravity center -extent 1600x900 -gaussian-blur 0x24 -quality 90 "$tmp_blur" 2>/dev/null; then
+      mv "$tmp_blur" "$LOCK_WALLPAPER"
+      return 0
+    fi
+  elif command -v ffmpeg >/dev/null 2>&1; then
+    if ffmpeg -y -loglevel error -i "$img" -vf "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,gblur=sigma=24" -frames:v 1 -q:v 2 "$tmp_blur" 2>/dev/null; then
+      mv "$tmp_blur" "$LOCK_WALLPAPER"
+      return 0
+    fi
+  elif command -v python3 >/dev/null 2>&1; then
+    if python3 - "$img" "$tmp_blur" <<'PY'
+import ctypes, sys
+
+src_path, dst_path = sys.argv[1].encode("utf-8"), sys.argv[2].encode("utf-8")
+gdk = ctypes.CDLL("libgdk_pixbuf-2.0.so.0")
+gobj = ctypes.CDLL("libgobject-2.0.so.0")
+
+gdk.gdk_pixbuf_new_from_file.restype = ctypes.c_void_p
+gdk.gdk_pixbuf_new_from_file.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
+gdk.gdk_pixbuf_apply_embedded_orientation.restype = ctypes.c_void_p
+gdk.gdk_pixbuf_apply_embedded_orientation.argtypes = [ctypes.c_void_p]
+gdk.gdk_pixbuf_get_width.argtypes = [ctypes.c_void_p]
+gdk.gdk_pixbuf_get_height.argtypes = [ctypes.c_void_p]
+gdk.gdk_pixbuf_get_rowstride.argtypes = [ctypes.c_void_p]
+gdk.gdk_pixbuf_get_n_channels.argtypes = [ctypes.c_void_p]
+gdk.gdk_pixbuf_get_pixels.argtypes = [ctypes.c_void_p]
+gdk.gdk_pixbuf_get_pixels.restype = ctypes.POINTER(ctypes.c_ubyte)
+gdk.gdk_pixbuf_scale_simple.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+gdk.gdk_pixbuf_scale_simple.restype = ctypes.c_void_p
+gdk.gdk_pixbuf_new_subpixbuf.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+gdk.gdk_pixbuf_new_subpixbuf.restype = ctypes.c_void_p
+gdk.gdk_pixbuf_new_from_data.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
+gdk.gdk_pixbuf_new_from_data.restype = ctypes.c_void_p
+gdk.gdk_pixbuf_save.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p), ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p]
+gdk.gdk_pixbuf_save.restype = ctypes.c_int
+gobj.g_object_unref.argtypes = [ctypes.c_void_p]
+
+err = ctypes.c_void_p(None)
+raw_pb = gdk.gdk_pixbuf_new_from_file(src_path, ctypes.byref(err))
+if not raw_pb:
+    sys.exit(1)
+pb = gdk.gdk_pixbuf_apply_embedded_orientation(raw_pb)
+gobj.g_object_unref(raw_pb)
+
+sw, sh = gdk.gdk_pixbuf_get_width(pb), gdk.gdk_pixbuf_get_height(pb)
+tw, th = 480, 270
+scale = max(tw / max(1, sw), th / max(1, sh))
+nw, nh = max(tw, int(round(sw * scale))), max(th, int(round(sh * scale)))
+scaled = gdk.gdk_pixbuf_scale_simple(pb, nw, nh, 2)
+gobj.g_object_unref(pb)
+
+ox, oy = max(0, (nw - tw) // 2), max(0, (nh - th) // 2)
+sub = gdk.gdk_pixbuf_new_subpixbuf(scaled, ox, oy, tw, th)
+rs = gdk.gdk_pixbuf_get_rowstride(sub)
+ch = gdk.gdk_pixbuf_get_n_channels(sub)
+ptr = gdk.gdk_pixbuf_get_pixels(sub)
+
+buf = bytearray(tw * th * 3)
+base_addr = ctypes.addressof(ptr.contents)
+for y in range(th):
+    row_bytes = ctypes.string_at(base_addr + y * rs, tw * ch)
+    if ch == 3:
+        buf[y * tw * 3:(y + 1) * tw * 3] = row_bytes
+    else:
+        for x in range(tw):
+            off = (y * tw + x) * 3
+            buf[off:off + 3] = row_bytes[x * ch:x * ch + 3]
+
+gobj.g_object_unref(sub)
+gobj.g_object_unref(scaled)
+
+def box_blur_h(src_b, dst_b, w, h, r):
+    d = 2 * r + 1
+    for y in range(h):
+        row = y * w * 3
+        acc0 = acc1 = acc2 = 0
+        for dx in range(-r, r + 1):
+            cx = 0 if dx < 0 else (w - 1 if dx >= w else dx)
+            idx = row + cx * 3
+            acc0 += src_b[idx]
+            acc1 += src_b[idx + 1]
+            acc2 += src_b[idx + 2]
+        for x in range(w):
+            oi = row + x * 3
+            dst_b[oi] = acc0 // d
+            dst_b[oi + 1] = acc1 // d
+            dst_b[oi + 2] = acc2 // d
+            lx = 0 if x - r < 0 else x - r
+            rx = w - 1 if x + r + 1 >= w else x + r + 1
+            li = row + lx * 3
+            ri = row + rx * 3
+            acc0 += src_b[ri] - src_b[li]
+            acc1 += src_b[ri + 1] - src_b[li + 1]
+            acc2 += src_b[ri + 2] - src_b[li + 2]
+
+def box_blur_v(src_b, dst_b, w, h, r):
+    d = 2 * r + 1
+    stride = w * 3
+    for x in range(w):
+        col = x * 3
+        acc0 = acc1 = acc2 = 0
+        for dy in range(-r, r + 1):
+            cy = 0 if dy < 0 else (h - 1 if dy >= h else dy)
+            idx = cy * stride + col
+            acc0 += src_b[idx]
+            acc1 += src_b[idx + 1]
+            acc2 += src_b[idx + 2]
+        for y in range(h):
+            oi = y * stride + col
+            dst_b[oi] = acc0 // d
+            dst_b[oi + 1] = acc1 // d
+            dst_b[oi + 2] = acc2 // d
+            ty = 0 if y - r < 0 else y - r
+            by = h - 1 if y + r + 1 >= h else y + r + 1
+            ti = ty * stride + col
+            bi = by * stride + col
+            acc0 += src_b[bi] - src_b[ti]
+            acc1 += src_b[bi + 1] - src_b[ti + 1]
+            acc2 += src_b[bi + 2] - src_b[ti + 2]
+
+tmp = bytearray(len(buf))
+for _ in range(3):
+    box_blur_h(buf, tmp, tw, th, 8)
+    box_blur_v(tmp, buf, tw, th, 8)
+
+raw_out = bytes(buf)
+out_pb = gdk.gdk_pixbuf_new_from_data(raw_out, 0, 0, 8, tw, th, tw * 3, None, None)
+up_pb = gdk.gdk_pixbuf_scale_simple(out_pb, 1600, 900, 3)
+err2 = ctypes.c_void_p(None)
+ok = gdk.gdk_pixbuf_save(up_pb, dst_path, b"jpeg", ctypes.byref(err2), b"quality", b"90", None)
+gobj.g_object_unref(up_pb)
+gobj.g_object_unref(out_pb)
+sys.exit(0 if ok else 1)
+PY
+    then
+      mv "$tmp_blur" "$LOCK_WALLPAPER"
+      return 0
+    fi
+  fi
+
+  rm -f "$tmp_blur"
+  return 1
+}
+
 apply_wallpaper_img() {
   local img="$1"
   [[ -f "$img" ]] || { echo "No existe la imagen: $img"; exit 1; }
-  printf '%s' "$img" > "$WALLPAPER_CACHE"
+
+  local tmp_cache
+  tmp_cache="$(mktemp "${WALLPAPER_CACHE}.XXXXXX")"
+  printf '%s' "$img" > "$tmp_cache"
+  mv "$tmp_cache" "$WALLPAPER_CACHE"
+
+  write_hyprpaper_conf "$img"
 
   if command -v swww >/dev/null 2>&1 && pgrep -x swww-daemon >/dev/null 2>&1; then
     swww img "$img" --transition-type grow --transition-fps 60 >/dev/null 2>&1 || true
-  elif command -v hyprpaper >/dev/null 2>&1; then
+    echo "WALLPAPER_RENDERER:swww"
+    return 0
+  fi
+
+  if command -v hyprpaper >/dev/null 2>&1; then
+    local xdg_rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    local hypr_sig="${HYPRLAND_INSTANCE_SIGNATURE:-}"
+    if [[ -z "$hypr_sig" && -d "$xdg_rt/hypr" ]]; then
+      hypr_sig="$(ls -1 "$xdg_rt/hypr" 2>/dev/null | head -n 1 || true)"
+    fi
+    local hp_sock="${xdg_rt}/hypr/${hypr_sig}/.hyprpaper.sock"
+
     if ! pgrep -x hyprpaper >/dev/null 2>&1; then
-      if command -v hyprctl >/dev/null 2>&1 && hyprctl instances >/dev/null 2>&1; then
-        hyprctl dispatch 'hl.dsp.exec_cmd("hyprpaper")' >/dev/null 2>&1 || true
-      else
-        nohup hyprpaper >/dev/null 2>&1 &
-      fi
+      [[ -S "$hp_sock" ]] && rm -f "$hp_sock" || true
+      nohup hyprpaper >/dev/null 2>&1 </dev/null &
       local i
-      for i in 1 2 3 4 5 6 7 8 9 10; do
-        hyprctl hyprpaper listactive >/dev/null 2>&1 && break
-        sleep 0.2
+      for i in $(seq 1 20); do
+        if [[ -n "$hypr_sig" && -S "$hp_sock" ]]; then
+          break
+        fi
+        pgrep -x hyprpaper >/dev/null 2>&1 || break
+        sleep 0.1
       done
     fi
-    # hyprpaper >= 0.8 uses `wallpaper ",<path>"` directly; fallback to preload+wallpaper for older versions
-    if ! hyprctl hyprpaper wallpaper ",$img" >/dev/null 2>&1; then
-      hyprctl hyprpaper preload "$img" >/dev/null 2>&1 || true
-      hyprctl hyprpaper wallpaper ",$img" >/dev/null 2>&1 || true
+
+    if pgrep -x hyprpaper >/dev/null 2>&1; then
+      local applied_mon=0
+      if command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+        while IFS= read -r mon; do
+          [[ -n "$mon" ]] || continue
+          pgrep -x hyprpaper >/dev/null 2>&1 || break
+          timeout 2 hyprctl hyprpaper wallpaper "${mon},${img}" >/dev/null 2>&1 && applied_mon=1 || true
+        done < <(hyprctl monitors -j 2>/dev/null | jq -r '.[].name // empty' 2>/dev/null || true)
+      fi
+      if [[ "$applied_mon" -eq 0 ]] && pgrep -x hyprpaper >/dev/null 2>&1; then
+        timeout 2 hyprctl hyprpaper wallpaper ",${img}" >/dev/null 2>&1 || true
+      fi
+      sleep 0.2
     fi
+
+    if pgrep -x hyprpaper >/dev/null 2>&1; then
+      echo "WALLPAPER_RENDERER:hyprpaper"
+    else
+      [[ -S "$hp_sock" ]] && rm -f "$hp_sock" || true
+      echo "WALLPAPER_RENDERER:fallback"
+    fi
+    return 0
   fi
+
+  echo "WALLPAPER_RENDERER:fallback"
 }
 
 [[ $# -ge 1 ]] || usage
@@ -149,13 +358,22 @@ case "$1" in
     ;;
   --wallpaper)
     img="$2"
+    no_blur="${3:-}"
     apply_wallpaper_img "$img"
+    if [[ "$no_blur" != "--no-blur" ]]; then
+      generate_lock_blur "$img" || true
+    fi
     if command -v matugen >/dev/null 2>&1; then
       if [[ -f "$HOME/.config/quickshell/settings.json" ]] && [[ "$(jq -r '.activeTheme // ""' "$HOME/.config/quickshell/settings.json")" == "material-you" ]]; then
         "$0" --theme material-you
       fi
     fi
     echo "Wallpaper aplicado: $img"
+    ;;
+  --lock-blur)
+    img="$2"
+    generate_lock_blur "$img"
+    echo "Lock blur generado: $LOCK_WALLPAPER"
     ;;
   *)
     usage
