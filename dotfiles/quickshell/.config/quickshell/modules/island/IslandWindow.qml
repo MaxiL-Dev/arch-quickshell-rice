@@ -167,7 +167,7 @@ Scope {
                 case "calendar":
                     return 274
                 case "media":
-                    return 192
+                    return 206
                 case "powerMenu":
                     return 150
                 case "themePicker":

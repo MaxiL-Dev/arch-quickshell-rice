@@ -14,6 +14,8 @@ Item {
     readonly property bool hasMedia: Services.MediaService.hasPlayer
     readonly property bool isPlaying: Services.MediaService.isPlaying
     readonly property string artUrl: Services.MediaService.artUrl
+    readonly property bool hasValidArt: Services.MediaService.hasActivePlayer && artUrl !== ""
+    readonly property bool vinylReady: hasValidArt && satVinylImg.status === Image.Ready
 
     readonly property bool isActive: activeOnScreen
     readonly property bool isHovered: Config.stageLiftOnHover && !isActive && root.width <= 44 && satMouse.containsMouse
@@ -25,7 +27,7 @@ Item {
 
     visible: shouldShow
     implicitWidth: shouldShow ? (isActive ? maxPopupWidth : Config.collapsedHeight) : 0
-    implicitHeight: isActive ? 184 : Config.collapsedHeight
+    implicitHeight: isActive ? 206 : Config.collapsedHeight
     clip: false
 
     Behavior on implicitWidth {
@@ -47,9 +49,6 @@ Item {
             easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
         }
     }
-
-    onHasMediaChanged: artCanvas.syncArt()
-    onArtUrlChanged: artCanvas.syncArt()
 
     Behavior on hoverExpand {
         NumberAnimation {
@@ -94,25 +93,12 @@ Item {
         color: Theme.bgAlpha
         clip: true
 
-        Image {
-            id: artProbe
-            visible: false
-            source: root.hasMedia ? root.artUrl : ""
-            sourceSize: Qt.size(64, 64)
-            asynchronous: true
-            onStatusChanged: {
-                if (status === Image.Ready) {
-                    artCanvas.requestPaint()
-                }
-            }
-        }
-
         Item {
             id: contentGroup
             anchors.centerIn: parent
-            width: 18
-            height: 18
-            scale: root.isHovered ? 1.18 : 1.0
+            width: Config.collapsedHeight
+            height: Config.collapsedHeight
+            scale: root.isHovered ? 1.14 : 1.0
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -131,74 +117,102 @@ Item {
                 }
             }
 
-            // Software-safe rounded 18x18 album art via Canvas
-            Canvas {
-                id: artCanvas
+            // 22x22 cover art rotating inside 34x34 OLED frame (diagonal ~31.1px < 34px)
+            Image {
+                id: satVinylImg
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                antialiasing: true
-                readonly property bool artReady: root.hasMedia && root.artUrl !== "" && isImageLoaded(root.artUrl)
-                visible: artReady
+                width: 22
+                height: 22
+                source: root.hasValidArt ? root.artUrl : ""
+                sourceSize: Qt.size(64, 64)
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true
+                cache: true
+                opacity: root.vinylReady ? 1.0 : 0.0
+                visible: opacity > 0.01
 
-                function syncArt() {
-                    if (!root.hasMedia || root.artUrl === "") {
-                        requestPaint()
-                        return
-                    }
-                    if (isImageLoaded(root.artUrl)) {
-                        requestPaint()
-                    } else {
-                        loadImage(root.artUrl)
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Config.reducedMotion ? 80 : 220
+                        easing.type: Easing.OutCubic
                     }
                 }
 
-                Component.onCompleted: syncArt()
-                onImageLoaded: requestPaint()
+                RotationAnimation on rotation {
+                    from: 0
+                    to: 360
+                    duration: 13000
+                    loops: Animation.Infinite
+                    easing.type: Easing.Linear
+                    running: root.hasValidArt && root.vinylReady && Core.ShellState.activeMode !== "media"
+                    paused: running && !root.isPlaying
+                }
+            }
+
+            // Static 34x34 OLED black ring mask cutting a crisp 22px circular window around the spinning cover
+            Canvas {
+                id: vinylMask
+                anchors.fill: parent
+                antialiasing: true
+                visible: satVinylImg.visible
+                opacity: satVinylImg.opacity
+
+                Component.onCompleted: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onVisibleChanged: if (visible) requestPaint()
 
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
-                    if (!root.hasMedia || root.artUrl === "" || !isImageLoaded(root.artUrl)) {
-                        return
-                    }
-                    const r = 4
-                    ctx.save()
-                    ctx.beginPath()
-                    ctx.moveTo(r, 0)
-                    ctx.lineTo(width - r, 0)
-                    ctx.arcTo(width, 0, width, r, r)
-                    ctx.lineTo(width, height - r)
-                    ctx.arcTo(width, height, width - r, height, r)
-                    ctx.lineTo(r, height)
-                    ctx.arcTo(0, height, 0, height - r, r)
-                    ctx.lineTo(0, r)
-                    ctx.arcTo(0, 0, r, 0, r)
-                    ctx.closePath()
-                    ctx.clip()
+                    if (width <= 0 || height <= 0) return
 
-                    if (artProbe.status === Image.Ready && artProbe.implicitWidth > 0 && artProbe.implicitHeight > 0) {
-                        const iw = artProbe.implicitWidth
-                        const ih = artProbe.implicitHeight
-                        const side = Math.min(iw, ih)
-                        const sx = (iw - side) / 2
-                        const sy = (ih - side) / 2
-                        ctx.drawImage(root.artUrl, sx, sy, side, side, 0, 0, width, height)
-                    } else {
-                        ctx.drawImage(root.artUrl, 0, 0, width, height)
-                    }
-                    ctx.restore()
+                    const cx = width / 2
+                    const cy = height / 2
+                    const outerR = Math.min(width, height) / 2
+                    const innerR = 11
+                    const ringThickness = Math.max(1, outerR - innerR)
+                    const midR = innerR + ringThickness / 2
+
+                    // Stroke ring from r=11..17 so inner 22px circle and outer 34px corners stay transparent
+                    ctx.strokeStyle = "#000000"
+                    ctx.lineWidth = ringThickness + 0.4
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, midR, 0, Math.PI * 2)
+                    ctx.stroke()
                 }
             }
 
-            // Discreet music glyph when idle or no cover art
+            // Center vinyl spindle hole dot
+            Rectangle {
+                anchors.centerIn: parent
+                width: 5
+                height: 5
+                radius: 2.5
+                color: "#000000"
+                border.width: 1
+                border.color: "#33FFFFFF"
+                visible: satVinylImg.visible
+                opacity: satVinylImg.opacity
+            }
+
+            // Discreet music glyph when idle, no cover art, or loading failed
             Text {
                 anchors.centerIn: parent
-                visible: !artCanvas.visible
+                opacity: root.vinylReady ? 0.0 : 1.0
+                visible: opacity > 0.01
                 text: "󰎈"
                 font.family: Theme.iconFontFamily
                 font.pixelSize: 13
                 color: root.hasMedia ? Theme.fg : Theme.fgMuted
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Config.reducedMotion ? 80 : 220
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
 

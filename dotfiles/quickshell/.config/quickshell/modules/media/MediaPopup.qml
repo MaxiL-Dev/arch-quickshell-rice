@@ -24,12 +24,6 @@ Item {
         Core.ShellState.close()
     }
 
-    onHasArtChanged: coverCanvas.syncCover()
-    Connections {
-        target: Services.MediaService
-        function onArtUrlChanged() { coverCanvas.syncCover() }
-    }
-
     // Absorb left-clicks on empty card background; right-clicks pass to TapHandler
     MouseArea {
         anchors.fill: parent
@@ -202,98 +196,97 @@ Item {
         // Active MPRIS player layout
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 12
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            anchors.topMargin: 12
+            anchors.bottomMargin: 14
             visible: root.media.hasActivePlayer
             spacing: 14
 
-            // Left column: 108x108 rounded cover / thumbnail (radius: 12, software-safe Canvas)
+            // Left column: 116x116 rounded cover / thumbnail (radius: 12, software-safe)
             Item {
-                Layout.preferredWidth: 108
-                Layout.preferredHeight: 108
-                Layout.alignment: Qt.AlignTop | Qt.AlignLeft
+                Layout.preferredWidth: 116
+                Layout.preferredHeight: 116
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
 
                 Rectangle {
                     anchors.fill: parent
                     radius: 12
                     color: Theme.surface
-                    visible: !coverCanvas.visible
+                    visible: !coverImg.visible
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰎈"
                         font.family: Theme.iconFontFamily
-                        font.pixelSize: 28
+                        font.pixelSize: 30
                         color: Theme.weekdayMuted
                     }
                 }
 
                 Image {
-                    id: coverProbe
-                    visible: false
+                    id: coverImg
+                    anchors.fill: parent
                     source: root.hasArt ? root.media.artUrl : ""
-                    sourceSize: Qt.size(220, 220)
+                    sourceSize: Qt.size(240, 240)
+                    fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    smooth: true
                     cache: true
-                    onStatusChanged: {
-                        if (status === Image.Ready) {
-                            coverCanvas.requestPaint()
-                        }
-                    }
+                    visible: root.hasArt && status === Image.Ready
                 }
 
+                // Software-safe 4-corner rounding mask (radius: 12) over direct Image
                 Canvas {
-                    id: coverCanvas
+                    id: coverMask
                     anchors.fill: parent
                     antialiasing: true
-                    readonly property bool artLoaded: root.hasArt && isImageLoaded(root.media.artUrl)
-                    visible: artLoaded
+                    visible: coverImg.visible
 
-                    function syncCover() {
-                        if (!root.hasArt) {
-                            requestPaint()
-                            return
-                        }
-                        if (isImageLoaded(root.media.artUrl)) {
-                            requestPaint()
-                        } else {
-                            loadImage(root.media.artUrl)
-                        }
-                    }
-
-                    Component.onCompleted: syncCover()
-                    onImageLoaded: requestPaint()
+                    Component.onCompleted: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onVisibleChanged: if (visible) requestPaint()
 
                     onPaint: {
                         const ctx = getContext("2d")
                         ctx.clearRect(0, 0, width, height)
-                        if (!root.hasArt || !isImageLoaded(root.media.artUrl)) return
+                        if (width <= 0 || height <= 0) return
 
                         const r = 12
-                        ctx.save()
-                        ctx.beginPath()
-                        ctx.moveTo(r, 0)
-                        ctx.lineTo(width - r, 0)
-                        ctx.arcTo(width, 0, width, r, r)
-                        ctx.lineTo(width, height - r)
-                        ctx.arcTo(width, height, width - r, height, r)
-                        ctx.lineTo(r, height)
-                        ctx.arcTo(0, height, 0, height - r, r)
-                        ctx.lineTo(0, r)
-                        ctx.arcTo(0, 0, r, 0, r)
-                        ctx.closePath()
-                        ctx.clip()
+                        ctx.fillStyle = "#000000"
 
-                        if (coverProbe.status === Image.Ready && coverProbe.implicitWidth > 0 && coverProbe.implicitHeight > 0) {
-                            const iw = coverProbe.implicitWidth
-                            const ih = coverProbe.implicitHeight
-                            const side = Math.min(iw, ih)
-                            const sx = (iw - side) / 2
-                            const sy = (ih - side) / 2
-                            ctx.drawImage(root.media.artUrl, sx, sy, side, side, 0, 0, width, height)
-                        } else {
-                            ctx.drawImage(root.media.artUrl, 0, 0, width, height)
-                        }
-                        ctx.restore()
+                        // Top-left corner
+                        ctx.beginPath()
+                        ctx.moveTo(0, 0)
+                        ctx.lineTo(r, 0)
+                        ctx.arcTo(0, 0, 0, r, r)
+                        ctx.closePath()
+                        ctx.fill()
+
+                        // Top-right corner
+                        ctx.beginPath()
+                        ctx.moveTo(width, 0)
+                        ctx.lineTo(width, r)
+                        ctx.arcTo(width, 0, width - r, 0, r)
+                        ctx.closePath()
+                        ctx.fill()
+
+                        // Bottom-right corner
+                        ctx.beginPath()
+                        ctx.moveTo(width, height)
+                        ctx.lineTo(width - r, height)
+                        ctx.arcTo(width, height, width, height - r, r)
+                        ctx.closePath()
+                        ctx.fill()
+
+                        // Bottom-left corner
+                        ctx.beginPath()
+                        ctx.moveTo(0, height)
+                        ctx.lineTo(0, height - r)
+                        ctx.arcTo(0, height, r, height, r)
+                        ctx.closePath()
+                        ctx.fill()
                     }
                 }
             }
@@ -314,7 +307,8 @@ Item {
                         text: root.media.title
                         maximumLineCount: 1
                         elide: Text.ElideRight
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fonts.ui
+                        font.italic: false
                         font.pixelSize: 17
                         font.weight: Font.DemiBold
                         color: Theme.fg
@@ -326,7 +320,8 @@ Item {
                         text: root.media.artist
                         maximumLineCount: 1
                         elide: Text.ElideRight
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fonts.ui
+                        font.italic: false
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.84)
@@ -338,7 +333,8 @@ Item {
                         text: root.media.album
                         maximumLineCount: 1
                         elide: Text.ElideRight
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fonts.ui
+                        font.italic: false
                         font.pixelSize: 11
                         color: Theme.fgMuted
                     }
@@ -356,7 +352,8 @@ Item {
                                 : root.media.sourceLabel
                             maximumLineCount: 1
                             elide: Text.ElideRight
-                            font.family: Theme.fontFamily
+                            font.family: Theme.fonts.ui
+                            font.italic: false
                             font.pixelSize: 11
                             color: sourceMouse.containsMouse && root.media.playersCount > 1 ? Theme.fg : Theme.fgMuted
                         }
@@ -435,7 +432,8 @@ Item {
                                     ? root.dragRatio * root.media.length
                                     : root.media.position
                             )
-                            font.family: Theme.fontFamily
+                            font.family: Theme.fonts.ui
+                            font.italic: false
                             font.pixelSize: 11
                             color: Theme.fgMuted
                         }
@@ -444,7 +442,8 @@ Item {
 
                         Text {
                             text: root.media.formatTime(root.media.length)
-                            font.family: Theme.fontFamily
+                            font.family: Theme.fonts.ui
+                            font.italic: false
                             font.pixelSize: 11
                             color: Theme.fgMuted
                         }
@@ -464,7 +463,8 @@ Item {
 
                         Text {
                             text: "En vivo"
-                            font.family: Theme.fontFamily
+                            font.family: Theme.fonts.ui
+                            font.italic: false
                             font.pixelSize: 11
                             color: Theme.fgMuted
                         }
@@ -509,9 +509,9 @@ Item {
                     }
 
                     Rectangle {
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        radius: 20
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
+                        radius: 19
                         color: playMouse.containsMouse
                             ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.22)
                             : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14)
