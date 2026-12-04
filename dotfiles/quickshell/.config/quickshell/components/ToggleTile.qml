@@ -111,7 +111,7 @@ Rectangle {
                 anchors.margins: 4
                 radius: Theme.radiusSm
                 color: subMouse.containsMouse
-                    ? (root.active ? Qt.rgba(0, 0, 0, 0.14) : Theme.surfaceHover)
+                    ? (root.active ? Qt.rgba(Theme.accentFg.r, Theme.accentFg.g, Theme.accentFg.b, 0.14) : Theme.surfaceHover)
                     : "transparent"
 
                 Text {

@@ -10,6 +10,12 @@ Scope {
     readonly property bool active: Services.ThemeWallpaperService.fallbackWallpaperActive
         && wallpaperPath !== ""
 
+    function fileUrl(path) {
+        if (!path) return ""
+        if (path.startsWith("file://")) return path
+        return Qt.resolvedUrl("file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F"))
+    }
+
     Variants {
         model: root.active ? Quickshell.screens : []
 
@@ -33,9 +39,7 @@ Scope {
 
             Image {
                 anchors.fill: parent
-                source: root.wallpaperPath.startsWith("file://")
-                    ? root.wallpaperPath
-                    : ("file://" + root.wallpaperPath)
+                source: root.fileUrl(root.wallpaperPath)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true

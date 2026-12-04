@@ -56,8 +56,8 @@ Item {
             anchors.fill: parent
             visible: ambientImg.visible
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.043, 0.055, 0.055, 0.58) }
-                GradientStop { position: 1.0; color: Qt.rgba(0.043, 0.055, 0.055, 0.72) }
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.60) }
+                GradientStop { position: 1.0; color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.76) }
             }
         }
 
@@ -380,7 +380,7 @@ Item {
                         visible: root.media.length > 0
                         implicitHeight: 4
                         radius: 2
-                        color: Qt.rgba(1, 1, 1, 0.18)
+                        color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.18)
 
                         readonly property real shownRatio: root.draggingSeek
                             ? root.dragRatio
@@ -505,7 +505,9 @@ Item {
                         Layout.preferredWidth: 40
                         Layout.preferredHeight: 40
                         radius: 20
-                        color: playMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.14)
+                        color: playMouse.containsMouse
+                            ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.22)
+                            : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14)
                         opacity: (root.media.canTogglePlaying || root.media.canPlay || root.media.canPause) ? 1.0 : 0.45
 
                         Behavior on color {

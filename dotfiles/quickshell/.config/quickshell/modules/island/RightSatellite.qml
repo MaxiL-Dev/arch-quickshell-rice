@@ -458,6 +458,13 @@ Item {
 
                 Component.onCompleted: requestPaint()
 
+                Connections {
+                    target: Theme
+                    function onFgChanged() { ringCanvas.requestPaint() }
+                    function onBorderChanged() { ringCanvas.requestPaint() }
+                    function onAccentChanged() { ringCanvas.requestPaint() }
+                }
+
                 function degToRad(deg) {
                     return deg * Math.PI / 180.0
                 }

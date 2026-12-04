@@ -16,6 +16,12 @@ Item {
         return parts[parts.length - 1]
     }
 
+    function fileUrl(path) {
+        if (!path) return ""
+        if (path.startsWith("file://")) return path
+        return Qt.resolvedUrl("file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F"))
+    }
+
     function syncInitialSelection() {
         if (wallpapers.length === 0) {
             carousel.currentIndex = -1
@@ -191,11 +197,12 @@ Item {
                         Image {
                             id: thumbImg
                             anchors.fill: parent
-                            source: "file://" + thumbSlot.modelData
+                            source: root.fileUrl(thumbSlot.modelData)
                             sourceSize.width: 320
                             sourceSize.height: 200
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
+                            smooth: true
                             cache: true
                         }
 
