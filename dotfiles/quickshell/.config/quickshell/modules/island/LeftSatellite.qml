@@ -143,11 +143,11 @@ Item {
                 width: 22
                 height: 22
                 source: root.hasValidArt ? root.artUrl : ""
-                sourceSize: Qt.size(64, 64)
+                sourceSize: Qt.size(44, 44)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
-                cache: true
+                cache: false
                 opacity: root.vinylReady ? 1.0 : 0.0
                 visible: opacity > 0.01
 

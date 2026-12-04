@@ -149,8 +149,8 @@ Scope {
                     Image {
                         id: bgImg
                         anchors.fill: parent
-                        visible: Services.ThemeWallpaperService.lockWallpaperUrl !== "" && status === Image.Ready
-                        source: Services.ThemeWallpaperService.lockWallpaperUrl
+                        visible: root.locked && Services.ThemeWallpaperService.lockWallpaperUrl !== "" && status === Image.Ready
+                        source: root.locked ? Services.ThemeWallpaperService.lockWallpaperUrl : ""
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         smooth: true

@@ -24,6 +24,7 @@ Item {
         return Quickshell.hasThemeIcon(candidate) ? Quickshell.iconPath(candidate, "") : ""
     }
     readonly property bool isBitmapFile: resolvedIcon !== "" && (resolvedIcon.startsWith("/") || resolvedIcon.startsWith("file://"))
+    readonly property bool keepLoaded: root.enabled || root.visible
     readonly property string appLabel: toast && toast.appName ? toast.appName : "Sistema"
     readonly property string initialChar: {
         const trimmed = appLabel.trim()
@@ -57,12 +58,10 @@ Item {
         }
     }
 
+    onKeepLoadedChanged: avatarCanvas.syncImage()
+
     onResolvedIconChanged: {
-        if (isBitmapFile) {
-            avatarCanvas.syncImage()
-        } else {
-            avatarCanvas.requestPaint()
-        }
+        avatarCanvas.syncImage()
     }
 
     MouseArea {
@@ -116,9 +115,10 @@ Item {
             Image {
                 id: bitmapProbe
                 visible: false
-                source: root.isBitmapFile ? root.resolvedIcon : ""
+                source: (root.keepLoaded && root.isBitmapFile) ? root.resolvedIcon : ""
                 sourceSize: Qt.size(76, 76)
                 asynchronous: true
+                cache: false
                 onStatusChanged: {
                     if (status === Image.Ready) {
                         avatarCanvas.syncImage()
@@ -131,18 +131,36 @@ Item {
                 id: avatarCanvas
                 anchors.fill: parent
                 antialiasing: true
-                readonly property bool imageReady: root.isBitmapFile && isImageLoaded(root.resolvedIcon)
+                property string _loadedIconUrl: ""
+                property bool iconDrawn: false
+                readonly property bool imageReady: root.keepLoaded && root.isBitmapFile && (iconDrawn || isImageLoaded(root.resolvedIcon))
                 visible: imageReady
 
                 function syncImage() {
-                    if (!root.isBitmapFile) {
+                    const targetUrl = (root.keepLoaded && root.isBitmapFile) ? root.resolvedIcon : ""
+                    if (_loadedIconUrl !== "" && _loadedIconUrl !== targetUrl) {
+                        unloadImage(_loadedIconUrl)
+                        _loadedIconUrl = ""
+                    }
+                    if (targetUrl === "") {
+                        iconDrawn = false
                         requestPaint()
                         return
                     }
-                    if (isImageLoaded(root.resolvedIcon)) {
+                    if (isImageLoaded(targetUrl)) {
+                        _loadedIconUrl = targetUrl
                         requestPaint()
                     } else {
-                        loadImage(root.resolvedIcon)
+                        iconDrawn = false
+                        _loadedIconUrl = targetUrl
+                        loadImage(targetUrl)
+                    }
+                }
+
+                Component.onDestruction: {
+                    if (_loadedIconUrl !== "") {
+                        unloadImage(_loadedIconUrl)
+                        _loadedIconUrl = ""
                     }
                 }
 
@@ -151,7 +169,10 @@ Item {
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
-                    if (!root.isBitmapFile || !isImageLoaded(root.resolvedIcon)) return
+                    if (!root.keepLoaded || !root.isBitmapFile || !isImageLoaded(root.resolvedIcon)) {
+                        iconDrawn = false
+                        return
+                    }
 
                     const r = width / 2
                     ctx.save()
@@ -167,6 +188,7 @@ Item {
                     const dh = ih * scale
                     ctx.drawImage(root.resolvedIcon, (width - dw) / 2, (height - dh) / 2, dw, dh)
                     ctx.restore()
+                    iconDrawn = true
                 }
             }
 

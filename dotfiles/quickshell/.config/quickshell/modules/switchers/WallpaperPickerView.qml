@@ -53,6 +53,14 @@ FocusScope {
         })
     }
 
+    Component.onCompleted: {
+        if (enabled) {
+            Services.ThemeWallpaperService.refreshAll()
+            syncInitialSelection()
+            focusInput()
+        }
+    }
+
     onEnabledChanged: {
         if (enabled) {
             Services.ThemeWallpaperService.refreshAll()
@@ -220,12 +228,11 @@ FocusScope {
                             id: thumbImg
                             anchors.fill: parent
                             source: root.fileUrl(thumbSlot.modelData)
-                            sourceSize.width: 320
-                            sourceSize.height: 200
+                            sourceSize: Qt.size(280, 175)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             smooth: true
-                            cache: true
+                            cache: false
                         }
 
                         // Software-safe 4-corner Canvas rounding mask (outer #000000 corners outside r=12)

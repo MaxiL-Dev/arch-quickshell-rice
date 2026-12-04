@@ -12,6 +12,9 @@ Item {
     property bool draggingSeek: false
     property real dragRatio: 0.0
     readonly property bool hasArt: media.hasActivePlayer && media.artUrl !== ""
+    readonly property bool keepLoaded: root.enabled || root.visible
+
+    onKeepLoadedChanged: coverCanvas.syncCover()
 
     function launchSpotify() {
         Quickshell.execDetached([
@@ -49,13 +52,13 @@ Item {
             id: ambientImg
             anchors.fill: parent
             visible: root.media.hasActivePlayer && root.hasArt && status === Image.Ready
-            source: root.hasArt ? root.media.artUrl : ""
+            source: (root.keepLoaded && root.hasArt) ? root.media.artUrl : ""
             sourceSize.width: 24
             sourceSize.height: 24
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
-            cache: true
+            cache: false
         }
 
         // Dark contrast veil over blurred art
@@ -233,10 +236,10 @@ Item {
                 Image {
                     id: coverSource
                     visible: false
-                    source: root.hasArt ? root.media.artUrl : ""
-                    sourceSize: Qt.size(240, 240)
+                    source: (root.keepLoaded && root.hasArt) ? root.media.artUrl : ""
+                    sourceSize: Qt.size(160, 160)
                     asynchronous: true
-                    cache: true
+                    cache: false
                     onStatusChanged: coverCanvas.syncCover()
                     onSourceChanged: coverCanvas.syncCover()
                 }
@@ -246,19 +249,34 @@ Item {
                     anchors.fill: parent
                     antialiasing: true
                     property bool artDrawn: false
+                    property string _loadedArtUrl: ""
                     visible: root.hasArt && coverSource.status === Image.Ready
 
                     function syncCover() {
-                        if (!root.hasArt || root.media.artUrl === "") {
+                        const targetUrl = (root.keepLoaded && root.hasArt) ? root.media.artUrl : ""
+                        if (_loadedArtUrl !== "" && _loadedArtUrl !== targetUrl) {
+                            unloadImage(_loadedArtUrl)
+                            _loadedArtUrl = ""
+                        }
+                        if (targetUrl === "") {
                             artDrawn = false
                             requestPaint()
                             return
                         }
-                        if (isImageLoaded(root.media.artUrl)) {
+                        if (isImageLoaded(targetUrl)) {
+                            _loadedArtUrl = targetUrl
                             requestPaint()
                         } else {
                             artDrawn = false
-                            loadImage(root.media.artUrl)
+                            _loadedArtUrl = targetUrl
+                            loadImage(targetUrl)
+                        }
+                    }
+
+                    Component.onDestruction: {
+                        if (_loadedArtUrl !== "") {
+                            unloadImage(_loadedArtUrl)
+                            _loadedArtUrl = ""
                         }
                     }
 

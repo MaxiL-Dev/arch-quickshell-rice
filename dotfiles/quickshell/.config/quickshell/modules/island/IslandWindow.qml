@@ -259,7 +259,9 @@ Scope {
                             themePickerView.focusInput()
                             break
                         case "wallpaperPicker":
-                            wallpaperPickerView.focusInput()
+                            if (wallpaperPickerLoader.item) {
+                                wallpaperPickerLoader.item.focusInput()
+                            }
                             break
                         case "powerMenu":
                             powerMenuView.focusInput()
@@ -633,19 +635,58 @@ Scope {
                                     }
                                 }
 
-                                WallpaperPickerView {
-                                    id: wallpaperPickerView
+                                Loader {
+                                    id: wallpaperPickerLoader
                                     anchors.fill: parent
-                                    focus: screenScope.stageModeHere === "wallpaperPicker"
-                                    opacity: screenScope.stageModeHere === "wallpaperPicker" ? 1.0 : 0.0
+                                    readonly property bool targetOpen: screenScope.stageModeHere === "wallpaperPicker"
+                                    property bool closingHold: false
+                                    active: targetOpen || closingHold
+                                    focus: targetOpen
+                                    opacity: targetOpen ? 1.0 : 0.0
                                     visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "wallpaperPicker"
+                                    enabled: targetOpen
+
+                                    onTargetOpenChanged: {
+                                        if (targetOpen) {
+                                            wallpaperUnloadTimer.stop()
+                                            closingHold = false
+                                        } else if (active) {
+                                            closingHold = true
+                                            wallpaperUnloadTimer.restart()
+                                        }
+                                    }
+
+                                    onLoaded: {
+                                        if (targetOpen) {
+                                            Qt.callLater(() => {
+                                                if (wallpaperPickerLoader.item && screenScope.stageModeHere === "wallpaperPicker") {
+                                                    wallpaperPickerLoader.item.focusInput()
+                                                }
+                                            })
+                                        }
+                                    }
+
+                                    Timer {
+                                        id: wallpaperUnloadTimer
+                                        interval: Config.reducedMotion ? 120 : 380
+                                        repeat: false
+                                        onTriggered: {
+                                            if (!wallpaperPickerLoader.targetOpen) {
+                                                wallpaperPickerLoader.closingHold = false
+                                            }
+                                        }
+                                    }
 
                                     Behavior on opacity {
                                         NumberAnimation {
                                             duration: Config.reducedMotion ? 80 : 220
                                             easing.type: Easing.OutCubic
                                         }
+                                    }
+
+                                    sourceComponent: WallpaperPickerView {
+                                        focus: wallpaperPickerLoader.targetOpen
+                                        enabled: wallpaperPickerLoader.targetOpen
                                     }
                                 }
 
