@@ -43,8 +43,7 @@ darken_hex() {
 }
 
 sync_targets_from_colors() {
-  local bg surf surf_alt fg sub acc acc_fg ok warn urg brd sidebar_bg
-  bg="$(jq -r '.background // "#000000"' "$COLORS_FILE")"
+  local surf surf_alt fg sub acc acc_fg ok warn urg sidebar_bg
   surf="$(jq -r '.surface // "#141416"' "$COLORS_FILE")"
   surf_alt="$(jq -r '.surfaceAlt // "#1F1F23"' "$COLORS_FILE")"
   fg="$(jq -r '.fg // .foreground // "#EAE3D2"' "$COLORS_FILE")"
@@ -54,14 +53,13 @@ sync_targets_from_colors() {
   ok="$(jq -r '.success // "#4FD1A5"' "$COLORS_FILE")"
   warn="$(jq -r '.warning // "#D8B979"' "$COLORS_FILE")"
   urg="$(jq -r '.urgent // "#D96B6B"' "$COLORS_FILE")"
-  brd="$(jq -r '.border // "#262626"' "$COLORS_FILE")"
   sidebar_bg="$(darken_hex "$surf")"
 
   local tmp_foot
   tmp_foot="$(mktemp "${FOOT_COLORS}.XXXXXX")"
   cat > "$tmp_foot" <<EOF
 [colors-dark]
-background=$(strip_hash "$bg")
+background=000000
 foreground=$(strip_hash "$fg")
 regular0=$(strip_hash "$surf")
 regular1=$(strip_hash "$urg")
@@ -153,12 +151,9 @@ EOF
   ln -sfn "$GTK4_COLORS" "$GTK4_CONFIG_DIR/gtk4-colors.css"
 
   if command -v hyprctl >/dev/null 2>&1; then
-    local acc_hex brd_hex
-    acc_hex="$(strip_hash "$acc")"
-    brd_hex="$(strip_hash "$brd")"
-    # Hyprland >= 0.57 uses Lua eval; fallback to keyword batch on older versions
-    if ! hyprctl eval "hl.config({ general = { col = { active_border = \"rgb(${acc_hex})\", inactive_border = \"rgba(${brd_hex}aa)\" } } })" >/dev/null 2>&1; then
-      hyprctl --batch "keyword general:col.active_border rgb(${acc_hex}) ; keyword general:col.inactive_border rgba(${brd_hex}aa)" >/dev/null 2>&1 || true
+    # Mantener ventanas sin bordes de color conservando esquinas redondeadas
+    if ! hyprctl eval "hl.config({ general = { border_size = 0, col = { active_border = \"rgba(00000000)\", inactive_border = \"rgba(00000000)\" } } })" >/dev/null 2>&1; then
+      hyprctl --batch "keyword general:border_size 0 ; keyword general:col.active_border rgba(00000000) ; keyword general:col.inactive_border rgba(00000000)" >/dev/null 2>&1 || true
     fi
   fi
 }
