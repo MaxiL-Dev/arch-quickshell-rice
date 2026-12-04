@@ -113,7 +113,7 @@ Item {
             anchors.centerIn: parent
             width: Config.collapsedHeight
             height: Config.collapsedHeight
-            scale: Config.gameMode ? 0.72 : (root.isHovered ? 1.14 : 1.0)
+            scale: (Config.gameMode && !root.isActive) ? 0.72 : (root.isHovered ? 1.14 : 1.0)
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 

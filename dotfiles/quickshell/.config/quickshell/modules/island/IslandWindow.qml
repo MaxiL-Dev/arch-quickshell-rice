@@ -366,49 +366,32 @@ Scope {
                             }
                         }
 
-                        // Independent full-width OLED black bar for Game Mode (3 elements stay grouped at center)
-                        IslandSurface {
+                        // Dedicated full-width OLED black top bar sliding down in Game Mode (behind the 3 centered islands)
+                        Rectangle {
                             id: gameTopBar
-                            readonly property real collapsedClusterW: Config.collapsedWidth + Config.collapsedHeight * 2 + 16
-                            x: (islandCluster.width - width) / 2
-                            y: islandCluster.topOffset
-                            width: collapsedClusterW + (islandCluster.width - collapsedClusterW) * screenScope.gameProgress
-                            height: Config.collapsedHeight + (26 - Config.collapsedHeight) * screenScope.gameProgress
-                            cornerRadius: Math.round(17 * (1.0 - screenScope.gameProgress))
-                            topFlat: Config.notchMode || screenScope.gameProgress > 0.95
-                            elevated: false
+                            x: 0
+                            y: Config.gameMode ? 0 : -26
+                            width: islandCluster.width
+                            height: 26
+                            radius: 0
                             border.width: 0
-                            border.color: "transparent"
-                            color: Theme.bgAlpha
-                            opacity: screenScope.gameProgress
-                            visible: screenScope.gameProgress > 0.01
+                            color: "#000000"
+                            opacity: Config.gameMode ? 1.0 : 0.0
+                            visible: opacity > 0.01
                             z: 1
 
-                            // Centered clock shown in top bar only while stageSlot detaches downward for a center popup
-                            Text {
-                                anchors.centerIn: parent
-                                visible: Config.gameMode && screenScope.isStageExpandedHere
-                                text: idlePill.timeText
-                                font.family: Theme.fonts.ui
-                                font.italic: false
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: Theme.fg
+                            Behavior on y {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 110 : 380
+                                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                }
                             }
 
-                            MouseArea {
-                                anchors.centerIn: parent
-                                width: Config.collapsedWidth
-                                height: 26
-                                visible: Config.gameMode && screenScope.isStageExpandedHere
-                                enabled: visible
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (screenScope.modeHere === "clockWeek" || screenScope.modeHere === "calendar") {
-                                        Core.ShellState.close()
-                                    } else {
-                                        Core.ShellState.expand("center")
-                                    }
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 110 : 380
+                                    easing.type: Easing.OutQuint
                                 }
                             }
                         }
@@ -522,6 +505,7 @@ Scope {
                                     id: idlePill
                                     anchors.fill: parent
                                     isIdleHovered: screenScope.isIdleHovered
+                                    isGameBarHovered: Config.gameMode && idleHoverArea.containsMouse
                                     opacity: !screenScope.isStageExpandedHere ? 1.0 : 0.0
                                     visible: opacity > 0.01
                                     enabled: !screenScope.isStageExpandedHere
@@ -684,7 +668,7 @@ Scope {
                                 width: stageSlot.width
                                 height: Config.gameMode ? stageSlot.height : Math.max(stageSlot.height, 49)
                                 z: 10
-                                hoverEnabled: !Config.gameMode
+                                hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 visible: !screenScope.isExpandedHere && Core.ShellState.activeMode === "idle"
                                 enabled: visible

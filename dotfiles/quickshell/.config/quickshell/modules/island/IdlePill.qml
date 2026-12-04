@@ -6,9 +6,10 @@ Item {
     id: root
 
     property bool isIdleHovered: false
+    property bool isGameBarHovered: false
     property string timeText: ""
 
-    implicitWidth: Config.gameMode ? 92 : (isIdleHovered ? 112 : Config.collapsedWidth)
+    implicitWidth: isIdleHovered ? 112 : Config.collapsedWidth
     implicitHeight: Config.gameMode ? 26 : (isIdleHovered ? 44 : Config.collapsedHeight)
 
     function updateClock() {
@@ -22,6 +23,22 @@ Item {
         running: true
         repeat: true
         onTriggered: root.updateClock()
+    }
+
+    // Subtle hover pill when integrated inside the 26px Game Mode bar
+    Rectangle {
+        anchors.centerIn: parent
+        width: 64
+        height: 22
+        radius: 11
+        color: Theme.colors.surface
+        opacity: (Config.gameMode && root.isGameBarHovered) ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            enabled: !Config.reducedMotion
+            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+        }
     }
 
     // Centered clock only (no date swap, no color/border change on hover)

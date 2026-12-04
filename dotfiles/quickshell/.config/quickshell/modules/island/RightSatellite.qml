@@ -449,7 +449,7 @@ FocusScope {
             anchors.centerIn: parent
             width: 34
             height: 34
-            scale: Config.gameMode ? 0.72 : (root.isHovered ? 1.18 : 1.0)
+            scale: (Config.gameMode && !root.isActive) ? 0.72 : (root.isHovered ? 1.18 : 1.0)
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
