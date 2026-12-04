@@ -116,10 +116,9 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "←"
-                    font.family: Theme.fonts.ui
-                    font.italic: false
-                    font.pixelSize: 13
+                    text: "󰅁"
+                    font.family: Theme.iconFontFamily
+                    font.pixelSize: 15
                     color: Theme.fg
                 }
 
@@ -173,10 +172,9 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "→"
-                    font.family: Theme.fonts.ui
-                    font.italic: false
-                    font.pixelSize: 13
+                    text: "󰅂"
+                    font.family: Theme.iconFontFamily
+                    font.pixelSize: 15
                     color: Theme.fg
                 }
 
