@@ -219,7 +219,9 @@ Scope {
                     : ((Config.notchMode ? 0 : Config.edgeGap) + 60)
 
                 color: "transparent"
-                WlrLayershell.layer: Core.ShellState.needsKeyboardFocus ? WlrLayer.Overlay : WlrLayer.Top
+                WlrLayershell.layer: (Core.ShellState.isInteractive || Core.ShellState.needsKeyboardFocus)
+                    ? WlrLayer.Overlay
+                    : WlrLayer.Top
                 WlrLayershell.keyboardFocus: (screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus)
                     ? WlrKeyboardFocus.Exclusive
                     : WlrKeyboardFocus.None
