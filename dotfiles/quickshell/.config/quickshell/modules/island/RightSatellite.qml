@@ -6,7 +6,7 @@ import qs.components
 import qs.services as Services
 import qs.modules.controlcenter
 
-Item {
+FocusScope {
     id: root
 
     signal lockRequested()
@@ -548,6 +548,7 @@ Item {
         ControlCenterPopup {
             id: controlCenterView
             anchors.fill: parent
+            focus: root.isActive
             opacity: root.isActive ? 1.0 : 0.0
             visible: opacity > 0.01
             enabled: root.isActive

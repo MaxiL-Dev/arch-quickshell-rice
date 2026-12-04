@@ -4,7 +4,7 @@ import qs.config
 import qs.core as Core
 import qs.services as Services
 
-Item {
+FocusScope {
     id: root
 
     readonly property var wallpapers: Services.ThemeWallpaperService.wallpapers || []
@@ -49,7 +49,17 @@ Item {
         if (enabled) {
             Services.ThemeWallpaperService.refreshAll()
             syncInitialSelection()
-            Qt.callLater(() => keyCatcher.forceActiveFocus())
+            Qt.callLater(() => {
+                if (root.enabled && root.visible) keyCatcher.forceActiveFocus()
+            })
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible && enabled) {
+            Qt.callLater(() => {
+                if (root.enabled && root.visible) keyCatcher.forceActiveFocus()
+            })
         }
     }
 

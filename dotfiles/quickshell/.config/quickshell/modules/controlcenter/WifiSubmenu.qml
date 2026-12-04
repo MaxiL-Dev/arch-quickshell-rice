@@ -5,7 +5,7 @@ import qs.core as Core
 import qs.components
 import qs.services as Services
 
-Item {
+FocusScope {
     id: root
 
     signal backRequested()
@@ -655,6 +655,16 @@ Item {
                         visible: implicitHeight > 0.5
                         clip: true
 
+                        onVisibleChanged: {
+                            if (visible && netCard.pwOpen) {
+                                Qt.callLater(() => {
+                                    if (typeof netCard !== "undefined" && netCard !== null && netCard.pwOpen) {
+                                        pwInput.forceActiveFocus()
+                                    }
+                                })
+                            }
+                        }
+
                         Behavior on implicitHeight {
                             enabled: !Config.reducedMotion
                             NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
@@ -703,6 +713,7 @@ Item {
                                     anchors.right: parent.right
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
+                                    focus: netCard.pwOpen
                                     echoMode: TextInput.Password
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12

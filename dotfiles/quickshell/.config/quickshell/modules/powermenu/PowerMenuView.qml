@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import qs.config
 import qs.core as Core
 
-Item {
+FocusScope {
     id: root
 
     signal lockRequested()
@@ -81,12 +81,22 @@ Item {
             currentIndex = 0
             pendingConfirmId = ""
             Qt.callLater(() => {
-                if (root.enabled) {
+                if (root.enabled && root.visible) {
                     keyCatcher.forceActiveFocus()
                 }
             })
         } else {
             pendingConfirmId = ""
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible && enabled) {
+            Qt.callLater(() => {
+                if (root.enabled && root.visible) {
+                    keyCatcher.forceActiveFocus()
+                }
+            })
         }
     }
 

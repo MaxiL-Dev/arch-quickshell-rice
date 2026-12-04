@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 
-Item {
+FocusScope {
     id: root
 
     property var flow: null
@@ -110,6 +110,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
+                focus: root.visible
                 verticalAlignment: TextInput.AlignVCenter
                 echoMode: root.flow && root.flow.responseVisible ? TextInput.Normal : TextInput.Password
                 font.family: Theme.fontFamily

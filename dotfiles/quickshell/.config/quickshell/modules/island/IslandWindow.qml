@@ -220,22 +220,24 @@ Scope {
 
                 color: "transparent"
                 WlrLayershell.layer: Core.ShellState.needsKeyboardFocus ? WlrLayer.Overlay : WlrLayer.Top
-                WlrLayershell.keyboardFocus: {
-                    if (!screenScope.isActiveScreen) return WlrKeyboardFocus.None
-                    if (Core.ShellState.controlCenterInputActive) return WlrKeyboardFocus.OnDemand
-                    if (Core.ShellState.needsKeyboardFocus) return WlrKeyboardFocus.Exclusive
-                    return WlrKeyboardFocus.None
-                }
-                focusable: screenScope.isActiveScreen && (Core.ShellState.needsKeyboardFocus || Core.ShellState.controlCenterInputActive)
+                WlrLayershell.keyboardFocus: (screenScope.isActiveScreen && (Core.ShellState.needsKeyboardFocus || Core.ShellState.controlCenterInputActive))
+                    ? WlrKeyboardFocus.Exclusive
+                    : WlrKeyboardFocus.None
 
                 mask: Region {
                     item: clusterHitRegion
                 }
 
-                Item {
+                FocusScope {
                     id: focusScope
                     anchors.fill: parent
-                    focus: screenScope.isActiveScreen && Core.ShellState.needsKeyboardFocus
+                    focus: screenScope.isActiveScreen && (Core.ShellState.needsKeyboardFocus || Core.ShellState.controlCenterInputActive)
+
+                    onFocusChanged: {
+                        if (focus) {
+                            Qt.callLater(() => focusScope.forceActiveFocus())
+                        }
+                    }
 
                     Keys.onEscapePressed: {
                         if (screenScope.stageModeHere === "powerMenu" && powerMenuView.cancelPendingConfirm()) {
@@ -395,6 +397,7 @@ Scope {
                                 LauncherView {
                                     id: launcherView
                                     anchors.fill: parent
+                                    focus: screenScope.stageModeHere === "launcher"
                                     opacity: screenScope.stageModeHere === "launcher" ? 1.0 : 0.0
                                     visible: opacity > 0.01
                                     enabled: screenScope.stageModeHere === "launcher"
@@ -410,6 +413,7 @@ Scope {
                                 PowerMenuView {
                                     id: powerMenuView
                                     anchors.fill: parent
+                                    focus: screenScope.stageModeHere === "powerMenu"
                                     opacity: screenScope.stageModeHere === "powerMenu" ? 1.0 : 0.0
                                     visible: opacity > 0.01
                                     enabled: screenScope.stageModeHere === "powerMenu"
@@ -449,6 +453,7 @@ Scope {
 
                                 PolkitView {
                                     anchors.fill: parent
+                                    focus: screenScope.stageModeHere === "polkit"
                                     visible: screenScope.stageModeHere === "polkit"
                                     flow: polkitAgent.flow
                                     onCancelRequested: {
@@ -461,6 +466,7 @@ Scope {
 
                                 ThemePickerView {
                                     anchors.fill: parent
+                                    focus: screenScope.stageModeHere === "themePicker"
                                     opacity: screenScope.stageModeHere === "themePicker" ? 1.0 : 0.0
                                     visible: opacity > 0.01
                                     enabled: screenScope.stageModeHere === "themePicker"
@@ -475,6 +481,7 @@ Scope {
 
                                 WallpaperPickerView {
                                     anchors.fill: parent
+                                    focus: screenScope.stageModeHere === "wallpaperPicker"
                                     opacity: screenScope.stageModeHere === "wallpaperPicker" ? 1.0 : 0.0
                                     visible: opacity > 0.01
                                     enabled: screenScope.stageModeHere === "wallpaperPicker"
@@ -534,6 +541,7 @@ Scope {
                             Layout.alignment: Qt.AlignTop
                             Layout.preferredWidth: rightSat.implicitWidth
                             Layout.preferredHeight: rightSat.implicitHeight
+                            focus: screenScope.modeHere === "controlCenter"
                             maxPopupWidth: Math.min(392, Math.max(280, (screenScope.modelData.width || 1280) - 180))
                             activeOnScreen: screenScope.modeHere === "controlCenter"
                             visible: screenScope.showSatellitesHere && rightSat.shouldShow

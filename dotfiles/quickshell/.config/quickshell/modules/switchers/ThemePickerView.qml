@@ -4,7 +4,7 @@ import qs.config
 import qs.core as Core
 import qs.services as Services
 
-Item {
+FocusScope {
     id: root
 
     property string query: ""
@@ -72,7 +72,17 @@ Item {
             searchInput.text = ""
             query = ""
             selectActiveTheme()
-            Qt.callLater(() => searchInput.forceActiveFocus())
+            Qt.callLater(() => {
+                if (root.enabled && root.visible) searchInput.forceActiveFocus()
+            })
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible && enabled) {
+            Qt.callLater(() => {
+                if (root.enabled && root.visible) searchInput.forceActiveFocus()
+            })
         }
     }
 

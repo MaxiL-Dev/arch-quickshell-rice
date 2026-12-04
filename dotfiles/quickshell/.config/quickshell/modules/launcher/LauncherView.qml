@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import qs.config
 import qs.core as Core
 
-Item {
+FocusScope {
     id: root
 
     property string query: ""
@@ -83,12 +83,26 @@ Item {
         query = ""
         appList.currentIndex = 0
         appList.positionViewAtBeginning()
-        Qt.callLater(() => searchInput.forceActiveFocus())
+        Qt.callLater(() => {
+            if (root.enabled && root.visible) {
+                searchInput.forceActiveFocus()
+            }
+        })
     }
 
     onEnabledChanged: {
         if (enabled) {
             activateLauncher()
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible && enabled) {
+            Qt.callLater(() => {
+                if (root.enabled && root.visible) {
+                    searchInput.forceActiveFocus()
+                }
+            })
         }
     }
 
@@ -186,6 +200,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
+                        focus: root.enabled
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
                         color: Theme.fg

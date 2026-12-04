@@ -5,7 +5,7 @@ import qs.core as Core
 import qs.components
 import qs.services as Services
 
-Item {
+FocusScope {
     id: root
 
     signal lockRequested()
@@ -520,7 +520,7 @@ Item {
         }
 
         // Submenu view (subtle horizontal slide + fade)
-        Item {
+        FocusScope {
             id: subPage
             width: viewport.width
             height: viewport.height
@@ -528,6 +528,7 @@ Item {
             opacity: root.currentSubmenu !== "" ? 1.0 : 0.0
             visible: opacity > 0.01
             enabled: root.currentSubmenu !== ""
+            focus: root.currentSubmenu !== ""
 
             onVisibleChanged: {
                 if (!visible && root.currentSubmenu === "") {
@@ -614,6 +615,7 @@ Item {
                     id: subLoader
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    focus: true
                     source: {
                         switch (root._loadedSubmenu) {
                         case "wifi": return "WifiSubmenu.qml"
