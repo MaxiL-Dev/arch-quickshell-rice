@@ -28,11 +28,13 @@ Item {
     Text {
         id: clockText
         anchors.centerIn: parent
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
         text: root.timeText
-        font.family: Theme.fontFamily
-        font.pixelSize: 13
+        font.family: Theme.fonts.ui
+        font.italic: false
+        font.pixelSize: 16
         font.weight: Font.DemiBold
-        font.letterSpacing: 0.3
         color: Theme.fg
         scale: root.isIdleHovered ? 1.12 : 1.0
 
