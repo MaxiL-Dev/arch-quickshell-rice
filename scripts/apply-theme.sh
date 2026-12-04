@@ -6,13 +6,15 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 THEMES_DIR="$REPO_DIR/themes"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
 HYPR_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+GTK4_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
 COLORS_FILE="$CACHE_DIR/colors.json"
 FOOT_COLORS="$CACHE_DIR/foot-colors.ini"
+GTK4_COLORS="$CACHE_DIR/gtk4-colors.css"
 WALLPAPER_CACHE="$CACHE_DIR/current-wallpaper"
 LOCK_WALLPAPER="$CACHE_DIR/lock-wallpaper.jpg"
 HYPRPAPER_CONF="$HYPR_CONFIG_DIR/hyprpaper.conf"
 
-mkdir -p "$CACHE_DIR" "$HYPR_CONFIG_DIR"
+mkdir -p "$CACHE_DIR" "$HYPR_CONFIG_DIR" "$GTK4_CONFIG_DIR"
 
 usage() {
   cat <<'EOF'
@@ -28,18 +30,32 @@ strip_hash() {
   echo "${1#\#}"
 }
 
+darken_hex() {
+  local hex="${1#\#}"
+  if [[ ! "$hex" =~ ^[0-9a-fA-F]{6}$ ]]; then
+    echo "#0A0A0A"
+    return
+  fi
+  local r=$(( 16#${hex:0:2} / 2 ))
+  local g=$(( 16#${hex:2:2} / 2 ))
+  local b=$(( 16#${hex:4:2} / 2 ))
+  printf '#%02x%02x%02x\n' "$r" "$g" "$b"
+}
+
 sync_targets_from_colors() {
-  local bg surf surf_alt fg sub acc ok warn urg brd
+  local bg surf surf_alt fg sub acc acc_fg ok warn urg brd sidebar_bg
   bg="$(jq -r '.background // "#000000"' "$COLORS_FILE")"
   surf="$(jq -r '.surface // "#141416"' "$COLORS_FILE")"
   surf_alt="$(jq -r '.surfaceAlt // "#1F1F23"' "$COLORS_FILE")"
-  fg="$(jq -r '.foreground // "#EAE3D2"' "$COLORS_FILE")"
-  sub="$(jq -r '.subtext // "#9C968B"' "$COLORS_FILE")"
+  fg="$(jq -r '.fg // .foreground // "#EAE3D2"' "$COLORS_FILE")"
+  sub="$(jq -r '.fgMuted // .subtext // "#9C968B"' "$COLORS_FILE")"
   acc="$(jq -r '.accent // "#4FD1A5"' "$COLORS_FILE")"
+  acc_fg="$(jq -r '.accentFg // "#000000"' "$COLORS_FILE")"
   ok="$(jq -r '.success // "#4FD1A5"' "$COLORS_FILE")"
   warn="$(jq -r '.warning // "#D8B979"' "$COLORS_FILE")"
   urg="$(jq -r '.urgent // "#D96B6B"' "$COLORS_FILE")"
   brd="$(jq -r '.border // "#262626"' "$COLORS_FILE")"
+  sidebar_bg="$(darken_hex "$surf")"
 
   local tmp_foot
   tmp_foot="$(mktemp "${FOOT_COLORS}.XXXXXX")"
@@ -65,6 +81,76 @@ bright6=$(strip_hash "$ok")
 bright7=$(strip_hash "$fg")
 EOF
   mv "$tmp_foot" "$FOOT_COLORS"
+
+  local tmp_gtk4
+  tmp_gtk4="$(mktemp "${GTK4_COLORS}.XXXXXX")"
+  cat > "$tmp_gtk4" <<EOF
+/* Generado automáticamente por scripts/apply-theme.sh - no editar manualmente */
+:root {
+  --window-bg-color: #000000;
+  --view-bg-color: #000000;
+  --headerbar-bg-color: #000000;
+  --headerbar-backdrop-color: #000000;
+
+  --sidebar-bg-color: ${sidebar_bg};
+  --secondary-sidebar-bg-color: ${sidebar_bg};
+  --sidebar-backdrop-color: ${sidebar_bg};
+  --secondary-sidebar-backdrop-color: ${sidebar_bg};
+
+  --card-bg-color: ${surf};
+  --popover-bg-color: ${surf};
+  --dialog-bg-color: ${surf};
+
+  --window-fg-color: ${fg};
+  --view-fg-color: ${fg};
+  --headerbar-fg-color: ${fg};
+  --sidebar-fg-color: ${fg};
+  --secondary-sidebar-fg-color: ${fg};
+  --card-fg-color: ${fg};
+  --popover-fg-color: ${fg};
+  --dialog-fg-color: ${fg};
+
+  --accent-bg-color: ${acc};
+  --accent-color: ${acc};
+  --accent-fg-color: ${acc_fg};
+
+  --destructive-bg-color: ${urg};
+  --destructive-color: ${urg};
+  --destructive-fg-color: ${acc_fg};
+  --error-color: ${urg};
+  --warning-color: ${warn};
+  --success-color: ${ok};
+
+  --shade-color: rgba(0, 0, 0, 0.35);
+  --card-shade-color: rgba(0, 0, 0, 0);
+  --headerbar-shade-color: rgba(0, 0, 0, 0);
+  --sidebar-shade-color: rgba(0, 0, 0, 0);
+  --border-opacity: 0;
+}
+
+@define-color window_bg_color #000000;
+@define-color view_bg_color #000000;
+@define-color headerbar_bg_color #000000;
+@define-color headerbar_backdrop_color #000000;
+@define-color sidebar_bg_color ${sidebar_bg};
+@define-color secondary_sidebar_bg_color ${sidebar_bg};
+@define-color card_bg_color ${surf};
+@define-color popover_bg_color ${surf};
+@define-color dialog_bg_color ${surf};
+@define-color window_fg_color ${fg};
+@define-color view_fg_color ${fg};
+@define-color headerbar_fg_color ${fg};
+@define-color sidebar_fg_color ${fg};
+@define-color accent_bg_color ${acc};
+@define-color accent_color ${acc};
+@define-color accent_fg_color ${acc_fg};
+@define-color destructive_bg_color ${urg};
+@define-color error_color ${urg};
+@define-color warning_color ${warn};
+@define-color success_color ${ok};
+EOF
+  mv "$tmp_gtk4" "$GTK4_COLORS"
+  ln -sfn "$GTK4_COLORS" "$GTK4_CONFIG_DIR/gtk4-colors.css"
 
   if command -v hyprctl >/dev/null 2>&1; then
     local acc_hex brd_hex

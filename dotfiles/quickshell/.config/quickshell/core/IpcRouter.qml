@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import qs.config
 import qs.core as Core
+import qs.services as Services
 
 Scope {
     id: root
@@ -54,8 +55,7 @@ Scope {
         }
 
         function toggleGameMode(): void {
-            Config.gameMode = !Config.gameMode
-            Config.save()
+            Services.SystemInfo.toggleGameMode()
         }
 
         function close(): void {

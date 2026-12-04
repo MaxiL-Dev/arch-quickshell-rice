@@ -20,8 +20,8 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
   - `pipewire 1:1.6.12-1`, `wireplumber 0.5.19-1`, `upower 1.91.5-1`, `networkmanager 1.58.1-3`.
   - `open-vm-tools 6:13.1.10-1`, `mesa 1:26.3.1-3`.
   - `foot 1.28.0-2`, `stow 2.4.1-1`, `jq 1.8.2-1`, `curl 8.23.0-2`, `hyprpaper 0.8.5-5`, `hyprpolkitagent 0.2.0-4`.
-  - `ttf-jetbrains-mono-nerd 3.5.1-2`, `noto-fonts-emoji 1:20260924-1`, `libnotify 0.8.9-1`, `grim 1.5.0-2`.
-  - **En `packages/pacman-base.txt` aún no instalados en esta VM:** `inter-font`, `hyprsunset`, `playerctl`, `wl-clipboard` (se instalan ejecutando `./install.sh` o `sudo pacman -S --needed ...`).
+  - `ttf-jetbrains-mono-nerd 3.5.1-2`, `noto-fonts-emoji 1:20260924-1`, `libnotify 0.8.9-1`, `grim 1.5.0-2`, `nautilus 51.2-1`, `gvfs 1.62.0-3`, `adwaita-icon-theme 51.0-1`, `hyprshot 1.3.0-4`, `playerctl 2.4.1-5`, `wl-clipboard 1:2.3.0-1`.
+  - **En `packages/pacman-base.txt` aún no instalados en esta VM:** `inter-font`, `hyprsunset` (se instalan ejecutando `./install.sh` o `sudo pacman -S --needed ...`).
 
 ---
 
@@ -32,7 +32,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
    - Comandos dinámicos desde CLI/QML: `hyprctl eval 'hl.monitor(...)'` o `hyprctl dispatch 'hl.dsp....'`.
    - Terminal configurada: `foot`. La tecla `Super` funciona en VMware.
 2. **Workarounds exclusivos de VMware (solo en `profiles/vm.lua`):**
-   - Correr `qs` sin variables en VMware crashea con `wl_surface...attach: Invalid argument` por EGL/SVGA3D. Usar **`QT_QUICK_BACKEND=software qs`** y `cursor = { no_hardware_cursors = 1 }` **únicamente en `profiles/vm.lua`**, nunca en `desktop.lua` ni `laptop.lua`.
+   - Correr `qs` sin variables en VMware crashea con `wl_surface...attach: Invalid argument` por EGL/SVGA3D. Usar **`QT_QUICK_BACKEND=software qs`** y `cursor = { no_hardware_cursors = 1 }` **únicamente en `profiles/vm.lua`**, nunca en `desktop.lua` ni `laptop.lua`. Del mismo modo, GTK4/Libadwaita (`nautilus`) falla en SVGA3D con `Error 22 (Invalid argument) dispatching to Wayland display` si usa el renderer EGL/ngl por defecto, por lo que `profiles/vm.lua` exporta **`hl.env("GSK_RENDERER", "cairo")`** exclusivamente en VM.
    - `Virtual-1` reporta `physical size (mm): 0x0` (Hyprland elegía `scale = 2` con `scale = "auto"`) y suele actualizar el modo preferido en DRM después del boot. `profiles/vm.lua` fija `scale = 1` y lee `/sys/class/drm/card0-Virtual-1/modes` al cargar y con un `hl.timer` one-shot (`2000 ms`).
    - **NO agregar `xf86-video-vmware`** (no existe en repos oficiales ni aplica a Wayland). Solo `open-vm-tools` y `mesa` en `packages/pacman-vm.txt`.
 3. **Compatibilidad con software rendering (`QT_QUICK_BACKEND=software`):**
@@ -118,6 +118,9 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
         │   └── hyprland.lua
         ├── foot/.config/foot/
         │   └── foot.ini
+        ├── gtk/.config/gtk-4.0/
+        │   ├── gtk.css
+        │   └── settings.ini
         └── quickshell/.config/quickshell/
             ├── shell.qml
             ├── config/
@@ -201,8 +204,42 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
   - [ ] **Pendiente Módulo 7:** probar cambio visual de wallpaper en hardware real con `hyprpaper 0.8.5`.
 - [x] **Módulo 8 — Settings en Vivo (`SettingsWindow.qml`).**
   - [ ] **Pendiente Módulo 8:** validar edición en vivo de todos los controles y reordenamiento de secciones desde la ventana flotante.
-- [x] **Módulo 9 — Integración Repo y Perfiles (`hyprland.lua`, `foot.ini`, `packages/`, `profiles/`, `install.sh`, `README.md`).**
-  - [ ] **Pendiente Módulo 9:** instalar `inter-font` en la VM actual (`sudo pacman -S --needed inter-font`), actualizar `README.md` con los últimos cambios (tema `oled`, 2 clics `clockWeek`/`calendar`, `inter-font`), probar hover del mouse en GUI sobre los 3 elementos de la isla y ejecutar prueba destructiva limpia de `./install.sh` desde el snapshot `01-arch-clean`.
+- [x] **Módulo 9 — Integración Repo y Perfiles (`hyprland.lua`, `foot.ini`, `gtk-4.0/`, `packages/`, `profiles/`, `install.sh`, `README.md`):**
+  - **Integración GTK4/Libadwaita de Nautilus (estética OLED + temas dinámicos):** `packages/pacman-base.txt` incluye `nautilus`, `gvfs`, `adwaita-icon-theme`, `hyprshot`, `playerctl` y `wl-clipboard`. `dotfiles/gtk/.config/gtk-4.0/settings.ini` (`gtk-application-prefer-dark-theme=1`) y `install.sh` (`gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'`) aseguran el esquema oscuro global. `scripts/apply-theme.sh` genera atómicamente (`mktemp` + `mv`) `~/.cache/quickshell/gtk4-colors.css` con base OLED `#000000` (`--window-bg-color`, `--view-bg-color`, `--headerbar-bg-color`, `--headerbar-backdrop-color`), sidebars oscurecidas (`--sidebar-bg-color`, `--secondary-sidebar-bg-color`), tarjetas/popovers/diálogos en `surface`, acentos/textos dinámicos y equivalentes `@define-color`, enlazado en `~/.config/gtk-4.0/gtk4-colors.css`. `dotfiles/gtk/.config/gtk-4.0/gtk.css` importa `@import url("gtk4-colors.css");` (verificado en VM que GTK4 rechaza `file://~` con `Operation not supported` y sí resuelve el import relativo al directorio `~/.config/gtk-4.0/`) y remueve bordes/sombras del `headerbar`.
+  - **IPC Modo Juego (`IpcRouter.qml`):** `qs ipc call island toggleGameMode` delega en `Services.SystemInfo.toggleGameMode()`, manteniendo sincronizados `Config.gameMode`, `hyprctl eval` (animaciones/blur) y la píldora del Control Center.
+  - **Tabla definitiva de atajos de Hyprland (`dotfiles/hypr/.config/hypr/hyprland.lua`):**
+
+| Categoría | Atajo | Acción |
+| :--- | :--- | :--- |
+| **Apps / Shell** | `SUPER + Return` | `foot` |
+| | `SUPER + E` | `nautilus` |
+| | `SUPER + R` | `qs ipc call island toggleLauncher` |
+| | `SUPER + W` | `qs ipc call island toggleWallpapers` |
+| | `SUPER + T` | `qs ipc call island toggleThemes` |
+| | `SUPER + CTRL + G` | `qs ipc call island toggleGameMode` |
+| | `SUPER + L` | `qs ipc call island lock` |
+| | `SUPER + Escape` | `qs ipc call island togglePower` |
+| **Ventanas** | `SUPER + Q` | `hl.dsp.window.close()` (`killactive`) |
+| | `SUPER + V` | `hl.dsp.window.float({ action = "toggle" })` |
+| | `SUPER + P` | `hl.dsp.window.pseudo()` |
+| | `SUPER + J` | `hl.dsp.layout("togglesplit")` |
+| **Foco / Swap / Resize** | `SUPER + left/right/up/down` | `hl.dsp.focus({ direction = ... })` |
+| | `SUPER + SHIFT + left/right/up/down` | `hl.dsp.window.swap({ direction = ... })` |
+| | `SUPER + minus` / `SUPER + plus` | `hl.dsp.window.resize({ x = -100/100, y = 0, relative = true })` |
+| | `SUPER + SHIFT + minus` / `plus` | `hl.dsp.window.resize({ x = 0, y = -100/100, relative = true })` |
+| **Workspaces** | `SUPER + 1..9`, `SUPER + 0` | `hl.dsp.focus({ workspace = 1..10 })` |
+| | `SUPER + SHIFT + 1..9`, `0` | `hl.dsp.window.move({ workspace = 1..10 })` |
+| | `SUPER + S` / `SUPER + SHIFT + S` | `toggle_special("magic")` / `move({ workspace = "special:magic" })` |
+| **Mouse / Touchpad** | `SUPER + mouse:272` / `273` (`mouse = true`) | `hl.dsp.window.drag()` / `hl.dsp.window.resize()` |
+| | `SUPER + mouse_down` / `mouse_up` | `hl.dsp.focus({ workspace = "e+1" / "e-1" })` |
+| | Gesto 3 dedos horizontal | `hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })` |
+| **Capturas** | `Print` / `SHIFT + Print` | `hyprshot -m output --clipboard-only` / `-m region --clipboard-only` |
+| **Multimedia / Brillo** | `XF86AudioRaiseVolume` / `LowerVolume` (`locked`, `repeating`) | `wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+` / `5%-` |
+| | `XF86AudioMute` / `XF86AudioMicMute` (`locked`) | `wpctl set-mute @DEFAULT_AUDIO_SINK@` / `SOURCE@ toggle` |
+| | `XF86MonBrightnessUp` / `Down` (`locked`, `repeating`) | `brightnessctl s 10%+` / `10%-` |
+| | `XF86AudioPlay` / `Pause` / `Next` / `Prev` (`locked`) | `playerctl play-pause` / `next` / `previous` |
+
+  - [ ] **Pendiente Módulo 9:** instalar `inter-font` en la VM actual (`sudo pacman -S --needed inter-font`), actualizar `README.md` con los últimos cambios (tema `oled`, 2 clics `clockWeek`/`calendar`, `inter-font`, Nautilus OLED y tabla de atajos), probar hover del mouse en GUI sobre los 3 elementos de la isla y ejecutar prueba destructiva limpia de `./install.sh` desde el snapshot `01-arch-clean`.
 
 ---
 

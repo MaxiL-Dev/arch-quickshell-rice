@@ -36,6 +36,8 @@ hl.timer(function()
     end
 end, { timeout = 2000, type = "oneshot" })
 
+hl.env("GSK_RENDERER", "cairo")
+
 hl.config({
     cursor = {
         no_hardware_cursors = 1,

@@ -72,16 +72,19 @@ mkdir -p \
   "$HOME/.config/hypr" \
   "$HOME/.config/quickshell" \
   "$HOME/.config/foot" \
+  "$HOME/.config/gtk-4.0" \
   "$HOME/.cache/quickshell" \
   "$HOME/Pictures/Wallpapers"
 
 backup_if_real "$HOME/.config/hypr/hyprland.lua"
 backup_if_real "$HOME/.config/quickshell/shell.qml"
 backup_if_real "$HOME/.config/foot/foot.ini"
+backup_if_real "$HOME/.config/gtk-4.0/settings.ini"
+backup_if_real "$HOME/.config/gtk-4.0/gtk.css"
 
 # 4. Enlazado con GNU Stow (--no-folding evita ensuciar el repo con host.lua/settings.json)
 echo "==> Desplegando dotfiles con Stow..."
-stow --no-folding --dir="$REPO_DIR/dotfiles" --target="$HOME" --restow quickshell hypr foot
+stow --no-folding --dir="$REPO_DIR/dotfiles" --target="$HOME" --restow quickshell hypr foot gtk
 
 # 5. Vincular el perfil de hardware para Hyprland
 ln -sfn "$REPO_DIR/profiles/${PROFILE}.lua" "$HOME/.config/hypr/host.lua"
@@ -112,8 +115,28 @@ if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
 EOF
 fi
 
-if [[ ! -f "$HOME/.cache/quickshell/colors.json" ]] || [[ ! -f "$HOME/.cache/quickshell/foot-colors.ini" ]]; then
+if [[ ! -f "$HOME/.cache/quickshell/colors.json" ]] || [[ ! -f "$HOME/.cache/quickshell/foot-colors.ini" ]] || [[ ! -f "$HOME/.cache/quickshell/gtk4-colors.css" ]]; then
   bash "$REPO_DIR/scripts/apply-theme.sh" --theme oled
+fi
+ln -sfn "$HOME/.cache/quickshell/gtk4-colors.css" "$HOME/.config/gtk-4.0/gtk4-colors.css"
+
+# Persistir esquema oscuro global para GTK4 / Libadwaita
+if command -v gsettings >/dev/null 2>&1; then
+  if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
+  elif command -v dbus-run-session >/dev/null 2>&1; then
+    dbus-run-session -- gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
+  fi
+fi
+
+if [[ -f "$REPO_DIR/wallpapers/default-oled.jpg" ]] && [[ -z "$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print -quit)" ]]; then
+  cp "$REPO_DIR/wallpapers/default-oled.jpg" "$HOME/Pictures/Wallpapers/default-oled.jpg"
+fi
+
+if [[ ! -f "$HOME/.cache/quickshell/current-wallpaper" ]] || [[ ! -f "$(cat "$HOME/.cache/quickshell/current-wallpaper" 2>/dev/null || true)" ]]; then
+  if [[ -f "$HOME/Pictures/Wallpapers/default-oled.jpg" ]]; then
+    bash "$REPO_DIR/scripts/apply-theme.sh" --wallpaper "$HOME/Pictures/Wallpapers/default-oled.jpg"
+  fi
 fi
 
 ensure_service() {

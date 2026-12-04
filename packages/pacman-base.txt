@@ -15,6 +15,10 @@ networkmanager
 libnotify
 playerctl
 wl-clipboard
+nautilus
+gvfs
+adwaita-icon-theme
+hyprshot
 foot
 stow
 jq
