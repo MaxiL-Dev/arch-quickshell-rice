@@ -10,7 +10,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 
 ## 2. Entorno Actual de la VM (Auditado en Disco)
 - **Host:** Windows corriendo **VMware Workstation Pro** (UEFI, red NAT, aceleración 3D SVGA3D activada).
-- **Usuario / IP / Repo:** `mazi@mazi` | IP `192.168.174.128` | Repo en `~/arch-quickshell-rice`.
+- **Entorno de desarrollo en VM:** VMware Workstation Pro (UEFI, red NAT, aceleración 3D SVGA3D activada), repo en `~/arch-quickshell-rice` (resuelto dinámicamente en scripts vía `$HOME` / `readlink -f`).
 - **Snapshots existentes en VMware:**
   - `01-arch-clean`: Arch minimal + PipeWire + NetworkManager + SSH + `git` + `base-devel` (pendiente para prueba destructiva de `./install.sh`).
   - `02-hypr-base`: base con Hyprland funcionando.
@@ -20,8 +20,8 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
   - `pipewire 1:1.6.12-1`, `wireplumber 0.5.19-1`, `upower 1.91.5-1`, `networkmanager 1.58.1-3`.
   - `open-vm-tools 6:13.1.10-1`, `mesa 1:26.3.1-3`.
   - `foot 1.28.0-2`, `stow 2.4.1-1`, `jq 1.8.2-1`, `curl 8.23.0-2`, `hyprpaper 0.8.5-5`, `hyprsunset 0.4.0-3`, `hyprpolkitagent 0.2.0-4`, `brightnessctl`, `ddcutil`.
-  - `ttf-jetbrains-mono-nerd 3.5.1-2`, `noto-fonts-emoji 1:20260924-1`, `libnotify 0.8.9-1`, `grim 1.5.0-2`, `nautilus 51.2-1`, `gvfs 1.62.0-3`, `adwaita-icon-theme 51.0-1`, `hyprshot 1.3.0-4`, `playerctl 2.4.1-5`, `wl-clipboard 1:2.3.0-1`.
-  - **En `packages/pacman-base.txt` aún no instalado en esta VM:** `inter-font` (se instala ejecutando `./install.sh` o `sudo pacman -S --needed inter-font`).
+  - `ttf-jetbrains-mono-nerd 3.5.1-2`, `noto-fonts-emoji 1:20260924-1`, `adwaita-fonts`, `libnotify 0.8.9-1`, `grim 1.5.0-2`, `nautilus 51.2-1`, `gvfs 1.62.0-3`, `adwaita-icon-theme 51.0-1`, `hyprshot 1.3.0-4`, `playerctl 2.4.1-5`, `wl-clipboard 1:2.3.0-1`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `xdg-utils`.
+  - **En `packages/pacman-base.txt` pendientes de instalar en esta VM (cuando tenga red o al correr `./install.sh`):** `inter-font` (el shell cae limpiamente a `Adwaita Sans`) e `imagemagick` (`apply-theme.sh --lock-blur` cae limpiamente a `python3` + `libgdk_pixbuf-2.0.so.0`).
 
 ---
 
@@ -32,20 +32,20 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
    - Comandos dinámicos desde CLI/QML: `hyprctl eval 'hl.monitor(...)'` o `hyprctl dispatch 'hl.dsp....'`.
    - Terminal configurada: `foot`. La tecla `Super` funciona en VMware.
 2. **Workarounds exclusivos de VMware (solo en `profiles/vm.lua`):**
-   - Correr `qs` sin variables en VMware crashea con `wl_surface...attach: Invalid argument` por EGL/SVGA3D. Usar **`QT_QUICK_BACKEND=software qs`** y `cursor = { no_hardware_cursors = 1 }` **únicamente en `profiles/vm.lua`**, nunca en `desktop.lua` ni `laptop.lua`. Del mismo modo, GTK4/Libadwaita (`nautilus`) falla en SVGA3D con `Error 22 (Invalid argument) dispatching to Wayland display` si usa el renderer EGL/ngl por defecto, por lo que `profiles/vm.lua` exporta **`hl.env("GSK_RENDERER", "cairo")`** exclusivamente en VM.
+   - Correr `qs` sin variables en VMware crashea con `wl_surface...attach: Invalid argument` por EGL/SVGA3D. `scripts/start-shell.sh` detecta automáticamente entornos virtuales/software (`systemd-detect-virt --vm`, drivers DRM `vmwgfx`/`bochs-drm`/`qxl`/`vboxvideo`/`simpledrm`/`hyperv_drm` o renderer `llvmpipe`/`svga`) y exporta **`QT_QUICK_BACKEND=software`** solo en ese caso, manteniendo aceleración GPU nativa en `desktop` y `laptop`. Por su parte, `profiles/vm.lua` mantiene `cursor = { no_hardware_cursors = 1 }` y **`hl.env("GSK_RENDERER", "cairo")`** exclusivamente en VM (para que GTK4/Libadwaita y `nautilus` no fallen con `Error 22` en SVGA3D).
    - `Virtual-1` reporta `physical size (mm): 0x0` (Hyprland elegía `scale = 2` con `scale = "auto"`) y suele actualizar el modo preferido en DRM después del boot. `profiles/vm.lua` fija `scale = 1` y lee `/sys/class/drm/card0-Virtual-1/modes` al cargar y con un `hl.timer` one-shot (`2000 ms`).
    - **NO agregar `xf86-video-vmware`** (no existe en repos oficiales ni aplica a Wayland). Solo `open-vm-tools` y `mesa` en `packages/pacman-vm.txt`.
 3. **Compatibilidad con software rendering (`QT_QUICK_BACKEND=software`):**
    - No usar `MultiEffect` ni shaders GPU obligatorios en elementos siempre activos de la isla.
    - Resolver recortes redondeados, anillos e íconos vectoriales dinámicos con `Canvas` 2D CPU (`LeftSatellite` carátula `18x18` y `RightSatellite` anillo + Wi-Fi 3 arcos).
    - Evitar disparar `Canvas.requestPaint()` durante animaciones de hover: mantener tamaño fijo del `Canvas` y escalar un `Item` contenedor padre mediante `scale`.
-   - En `LockScreen.qml` y `MediaPopup.qml`, el fondo ambiental desenfocado se resuelve sin `MultiEffect` mediante `Image` de baja resolución (`sourceSize`) escalado por software + velo OLED.
+   - En `MediaPopup.qml`, el fondo ambiental desenfocado se resuelve sin `MultiEffect` mediante `Image` de baja resolución (`sourceSize: 24x24`) + velo OLED + máscara `Canvas` de 4 esquinas; en `LockScreen.qml`, mediante desenfoque gaussiano pre-renderizado en `~/.cache/quickshell/lock-wallpaper.jpg` (`magick` con fallback a `ffmpeg` o `python3` + `libgdk_pixbuf-2.0.so.0`) + velo OLED.
 4. **GNU Stow y backups seguros:**
    - Usar siempre `stow --no-folding` para no ensuciar el repo con `host.lua` o `settings.json`.
    - Al agregar archivos nuevos en `dotfiles/`, re-ejecutar `stow --no-folding --dir="$HOME/arch-quickshell-rice/dotfiles" --target="$HOME" --restow quickshell`.
    - En `install.sh`, `backup_if_real` verifica con `realpath` que el destino no resuelva dentro de `$REPO_DIR` antes de moverlo a `*.bak-*`.
 5. **Portabilidad y Git:**
-   - Nunca hardcodear el usuario `mazi` ni monitores de VM en archivos compartidos; usar `Quickshell.env("HOME")` / `os.getenv("HOME")`.
+   - Nunca hardcodear un nombre de usuario fijo ni monitores de VM en archivos compartidos; usar `Quickshell.env("HOME")` / `os.getenv("HOME")` / `$HOME`.
    - Mantener `.gitattributes` con `eol=lf` en `*.sh`, `*.qml`, `*.lua` y `.gitignore` excluyendo `**/.qmlls.ini`, `dotfiles/hypr/.config/hypr/host.lua` y `*.bak-*`.
 
 ---
@@ -53,15 +53,15 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 ## 4. Estado Actual Implementado (Auditado contra el Código)
 
 ### Infraestructura base
-- `install.sh` operativo e idempotente: autodetecta perfil (`vm`/`desktop`/`laptop`), instala listas de `packages/`, respalda archivos reales con `backup_if_real` (`realpath`), despliega con `stow --no-folding`, enlaza `~/.config/hypr/host.lua`, inicializa `~/.config/quickshell/settings.json` (con `reducedMotion: false`), aplica `--theme oled` y habilita servicios `systemd`.
-- `hyprland.lua` carga `~/.config/hypr/host.lua` y lanza `qs` una sola vez en `hl.on("hyprland.start", ...)` usando `host.qs_cmd`.
+- `install.sh` operativo e idempotente: autodetecta perfil (`vm`/`desktop`/`laptop`), instala listas de `packages/`, respalda archivos reales y limpia symlinks rotos antes de desplegar con `stow --no-folding`, aplica `chmod +x` a scripts, enlaza `~/.config/hypr/host.lua`, inicializa `~/.config/quickshell/settings.json` (con `reducedMotion: false`), ejecuta `scripts/apply-theme.sh --theme oled`, configura esquema oscuro GTK4 (`gsettings` + `gtk-4.0/settings.ini`), permisos de brillo (`video`, `i2c`, `/etc/modules-load.d/i2c-dev.conf`) y habilita servicios `systemd`.
+- `hyprland.lua` carga `~/.config/hypr/host.lua` y en `hl.on("hyprland.start", ...)` invoca `scripts/start-shell.sh`, que exporta variables Wayland/XDG a D-Bus (`dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP ...`), inicializa tema/caché si falta (`colors.json`, `foot-colors.ini`, `gtk4-colors.css`), lanza `hyprsunset`, inicia `hyprpaper` solo en hardware real (dejando que `WallpaperBackground.qml` actúe de fallback limpio en VM o si `hyprpaper` no corre) y arranca `qs` sin duplicados (con `QT_QUICK_BACKEND=software` solo en VM). Quickshell registra el agente Polkit nativo (`PolkitView.qml`), por lo que no se lanzan daemons conflictivos (`dunst`, `mako`, `waybar`, `hyprlock`, ni `hyprpolkitagent` en paralelo).
 
 ### Estética OLED y tipografía
 - **Paleta OLED (`Theme.qml` + `themes/oled.json`):** fondo `#000000` opaco (`opacity: 1.0`), sin borde exterior en reposo (`border.width: 0`, `border.color: "transparent"`), tiles internos `#141416`, hover `#1F1F23`, divisores/tracks `#262626`, texto/íconos principales `#EAE3D2`, texto secundario `#9C968B`, acento por defecto `#4FD1A5`, alerta `#D96B6B`.
 - **Tipografía:** `Theme.fontFamily: "Inter"` para reloj y textos de UI; `Theme.iconFontFamily: "JetBrainsMono Nerd Font"` exclusivo para íconos Nerd Font y `foot`.
 - **Geometría base (`Config.qml` + `IslandWindow.qml`):** altura unificada `34px`, píldora central `92x34` (`radius: 17`) mostrando únicamente `HH:mm` centrado en `idle`, separación de `8px` entre satélites y margen superior `8px`.
 - **Satélites:**
-  - `LeftSatellite.qml` (`34x34`, `#000000` sin borde; al hacer clic izquierdo se expande vía morphing hacia la izquierda/abajo hasta `396x184`, `radius: 26`, `#000000` sin borde, albergando `MediaPopup.qml` mientras la píldora central del reloj y `RightSatellite` permanecen visibles a la derecha alineados arriba): `surface` anclada con `anchors.right: parent.right` sobre animación única en `implicitWidth`/`implicitHeight` (`420ms`/`360ms` `BezierSpline`) manteniendo los `8px` de separación sin hueco ni recorte vertical en `PanelWindow` al colapsar; colapsado muestra carátula `18x18` redondeada (`r = 4`) por `Canvas` cuando `MediaService.artUrl` existe, o ícono musical `13px` discreto.
+  - `LeftSatellite.qml` (`34x34`, `#000000` sin borde; al hacer clic izquierdo se expande vía morphing hacia la izquierda/abajo hasta `396x206`, `radius: 26`, `#000000` sin borde, albergando `MediaPopup.qml` mientras la píldora central del reloj y `RightSatellite` permanecen visibles a la derecha alineados arriba): `surface` anclada con `anchors.right: parent.right` sobre animación única en `implicitWidth`/`implicitHeight` (`420ms`/`360ms` `BezierSpline`) manteniendo los `8px` de separación sin hueco ni recorte vertical en `PanelWindow` al colapsar; colapsado muestra la carátula girando estilo vinilo (`Image` `22x22` + máscara anular `Canvas` `#000000` `34x34` + eje central `5x5` y `RotationAnimation` de `13000 ms` pausada al pausar y detenida al expandir) o el glifo musical `"󰎈"` `13px` cuando no hay carátula/pista.
   - `RightSatellite.qml` (`34x34`, `#000000` sin borde; al hacer clic izquierdo se expande vía morphing a `392x494`, `radius: 26`, `#000000` sin borde, albergando `ControlCenterPopup.qml` mientras `LeftSatellite` y la píldora central del reloj permanecen visibles arriba a la izquierda):
     - **Mitad superior (`194°` → `346°`, `152°`):** indicador de batería (`152°` completo en `#EAE3D2` en `desktop`/`vm`, y track `#262626` + carga `#EAE3D2` proporcional a `animatedBatteryPercent` en `laptop` con `Behavior` `360ms` `OutQuint`).
     - **Mitad inferior (`166°` → `14°`, `152°`):** hasta 5 workspaces de Hyprland (excluye `id <= 0`, incluye ocupados + enfocado ordenados por `id`) distribuidos proporcionalmente con `gap = 16°` (`segAngle = (152 - 16 * (N - 1)) / N`): `#4FD1A5` para el actual y `#EAE3D2` para ocupados. Animados sobre `Canvas` mediante modelo reactivo (`wsModel` + `Repeater` oculto): `startAngle`/`sweepAngle` (`360ms` `BezierSpline`), `arcOpacity` (`280ms` `OutCubic`), `arcColor` (`300ms` `OutCubic`) y salida diferida (`exiting: true`, remoción a `~380ms`) sin repintar en reposo ni durante el hover.
@@ -82,7 +82,27 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
   - **Cierre rápido universal:** clic fuera de las islas (scrim transparente) o tecla `Esc` cierran directo a `"idle"`.
 - **Expansión en dos clics de la isla central en español (`420ms` `BezierSpline` + fade `240ms`, satélites siempre visibles arriba):**
   1. **1er clic (`clockWeek`, `248x112`, `radius: 24`):** reloj `HH:mm` (`23px`) + tira semanal de 7 días (`hoy - 3` .. `hoy + 3`, hoy en cápsula `#141416` con día en `#4FD1A5`, domingos en `#D96B6B`, fade por opacidad `1.0 / 0.85 / 0.45 / 0.15`).
-  2. **2do clic (`calendar`, `296x274`, `radius: 24`):** cabecera `← <Mes> <Año> →` (`28x28`, `#121214`), grilla fija `6x7` (`D L M X J V S`, `#EAE3D2` en el mes, `#424246` fuera del mes, círculo `#4FD1A5` en hoy).
+  2. **2do clic (`calendar`, `294x322`, `radius: 24`):** bloque centrado de `262px` con cabecera `󰅁 <Mes> <Año> 󰅂` (`28x28`, `Theme.navButtonBg`), cabeceras fijas `34x24` (`D L M X J V S`) y grilla fija `6x7` de 42 celdas `34x34` (`#EAE3D2` en el mes, `Theme.dayOutOfMonth` fuera del mes, círculo `30x30` `Theme.colors.accent` en hoy).
+
+### Endpoints IPC reales (`IpcRouter.qml` + `DisplayService.qml`)
+- **Target `"island"` (`core/IpcRouter.qml`):**
+  - `qs ipc call island toggleLauncher`
+  - `qs ipc call island togglePower`
+  - `qs ipc call island toggleControlCenter`
+  - `qs ipc call island toggleThemes`
+  - `qs ipc call island toggleWallpapers`
+  - `qs ipc call island toggleClockWeek`
+  - `qs ipc call island toggleCalendar`
+  - `qs ipc call island toggleMedia`
+  - `qs ipc call island lock`
+  - `qs ipc call island openSettings`
+  - `qs ipc call island toggleGameMode`
+  - `qs ipc call island toggleNightLight`
+  - `qs ipc call island brightnessUp`
+  - `qs ipc call island brightnessDown`
+  - `qs ipc call island close`
+- **Target `"brightness"` (`services/DisplayService.qml`):**
+  - `qs ipc call brightness up` / `down` / `set <percent>` / `toggleNightLight` / `refresh`
 
 ---
 
@@ -105,14 +125,19 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
     │   ├── desktop.lua
     │   └── laptop.lua
     ├── themes/
-    │   ├── oled.json
     │   ├── catppuccin.json
     │   ├── everforest.json
     │   ├── gruvbox-material.json
+    │   ├── horizon.json
+    │   ├── industrial.json
     │   ├── kanagawa.json
+    │   ├── nord.json
+    │   ├── oled.json
+    │   ├── rose-pine.json
     │   └── tokyo-night.json
     ├── scripts/
-    │   └── apply-theme.sh
+    │   ├── apply-theme.sh
+    │   └── start-shell.sh
     └── dotfiles/
         ├── hypr/.config/hypr/
         │   └── hyprland.lua
@@ -153,7 +178,8 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
                 │   ├── IdlePill.qml
                 │   ├── IslandWindow.qml
                 │   ├── LeftSatellite.qml
-                │   └── RightSatellite.qml
+                │   ├── RightSatellite.qml
+                │   └── ScreenFilterOverlay.qml
                 ├── calendar/CalendarPopup.qml
                 ├── controlcenter/
                 │   ├── BluetoothSubmenu.qml
@@ -189,13 +215,13 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 - [x] **Módulo 2 — Servicios del Sistema:** implementados `AudioService`, `MediaService`, `NetworkService`, `BluetoothService`, `DisplayService` (con `hyprctl eval` en 0.57.2, cascada de brillo en 3 niveles `brightnessctl` [5%–100%, `-c backlight`] → `ddcutil` [`--bus <N>`, debounce `300ms`] → `hyprsunset gamma` [20%–100%, debounce `80ms`] y Luz Nocturna vía `hyprsunset` `2500–6000 K` persistida en `~/.cache/quickshell/display-state.json` preservando `gamma` al apagar; sobre `Virtual-1`/`vmwgfx`, donde `aquamarine` reporta `no ctm prop support` por ausencia de propiedad DRM `CTM`, `ScreenFilterOverlay.qml` aplica el respaldo visual click-through `WlrLayer.Overlay` sin shaders manteniendo el estado sincronizado), `NotificationService`, `SystemInfo`, `PowerProfileAdapter`, `ThemeWallpaperService`.
   - [ ] **Pendiente Módulo 2:** probar en hardware real `laptop` (`brightnessctl`, `powerprofilesctl`, `BluetoothService`) y `desktop` (`ddcutil` y CTM nativo de `hyprsunset`). *(Validado en VM `Virtual-1`: `hyprsunset 0.4.0`, persistencia en `~/.cache/quickshell/display-state.json`, límite `20%–100%` y preservación de brillo al apagar Luz Nocturna).*
 - [x] **Módulo 3 — Popups Contextuales (`MediaPopup`, `CalendarPopup`) y `MediaService`:** reproductor OLED con morphing desde `LeftSatellite` (`396×206` en `LeftSatellite` e `IslandWindow`, marco `#000000` sin tarjeta gris interna cuando no hay carátula/reproducción; con carátula activa renderiza fondo ambiental difuminado por software `sourceSize: 24x24` + velo `#0B0E0E` recortado en 4 esquinas por `Canvas`), `MediaPopup` (`keepLoaded: enabled || visible`, `cache: false` y limpieza de `source` + `Canvas.unloadImage()` al cerrar o sin reproductor activo), carátula frontal `116×116` centrada verticalmente mediante `Image` oculto (`coverSource`, `sourceSize: 160×160`, `asynchronous`, `cache: false`) dibujado en `Canvas` con `ctx.clearRect`, path `radius: 12`, `ctx.clip()` y recorte centrado (`PreserveAspectCrop`) para mantener esquinas transparentes sobre el fondo difuminado sin puntas negras bajo `QT_QUICK_BACKEND=software`, columna derecha `spacing: 6` con metadatos (`spacing: 2`, `Theme.fonts.ui`, `font.italic: false`) + selector de reproductor `cyclePlayer()`, barra seek `4px` / indicador `En vivo`, controles `Anterior`/`Play-Pausa` (`38×38`)/`Siguiente` con margen inferior limpio, detección y priorización MPRIS de `Spotify` y `YouTube` en navegador limpiando `" - YouTube"`, sincronización real de `position` contra D-Bus (`busctl --user get-property ... Position`) al abrir `"media"`, en `_posTimer` cada 1s y con refresco diferido `150ms`/`450ms` tras `previous()`/`next()`/`togglePlayPause()`/`seek()` para evitar desfasaje al reiniciar pistas en Spotify, y estado vacío OLED puro centrado directamente sobre `#000000` cuando `!MediaService.hasActivePlayer` con botón circular `48×48` de Spotify (`Theme.colors.accent`, lanzamiento desacoplado nativo/Flatpak/`xdg-open`) + `TapHandler` de clic derecho. `CalendarPopup` (`294×322` en `IslandWindow`) usa un bloque centrado de `262px` con margen simétrico de `16px`, navegación de mes consistente con chevrones `"󰅁"` / `"󰅂"` (`Theme.iconFontFamily`, `15px`), cabeceras fijas de `34×24` y grilla fija de 42 celdas `34×34` (`columnSpacing: 4`, `rowSpacing: 4`) con el círculo de día actual `30×30` (`radius: 15`) centrado sin alterar el alineamiento.
-- [x] **Módulo 4 — Control Center y Submenús (`ControlCenterPopup`, `WifiSubmenu`, `BluetoothSubmenu`, `SoundSubmenu`, `DisplaySubmenu`, `NotificationList`):** vista principal OLED rediseñada con morphing desde `RightSatellite` (`392x494` fijo y unificado entre vista principal y los 4 submenús, `#161514`, 4 píldoras `Wi-Fi`/`No molestar`/`Bluetooth`/`Modo Juego`, botones `Bloquear`/`Luz Nocturna`, sliders `Sonido`/`Pantalla` `#0A0A0A` + `#4FD1A5` y `NotificationList` con avatar `#1E352F` y `Limpiar todo`); **bloque completo de submenús OLED del Control Center completado** (`WifiSubmenu`, `BluetoothSubmenu`, `SoundSubmenu` y `DisplaySubmenu` en español con scroll interno contenido en `392x494`, `DisplayService` sobre `hyprctl monitors -j` + `hyprctl eval 'hl.monitor(...)'`, brillo por monitor con cascada `brightnessctl` → `ddcutil` → `hyprsunset gamma` sincronizado entre Control Center y `DisplaySubmenu`, selector inline de `availableModes`, escala `1.0×..2.0×` y `Luz Nocturna` con `hyprsunset` `2500–6000 K` sincronizada), `TapHandler` de clic derecho y `SystemInfo.applyGameModeHypr` actualizado a `hyprctl eval`.
+- [x] **Módulo 4 — Control Center y Submenús (`ControlCenterPopup`, `WifiSubmenu`, `BluetoothSubmenu`, `SoundSubmenu`, `DisplaySubmenu`, `NotificationList`):** vista principal OLED con morphing desde `RightSatellite` (`392x494` fijo y unificado entre vista principal y los 4 submenús, todos los tokens reactivos vía `Theme.surface`, `Theme.surfaceHover`, `Theme.trackBg`, `Theme.border`, `Theme.accent`, `Theme.fg`/`Theme.fgMuted`, 4 píldoras `Wi-Fi`/`No molestar`/`Bluetooth`/`Modo Juego`, botones `Bloquear`/`Luz Nocturna`, sliders `Sonido`/`Pantalla` y `NotificationList` con avatar en tint de `Theme.accent` y `Limpiar todo`); **bloque completo de submenús OLED del Control Center completado** (`WifiSubmenu`, `BluetoothSubmenu`, `SoundSubmenu` y `DisplaySubmenu` en español con scroll interno contenido en `392x494`, `DisplayService` sobre `hyprctl monitors -j` + `hyprctl eval 'hl.monitor(...)'`, brillo por monitor con cascada `brightnessctl` → `ddcutil` → `hyprsunset gamma` sincronizado entre Control Center y `DisplaySubmenu`, selector inline de `availableModes`, escala `1.0×..2.0×` y `Luz Nocturna` con `hyprsunset` `2500–6000 K` sincronizada), `TapHandler` de clic derecho y `SystemInfo.applyGameModeHypr` actualizado a `hyprctl eval`.
   - [ ] **Pendiente Módulo 4:** probar `WifiSubmenu`, `BluetoothSubmenu` y brillo/Night Light de `DisplaySubmenu` con hardware real en laptop/desktop, y `SoundSubmenu` con múltiples streams de audio.
 - [x] **Módulo 5 — Vistas Morphing (`LauncherView`, `PowerMenuView`, `OsdView`, `NotificationToastView`, `PolkitView`):**
   - [x] **Módulo 5.1 (`LauncherView`):** launcher OLED (`#000000`, `radius: 26`, `border.width: 0`, `Config.launcherWidth: 460`, `Config.launcherRowHeight: 54`, `Config.launcherVisibleRows: 6`) con morphing desde la isla central manteniendo visibles ambos satélites, altura dinámica según resultados, barra `Buscar...`, divisor `#1F1E1C`, fila seleccionada `#21201E` + barra vertical `#4FD1A5`, ícono `34x34` + descripción opcional, orden/filtrado inteligente sobre `DesktopEntries.applications`, navegación `Up`/`Down`/`Ctrl+P`/`Ctrl+N`/`Enter`/`Esc`/clic derecho y `SUPER + R` vía `qs ipc call island toggleLauncher`.
   - [x] **Módulo 5.2 (`PowerMenuView`):** menú de energía OLED (`500×150`, `#000000` sin borde exterior, `radius: 26`, satélites visibles arriba, foco `Exclusive`, fade `220ms OutCubic`) en español (`Energía · <acción>`, 5 tarjetas icon-only `#161514` `radius: 18` × `84px` sin texto interno: `Bloquear`/`Suspender`/`Cerrar sesión`/`Reiniciar`/`Apagar`, círculo `40×40` `#262523` → acento/urgente con ícono `#000000`, selección `#21201E` + `scale: 1.03` + borde `1.5px` animado `220ms OutCubic`), navegación `Left`/`Right`/`H`/`L`/`Tab`/`Shift+Tab`/hover, confirmación en dos pasos para `Cerrar sesión`/`Reiniciar`/`Apagar` cancelable con clic derecho/`Esc`/cambio de tarjeta, y ejecución desacoplada (`Quickshell.execDetached`).
   - [x] **Módulo 5.3 (`NotificationToastView` + `NotificationService`):** cápsula OLED pura (`360×68`, `radius: 34`, `#000000`, `border.width: 0`, fade `220ms OutCubic`, `QT_QUICK_BACKEND=software` sin shaders) manteniendo visibles `LeftSatellite` y `RightSatellite` arriba (`Qt.AlignTop`, `spacing: 8`, morphing `420ms BezierSpline`) y sin interrumpir vistas interactivas abiertas (guarda siempre en `history`); layout `RowLayout` (`16px` horizontal, `spacing: 12`) con avatar circular `38×38` (`#1E1D1B` sin borde: imagen/ícono por `Canvas`/`IconImage` o inicial en `Theme.accent` `14px Bold` `Theme.fonts.ui`), bloque de texto `Theme.fonts.ui` (`appName` `11px Medium #8E887E`, `summary` `13px DemiBold #EAE3D2`, `body` `11px Normal #8E887E` oculto si está vacío) sin hora ni botón `×`; clic derecho cierra de inmediato a `"idle"`, clic izquierdo invoca la acción `"default"` si existe o abre Control Center, auto-ocultado `4500ms` pausado en hover y respeto a DND (validado con `notify-send` + `grim`), liberando `bitmapProbe` (`cache: false`) y `avatarCanvas.unloadImage()` al cerrarse (`!keepLoaded`).
-  - [ ] **Pendiente Módulo 5:** instalar `wl-clipboard` en VM y verificar flujo interactivo de `PolkitView` frente a `hyprpolkitagent`.
+  - [ ] **Pendiente Módulo 5:** verificar flujo interactivo de `PolkitView` frente a `hyprpolkitagent`.
 - [x] **Módulo 6 — Lock Screen Nativo (`LockScreen.qml` con `WlSessionLock` + `Pam`):** rediseño OLED compatible con `QT_QUICK_BACKEND=software` (sin `MultiEffect` ni shaders): fondo con desenfoque gaussiano real pre-renderizado en `~/.cache/quickshell/lock-wallpaper.jpg` (`1600×900`, escritura atómica `mktemp` + `mv` generada asíncronamente en segundo plano por `scripts/apply-theme.sh --lock-blur` usando `magick` de `imagemagick` —en `packages/pacman-base.txt`—, con fallback a `ffmpeg` o `python3` + `libgdk_pixbuf-2.0.so.0` de 3 pasadas si `magick` aún no está instalado; auto-generado al iniciar `qs` si falta) expuesto reactivamente mediante `ThemeWallpaperService.lockWallpaperUrl` + `lockWallpaperRevision` (`source: root.locked ? ... : ""`, `cache: false`, `fillMode: Image.PreserveAspectCrop`, `smooth: true` a resolución completa sin reducir `sourceSize`) + velo `#73000000`→`#8C000000` (fallback `#000000` si no hay wallpaper); píldora superior centrada estilo Dynamic Island (`height: 34`, `radius: 17`, `#000000` sin borde, red en español `Ethernet`/SSID/`Sin conexión` + batería en laptop + media activa); bloque central `Theme.fonts.ui` (`88px` `DemiBold` `-2` `HH:mm` + fecha española `DateUtils.formatLongDate` en `16px` `78%`); bloque inferior con avatar `38×38` `#161514` + usuario + cápsula de contraseña `300×46` (`radius: 23`, `#000000`, foco automático al bloquear, `Contraseña...`, botón circular `32×32` `#1F1E1C` con chevron `"󰅂"` `#7A766F` en vacío → `Theme.colors.accent` con `#000000` al escribir usando `Theme.iconFontFamily` unificado con el Control Center, shake + borde `1.5px` `Theme.urgent` temporal y mensaje `Contraseña incorrecta` / `Verificando...` en altura fija `20px`), desbloqueo limpio vía `root.locked = false` sin `TypeError` y fade de entrada (`360ms OutQuint`).
   - [ ] **Pendiente Módulo 6:** probar desbloqueo real (`Super + L` / candado / IPC) en sesión interactiva con contraseña incorrecta y contraseña real, más un wallpaper presente en `~/Pictures/Wallpapers/`.
 - [x] **Módulo 7 — Switchers Visuales (`themes/*.json`, `apply-theme.sh`, `ThemePickerView`, `WallpaperPickerView`):**
@@ -240,7 +266,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 | | `XF86MonBrightnessUp` / `Down` (`locked`, `repeating`) | `qs ipc call island brightnessUp` / `brightnessDown` (fallback `brightnessctl -c backlight`) |
 | | `XF86AudioPlay` / `Pause` / `Next` / `Prev` (`locked`) | `playerctl play-pause` / `next` / `previous` |
 
-  - [ ] **Pendiente Módulo 9:** instalar `inter-font` en la VM actual (`sudo pacman -S --needed inter-font`), actualizar `README.md` con los últimos cambios (tema `oled`, 2 clics `clockWeek`/`calendar`, `inter-font`, Nautilus OLED y tabla de atajos), probar hover del mouse en GUI sobre los 3 elementos de la isla y ejecutar prueba destructiva limpia de `./install.sh` desde el snapshot `01-arch-clean`.
+  - [ ] **Pendiente Módulo 9:** probar en hardware real (`laptop`/`desktop`) y ejecutar prueba destructiva limpia de `./install.sh` desde el snapshot `01-arch-clean` (instalando también `inter-font` e `imagemagick` en línea).
 
 ---
 
@@ -253,9 +279,10 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
    export HYPRLAND_INSTANCE_SIGNATURE="$(ls -1 "$XDG_RUNTIME_DIR/hypr" | head -n 1)"
    ```
    Para relanzar Quickshell persistente dentro de la sesión:
-   `pkill -x qs; sleep 0.4; hyprctl dispatch 'hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software qs")'`
+   `./scripts/start-shell.sh --restart`
 3. **Validaciones obligatorias antes de cada commit:**
-   - `bash -n install.sh` y `bash -n scripts/apply-theme.sh` si se tocaron scripts.
+   - `bash -n install.sh scripts/*.sh` si se tocaron scripts.
+   - `jq empty themes/*.json` si se tocaron temas.
    - `hyprctl configerrors` vacío si se tocó `hyprland.lua` o `profiles/*.lua`.
    - `qs log` sin errores ni warnings de QML/bindings tras recargar `qs`.
    - Commits limpios y atómicos con formato convencional (`feat(...)`, `fix(...)`, `style(...)`, `polish(...)`, `docs(...)`).
