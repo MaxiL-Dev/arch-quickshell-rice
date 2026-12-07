@@ -127,7 +127,14 @@ Scope {
                     easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                 }
             }
-            readonly property bool satellitesFitWideSwitcher: (screenScope.modelData.width || 1280) >= (targetWidthFor("wallpaperPicker") + 108)
+            readonly property real uiScale: Config.islandScale
+            readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
+            readonly property int effectiveCollapsedWidth: Math.round(Config.islandCollapsedWidth * uiScale)
+            readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
+            readonly property int gameClockW: Math.round(Math.min(Config.islandCollapsedWidth, 68) * uiScale)
+            readonly property int gamePopupY: Math.round((Config.gameModeBarHeight + Config.gameModePopupGap) * uiScale)
+
+            readonly property bool satellitesFitWideSwitcher: (screenScope.modelData.width || 1280) >= (targetWidthFor("wallpaperPicker") + Math.round(108 * uiScale))
             readonly property bool showSatellitesHere: !isExpandedHere
                 || modeHere === "clockWeek"
                 || modeHere === "calendar"
@@ -141,56 +148,62 @@ Scope {
             function targetWidthFor(mode) {
                 switch (mode) {
                 case "launcher":
-                    return Config.launcherWidth
+                    return Math.round(Config.launcherWidth * uiScale)
                 case "controlCenter":
-                    return 440
+                    return Math.round(392 * uiScale)
                 case "clockWeek":
-                    return 248
+                    return Math.round(248 * uiScale)
                 case "calendar":
-                    return 294
+                    return Math.round(294 * uiScale)
                 case "media":
-                    return 400
+                    return Math.round(396 * uiScale)
                 case "powerMenu":
-                    return 392
+                    return Math.round(392 * uiScale)
                 case "themePicker":
-                case "wallpaperPicker":
-                    return Math.min(780, Math.max(300, (screenScope.modelData.width || 1280) - 140))
+                case "wallpaperPicker": {
+                    const maxBase = Math.max(300, Math.round((screenScope.modelData.width || 1280) / uiScale) - 140)
+                    return Math.round(Math.min(780, maxBase) * uiScale)
+                }
                 case "polkit":
-                    return 420
+                    return Math.round(420 * uiScale)
                 case "osd":
-                    return 290
+                    return Math.round(290 * uiScale)
                 case "toast":
-                    return 360
+                    return Math.round(360 * uiScale)
                 default:
-                    return isIdleHovered ? 112 : Config.collapsedWidth
+                    return Config.gameMode
+                        ? gameClockW
+                        : (isIdleHovered ? (effectiveCollapsedWidth + Math.round(20 * uiScale)) : effectiveCollapsedWidth)
                 }
             }
 
             function targetHeightFor(mode) {
                 switch (mode) {
                 case "launcher":
-                    return launcherView.desiredHeight
+                    return Math.round(launcherView.desiredHeight * uiScale)
                 case "controlCenter":
-                    return Math.min((screenScope.modelData.height || 900) - 48, Math.max(460, Config.expandedHeight + 80))
+                    return Math.min((screenScope.modelData.height || 900) - 48, Math.max(Math.round(460 * uiScale), Math.round((Config.expandedHeight + 80) * uiScale)))
                 case "clockWeek":
-                    return 112
+                    return Math.round(112 * uiScale)
                 case "calendar":
-                    return 322
+                    return Math.round(322 * uiScale)
                 case "media":
-                    return 206
+                    return Math.round(206 * uiScale)
                 case "powerMenu":
-                    return 160
+                    return Math.round(160 * uiScale)
                 case "themePicker":
                 case "wallpaperPicker":
-                    return 224
+                    return Math.round(224 * uiScale)
                 case "polkit":
-                    return 240
+                    return Math.round(240 * uiScale)
                 case "osd":
-                    return 58
+                    return Math.round(58 * uiScale)
                 case "toast":
-                    return 68
+                    return Math.round(68 * uiScale)
                 default:
-                    return Config.gameMode ? 26 : (isIdleHovered ? 44 : Config.collapsedHeight)
+                    return Config.gameMode
+                        ? gameBarH
+                        : (isIdleHovered ? (effectiveHeight + Math.round(10 * uiScale)) : effectiveHeight)
                 }
             }
 
@@ -218,17 +231,19 @@ Scope {
                 id: islandWin
                 screen: screenScope.modelData
 
+                readonly property int idleThresholdH: screenScope.effectiveHeight + Math.round(20 * screenScope.uiScale)
+
                 anchors { top: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: Config.gameMode
-                    ? 26
-                    : (Config.collapsedHeight + (Config.notchMode ? 0 : Config.edgeGap))
+                    ? screenScope.gameBarH
+                    : (screenScope.effectiveHeight + (Config.notchMode ? 0 : Config.islandTopGap))
 
-                implicitHeight: (screenScope.isExpandedHere || stageSlot.height > 54 || leftSat.height > 54 || rightSat.height > 54)
-                    ? Math.min((screenScope.modelData.height || 900) - 24, 580)
+                implicitHeight: (screenScope.isExpandedHere || stageSlot.height > idleThresholdH || leftSat.height > idleThresholdH || rightSat.height > idleThresholdH)
+                    ? Math.min((screenScope.modelData.height || 900) - 16, Math.round(620 * Math.max(1.0, screenScope.uiScale)) + (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)))
                     : ((Config.gameMode && screenScope.gameProgress > 0.99)
-                        ? 26
-                        : ((Config.notchMode ? 0 : Config.edgeGap) + 60))
+                        ? screenScope.gameBarH
+                        : ((Config.notchMode ? 0 : Config.islandTopGap) + Math.max(60, screenScope.effectiveHeight + Math.round(26 * screenScope.uiScale))))
 
                 color: "transparent"
                 WlrLayershell.layer: (Core.ShellState.isInteractive || Core.ShellState.needsKeyboardFocus)
@@ -312,18 +327,23 @@ Scope {
                         x: 0
                         y: 0
                         width: Config.gameMode ? focusScope.width : 0
-                        height: Config.gameMode ? 26 : 0
+                        height: Config.gameMode ? screenScope.gameBarH : 0
                     }
 
                     Item {
                         id: clusterHitRegion
+                        readonly property bool leftHitActive: leftSat.visible && leftSat.opacity > 0.01 && leftSat.width > 0
+                        readonly property bool rightHitActive: rightSat.visible && rightSat.opacity > 0.01 && rightSat.width > 0
                         readonly property real minLeft: {
                             if (Config.gameMode && screenScope.isExpandedHere) {
                                 if (leftSat.isActive) return leftSat.x
                                 if (rightSat.isActive) return rightSat.x
                                 return stageSlot.x
                             }
-                            return Math.min(stageSlot.x, leftSat.visible ? leftSat.x : stageSlot.x)
+                            let left = stageSlot.x
+                            if (leftHitActive) left = Math.min(left, leftSat.x)
+                            if (rightHitActive) left = Math.min(left, rightSat.x)
+                            return left
                         }
                         readonly property real maxRight: {
                             if (Config.gameMode && screenScope.isExpandedHere) {
@@ -331,24 +351,24 @@ Scope {
                                 if (rightSat.isActive) return rightSat.x + rightSat.width
                                 return stageSlot.x + stageSlot.width
                             }
-                            return Math.max(
-                                stageSlot.x + stageSlot.width,
-                                rightSat.visible ? (rightSat.x + rightSat.width) : (stageSlot.x + stageSlot.width)
-                            )
+                            let right = stageSlot.x + stageSlot.width
+                            if (leftHitActive) right = Math.max(right, leftSat.x + leftSat.width)
+                            if (rightHitActive) right = Math.max(right, rightSat.x + rightSat.width)
+                            return right
                         }
                         readonly property real maxBottom: Math.max(
                             stageSlot.y + stageSlot.height,
-                            leftSat.visible ? (leftSat.y + leftSat.height) : 0,
-                            rightSat.visible ? (rightSat.y + rightSat.height) : 0
+                            leftHitActive ? (leftSat.y + leftSat.height) : 0,
+                            rightHitActive ? (rightSat.y + rightSat.height) : 0
                         )
-                        x: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : (minLeft - 12)
-                        y: (Config.gameMode && screenScope.isExpandedHere) ? 30 : 0
-                        width: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : (maxRight - minLeft + 24)
+                        x: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : Math.max(0, minLeft - 12)
+                        y: (Config.gameMode && screenScope.isExpandedHere) ? (screenScope.gameBarH + 2) : 0
+                        width: (Config.gameMode && !screenScope.isExpandedHere) ? 0 : (maxRight - Math.max(0, minLeft - 12) + 12)
                         height: (Config.gameMode && !screenScope.isExpandedHere)
                             ? 0
                             : (Config.gameMode && screenScope.isExpandedHere
-                                ? Math.max(0, maxBottom - 30 + 12)
-                                : Math.max(maxBottom, 56))
+                                ? Math.max(0, maxBottom - (screenScope.gameBarH + 2) + 12)
+                                : Math.max(maxBottom, screenScope.effectiveHeight + Math.round(22 * screenScope.uiScale)))
                     }
 
                     Item {
@@ -356,9 +376,12 @@ Scope {
                         anchors.fill: parent
                         clip: false
 
-                        readonly property int topOffset: Math.round((Config.notchMode ? 0 : Config.edgeGap) * (1.0 - screenScope.gameProgress))
-                        readonly property real centerClockX: (islandCluster.width - Config.collapsedWidth) / 2
-                        property real satGap: screenScope.isIdleHovered ? 12 : 8
+                        readonly property int topOffset: Math.round((Config.notchMode ? 0 : Config.islandTopGap) * (1.0 - screenScope.gameProgress))
+                        readonly property real centerClockX: (islandCluster.width - screenScope.gameClockW) / 2
+                        readonly property real gameSatGap: Math.round(Config.gameModeClusterGap * screenScope.uiScale)
+                        property real satGap: screenScope.isIdleHovered
+                            ? Math.round((Config.islandSatelliteGap + 4) * screenScope.uiScale)
+                            : Math.round(Config.islandSatelliteGap * screenScope.uiScale)
 
                         Behavior on satGap {
                             NumberAnimation {
@@ -372,9 +395,9 @@ Scope {
                         Rectangle {
                             id: gameTopBar
                             x: 0
-                            y: Config.gameMode ? 0 : -26
+                            y: Config.gameMode ? 0 : -screenScope.gameBarH
                             width: islandCluster.width
-                            height: 26
+                            height: screenScope.gameBarH
                             radius: 0
                             border.width: 0
                             color: "#000000"
@@ -401,15 +424,16 @@ Scope {
                         LeftSatellite {
                             id: leftSat
                             readonly property real normalX: stageSlot.x - islandCluster.satGap - width
-                            readonly property real gameX: Math.max(10, islandCluster.centerClockX - islandCluster.satGap - width)
+                            readonly property real gameX: Math.max(10, islandCluster.centerClockX - islandCluster.gameSatGap - width)
                             x: normalX + (gameX - normalX) * screenScope.gameProgress
-                            y: (Config.gameMode && leftSat.isActive) ? 34 : islandCluster.topOffset
+                            y: (Config.gameMode && leftSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: leftSat.implicitWidth
                             height: leftSat.implicitHeight
                             z: leftSat.isActive ? 4 : 2
-                            maxPopupWidth: Math.min(396, Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            maxPopupWidth: Math.min(Math.round(396 * screenScope.uiScale), Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            maxPopupHeight: Math.round(206 * screenScope.uiScale)
                             activeOnScreen: screenScope.modeHere === "media"
-                            visible: screenScope.showSatellitesHere && leftSat.shouldShow
+                            visible: screenScope.showSatellitesHere && (leftSat.shouldShow || leftSat.opacity > 0.01)
 
                             Behavior on y {
                                 NumberAnimation {
@@ -423,7 +447,7 @@ Scope {
                         Item {
                             id: stageSlot
                             x: (islandCluster.width - width) / 2
-                            y: (Config.gameMode && screenScope.isStageExpandedHere) ? 34 : islandCluster.topOffset
+                            y: (Config.gameMode && screenScope.isStageExpandedHere) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: stageContainer.implicitWidth
                             height: stageContainer.y + stageContainer.implicitHeight
                             z: screenScope.isStageExpandedHere ? 3 : 2
@@ -441,27 +465,25 @@ Scope {
 
                                 readonly property int targetW: screenScope.targetWidthFor(screenScope.stageModeHere)
                                 readonly property int targetH: screenScope.targetHeightFor(screenScope.stageModeHere)
+                                readonly property int effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * screenScope.uiScale), Math.round(targetH / 2))
+                                readonly property int collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
+                                    ? Math.round(targetH / 2)
+                                    : Math.min(Math.round(targetH / 2), effectiveCollapsedRadius + (screenScope.isIdleHovered ? Math.round(3 * screenScope.uiScale) : 0))
 
                                 x: 0
-                                y: screenScope.isIdleHovered ? 5 : 0
+                                y: (screenScope.isIdleHovered && !Config.notchMode) ? Math.round(5 * screenScope.uiScale) : 0
                                 width: implicitWidth
                                 height: implicitHeight
-                                implicitWidth: Math.min(targetW, Math.max(90, (screenScope.modelData.width || 1280) - 120))
+                                implicitWidth: Math.min(targetW, Math.max(Math.round(76 * screenScope.uiScale), (screenScope.modelData.width || 1280) - 120))
                                 implicitHeight: targetH
                                 color: (Config.gameMode && !screenScope.isStageExpandedHere) ? "transparent" : Theme.bgAlpha
                                 topFlat: (Config.notchMode && !Config.gameMode) || (Config.gameMode && !screenScope.isStageExpandedHere)
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
-                                    if (Config.gameMode && screenScope.isStageExpandedHere) return 26
-                                    if (screenScope.stageModeHere === "launcher"
-                                            || screenScope.stageModeHere === "powerMenu"
-                                            || screenScope.stageModeHere === "wallpaperPicker"
-                                            || screenScope.stageModeHere === "themePicker") return 26
-                                    if (screenScope.stageModeHere === "clockWeek" || screenScope.stageModeHere === "calendar") return 24
                                     if (screenScope.stageModeHere === "toast") return Math.round(targetH / 2)
-                                    if (screenScope.isStageExpandedHere) return Config.expandedRadius
+                                    if (screenScope.isStageExpandedHere) return Math.round(Config.islandExpandedRadius * screenScope.uiScale)
                                     if (Config.gameMode) return 0
-                                    return Math.round(targetH / 2)
+                                    return collapsedRadius
                                 }
                                 elevated: screenScope.isStageExpandedHere
                                     && screenScope.stageModeHere !== "clockWeek"
@@ -520,173 +542,183 @@ Scope {
                                     }
                                 }
 
-                                ClockWeekView {
-                                    anchors.fill: parent
-                                    opacity: screenScope.stageModeHere === "clockWeek" ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "clockWeek"
+                                // Scaled host keeping expanded popups and click targets 1:1 at any islandScale
+                                FocusScope {
+                                    id: expandedStageHost
+                                    anchors.centerIn: parent
+                                    width: Math.round(stageContainer.width / screenScope.uiScale)
+                                    height: Math.round(stageContainer.height / screenScope.uiScale)
+                                    scale: screenScope.uiScale
+                                    focus: screenScope.isStageExpandedHere
 
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 240
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
+                                    ClockWeekView {
+                                        anchors.fill: parent
+                                        opacity: screenScope.stageModeHere === "clockWeek" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "clockWeek"
 
-                                CalendarPopup {
-                                    anchors.fill: parent
-                                    opacity: screenScope.stageModeHere === "calendar" ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "calendar"
-
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 240
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
-
-                                LauncherView {
-                                    id: launcherView
-                                    anchors.fill: parent
-                                    focus: screenScope.stageModeHere === "launcher"
-                                    opacity: screenScope.stageModeHere === "launcher" ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "launcher"
-
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 220
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
-
-                                PowerMenuView {
-                                    id: powerMenuView
-                                    anchors.fill: parent
-                                    focus: screenScope.stageModeHere === "powerMenu"
-                                    opacity: screenScope.stageModeHere === "powerMenu" ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "powerMenu"
-
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 220
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-
-                                    onLockRequested: root.lockRequested()
-                                }
-
-                                OsdView {
-                                    anchors.fill: parent
-                                    visible: screenScope.stageModeHere === "osd"
-                                    label: root.osdLabel
-                                    glyph: root.osdGlyph
-                                    percent: root.osdPercent
-                                    muted: root.osdMuted
-                                }
-
-                                NotificationToastView {
-                                    anchors.fill: parent
-                                    opacity: screenScope.stageModeHere === "toast" ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "toast"
-
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 220
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
-
-                                PolkitView {
-                                    id: polkitView
-                                    anchors.fill: parent
-                                    focus: screenScope.stageModeHere === "polkit"
-                                    visible: screenScope.stageModeHere === "polkit"
-                                    flow: polkitAgent.flow
-                                    onCancelRequested: {
-                                        if (polkitAgent.flow) {
-                                            polkitAgent.flow.cancelAuthenticationRequest()
-                                        }
-                                        Core.ShellState.closeIf("polkit")
-                                    }
-                                }
-
-                                ThemePickerView {
-                                    id: themePickerView
-                                    anchors.fill: parent
-                                    focus: screenScope.stageModeHere === "themePicker"
-                                    opacity: screenScope.stageModeHere === "themePicker" ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: screenScope.stageModeHere === "themePicker"
-
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 220
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
-                                }
-
-                                Loader {
-                                    id: wallpaperPickerLoader
-                                    anchors.fill: parent
-                                    readonly property bool targetOpen: screenScope.stageModeHere === "wallpaperPicker"
-                                    property bool closingHold: false
-                                    active: targetOpen || closingHold
-                                    focus: targetOpen
-                                    opacity: targetOpen ? 1.0 : 0.0
-                                    visible: opacity > 0.01
-                                    enabled: targetOpen
-
-                                    onTargetOpenChanged: {
-                                        if (targetOpen) {
-                                            wallpaperUnloadTimer.stop()
-                                            closingHold = false
-                                        } else if (active) {
-                                            closingHold = true
-                                            wallpaperUnloadTimer.restart()
-                                        }
-                                    }
-
-                                    onLoaded: {
-                                        if (targetOpen) {
-                                            Qt.callLater(() => {
-                                                if (wallpaperPickerLoader.item && screenScope.stageModeHere === "wallpaperPicker") {
-                                                    wallpaperPickerLoader.item.focusInput()
-                                                }
-                                            })
-                                        }
-                                    }
-
-                                    Timer {
-                                        id: wallpaperUnloadTimer
-                                        interval: Config.reducedMotion ? 120 : 380
-                                        repeat: false
-                                        onTriggered: {
-                                            if (!wallpaperPickerLoader.targetOpen) {
-                                                wallpaperPickerLoader.closingHold = false
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 240
+                                                easing.type: Easing.OutCubic
                                             }
                                         }
                                     }
 
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Config.reducedMotion ? 80 : 220
-                                            easing.type: Easing.OutCubic
+                                    CalendarPopup {
+                                        anchors.fill: parent
+                                        opacity: screenScope.stageModeHere === "calendar" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "calendar"
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 240
+                                                easing.type: Easing.OutCubic
+                                            }
                                         }
                                     }
 
-                                    sourceComponent: WallpaperPickerView {
-                                        focus: wallpaperPickerLoader.targetOpen
-                                        enabled: wallpaperPickerLoader.targetOpen
+                                    LauncherView {
+                                        id: launcherView
+                                        anchors.fill: parent
+                                        focus: screenScope.stageModeHere === "launcher"
+                                        opacity: screenScope.stageModeHere === "launcher" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "launcher"
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 220
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+                                    }
+
+                                    PowerMenuView {
+                                        id: powerMenuView
+                                        anchors.fill: parent
+                                        focus: screenScope.stageModeHere === "powerMenu"
+                                        opacity: screenScope.stageModeHere === "powerMenu" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "powerMenu"
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 220
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+
+                                        onLockRequested: root.lockRequested()
+                                    }
+
+                                    OsdView {
+                                        anchors.fill: parent
+                                        visible: screenScope.stageModeHere === "osd"
+                                        label: root.osdLabel
+                                        glyph: root.osdGlyph
+                                        percent: root.osdPercent
+                                        muted: root.osdMuted
+                                    }
+
+                                    NotificationToastView {
+                                        anchors.fill: parent
+                                        opacity: screenScope.stageModeHere === "toast" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "toast"
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 220
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+                                    }
+
+                                    PolkitView {
+                                        id: polkitView
+                                        anchors.fill: parent
+                                        focus: screenScope.stageModeHere === "polkit"
+                                        visible: screenScope.stageModeHere === "polkit"
+                                        flow: polkitAgent.flow
+                                        onCancelRequested: {
+                                            if (polkitAgent.flow) {
+                                                polkitAgent.flow.cancelAuthenticationRequest()
+                                            }
+                                            Core.ShellState.closeIf("polkit")
+                                        }
+                                    }
+
+                                    ThemePickerView {
+                                        id: themePickerView
+                                        anchors.fill: parent
+                                        focus: screenScope.stageModeHere === "themePicker"
+                                        opacity: screenScope.stageModeHere === "themePicker" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "themePicker"
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 220
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+                                    }
+
+                                    Loader {
+                                        id: wallpaperPickerLoader
+                                        anchors.fill: parent
+                                        readonly property bool targetOpen: screenScope.stageModeHere === "wallpaperPicker"
+                                        property bool closingHold: false
+                                        active: targetOpen || closingHold
+                                        focus: targetOpen
+                                        opacity: targetOpen ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: targetOpen
+
+                                        onTargetOpenChanged: {
+                                            if (targetOpen) {
+                                                wallpaperUnloadTimer.stop()
+                                                closingHold = false
+                                            } else if (active) {
+                                                closingHold = true
+                                                wallpaperUnloadTimer.restart()
+                                            }
+                                        }
+
+                                        onLoaded: {
+                                            if (targetOpen) {
+                                                Qt.callLater(() => {
+                                                    if (wallpaperPickerLoader.item && screenScope.stageModeHere === "wallpaperPicker") {
+                                                        wallpaperPickerLoader.item.focusInput()
+                                                    }
+                                                })
+                                            }
+                                        }
+
+                                        Timer {
+                                            id: wallpaperUnloadTimer
+                                            interval: Config.reducedMotion ? 120 : 380
+                                            repeat: false
+                                            onTriggered: {
+                                                if (!wallpaperPickerLoader.targetOpen) {
+                                                    wallpaperPickerLoader.closingHold = false
+                                                }
+                                            }
+                                        }
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 220
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+
+                                        sourceComponent: WallpaperPickerView {
+                                            focus: wallpaperPickerLoader.targetOpen
+                                            enabled: wallpaperPickerLoader.targetOpen
+                                        }
                                     }
                                 }
 
@@ -701,13 +733,15 @@ Scope {
                                 }
                             }
 
-                            // Anti-flicker hover/click area anchored at y: 0 covering 0..49px
+                            // Anti-flicker hover/click area anchored at y: 0
                             MouseArea {
                                 id: idleHoverArea
                                 x: 0
                                 y: 0
                                 width: stageSlot.width
-                                height: Config.gameMode ? stageSlot.height : Math.max(stageSlot.height, 49)
+                                height: Config.gameMode
+                                    ? stageSlot.height
+                                    : Math.max(stageSlot.height, screenScope.effectiveHeight + (Config.notchMode ? Math.round(10 * screenScope.uiScale) : Math.round(15 * screenScope.uiScale)))
                                 z: 10
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -735,16 +769,17 @@ Scope {
                         RightSatellite {
                             id: rightSat
                             readonly property real normalX: stageSlot.x + stageSlot.width + islandCluster.satGap
-                            readonly property real gameX: Math.min(islandCluster.width - 10 - width, islandCluster.centerClockX + Config.collapsedWidth + islandCluster.satGap)
+                            readonly property real gameX: Math.min(islandCluster.width - 10 - width, islandCluster.centerClockX + screenScope.gameClockW + islandCluster.gameSatGap)
                             x: normalX + (gameX - normalX) * screenScope.gameProgress
-                            y: (Config.gameMode && rightSat.isActive) ? 34 : islandCluster.topOffset
+                            y: (Config.gameMode && rightSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: rightSat.implicitWidth
                             height: rightSat.implicitHeight
                             z: rightSat.isActive ? 4 : 2
                             focus: screenScope.modeHere === "controlCenter"
-                            maxPopupWidth: Math.min(392, Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            maxPopupWidth: Math.min(Math.round(392 * screenScope.uiScale), Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            maxPopupHeight: Math.min(Math.round(494 * screenScope.uiScale), Math.max(360, (screenScope.modelData.height || 900) - 72))
                             activeOnScreen: screenScope.modeHere === "controlCenter"
-                            visible: screenScope.showSatellitesHere && rightSat.shouldShow
+                            visible: screenScope.showSatellitesHere && (rightSat.shouldShow || rightSat.opacity > 0.01)
                             onLockRequested: root.lockRequested()
 
                             Behavior on y {

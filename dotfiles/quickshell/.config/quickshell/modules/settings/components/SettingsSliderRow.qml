@@ -155,7 +155,8 @@ Item {
                     const stepped = root.stepSize > 0
                         ? Math.round(raw / root.stepSize) * root.stepSize
                         : raw
-                    const clampedVal = Math.max(root.minVal, Math.min(root.maxVal, stepped))
+                    const rounded = Math.round(stepped * 1000) / 1000
+                    const clampedVal = Math.max(root.minVal, Math.min(root.maxVal, rounded))
                     root.moved(clampedVal)
                 }
 
@@ -166,7 +167,8 @@ Item {
                 onWheel: (wheel) => {
                     const step = root.stepSize > 0 ? root.stepSize : root.span / 20
                     const delta = wheel.angleDelta.y > 0 ? step : -step
-                    const nextVal = Math.max(root.minVal, Math.min(root.maxVal, root.value + delta))
+                    const rounded = Math.round((root.value + delta) * 1000) / 1000
+                    const nextVal = Math.max(root.minVal, Math.min(root.maxVal, rounded))
                     root.moved(nextVal)
                 }
             }

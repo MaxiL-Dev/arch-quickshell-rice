@@ -15,10 +15,10 @@ Rectangle {
     border.width: elevated ? 1 : 0
 
     radius: cornerRadius
-    topLeftRadius: topFlat ? 0 : cornerRadius
-    topRightRadius: topFlat ? 0 : cornerRadius
-    bottomLeftRadius: cornerRadius
-    bottomRightRadius: cornerRadius
+    topLeftRadius: topFlat ? 0 : radius
+    topRightRadius: topFlat ? 0 : radius
+    bottomLeftRadius: radius
+    bottomRightRadius: radius
 
     Behavior on color {
         enabled: !Config.reducedMotion

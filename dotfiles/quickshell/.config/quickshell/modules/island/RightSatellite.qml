@@ -11,30 +11,56 @@ FocusScope {
 
     signal lockRequested()
 
-    property int maxPopupWidth: 392
+    readonly property real uiScale: Config.islandScale
+    readonly property int satDiameter: Math.round(Config.islandHeight * uiScale)
+    readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
+    readonly property int activeSatDiameter: (Config.gameMode && !isActive) ? gameBarH : satDiameter
+
+    property int maxPopupWidth: Math.round(392 * uiScale)
+    property int maxPopupHeight: Math.round(494 * uiScale)
     property bool activeOnScreen: Core.ShellState.activeMode === "controlCenter"
 
     readonly property bool isActive: activeOnScreen
-    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && !Config.gameMode && satMouse.containsMouse
+    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && !Config.gameMode && shouldShow && satMouse.containsMouse
     readonly property bool isLaptop: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
     property real animatedBatteryPercent: batteryPercent
     readonly property int wifiBars: Services.NetworkService.wifiBars
-    readonly property bool shouldShow: true
+    readonly property bool shouldShow: Config.showRightSatellite || isActive
 
     property var visibleWorkspaces: []
     property bool _wsInitialized: false
     property string _wsSignature: ""
-    property real hoverOffsetX: isHovered ? 3 : 0
+    property real hoverOffsetX: isHovered ? Math.round(3 * uiScale) : 0
 
     function focusInput() {
         controlCenterView.focusInput()
     }
 
-    visible: shouldShow
-    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : (Config.gameMode ? 26 : Config.collapsedHeight)) : 0
-    implicitHeight: isActive ? 494 : (Config.gameMode ? 26 : 49)
+    opacity: shouldShow ? 1.0 : 0.0
+    visible: opacity > 0.01
+    enabled: shouldShow
+    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : activeSatDiameter) : 0
+    implicitHeight: isActive
+        ? maxPopupHeight
+        : (Config.gameMode ? gameBarH : Math.max(Math.round(49 * uiScale), satDiameter + (Config.notchMode ? Math.round(10 * uiScale) : Math.round(15 * uiScale))))
     clip: false
+
+    Connections {
+        target: Config
+        function onShowRightSatelliteChanged() {
+            if (!Config.showRightSatellite) {
+                Core.ShellState.closeIf("controlCenter")
+            }
+        }
+    }
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: Config.reducedMotion ? 80 : 220
+            easing.type: Easing.OutCubic
+        }
+    }
 
     Behavior on implicitWidth {
         NumberAnimation {
@@ -381,28 +407,32 @@ FocusScope {
 
     IslandSurface {
         id: surface
-        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? 42 : (Config.gameMode ? 26 : Config.collapsedHeight))
-        readonly property int targetH: root.isActive ? 494 : (root.isHovered ? 42 : (Config.gameMode ? 26 : Config.collapsedHeight))
+        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? (root.satDiameter + Math.round(8 * root.uiScale)) : root.activeSatDiameter)
+        readonly property int targetH: root.isActive ? root.maxPopupHeight : (root.isHovered ? (root.satDiameter + Math.round(8 * root.uiScale)) : root.activeSatDiameter)
+        readonly property int effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * root.uiScale), Math.round(height / 2))
+        readonly property int collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
+            ? Math.round(height / 2)
+            : Math.min(Math.round(height / 2), effectiveCollapsedRadius + (root.isHovered ? Math.round(3 * root.uiScale) : 0))
 
         x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
-        y: root.isActive ? 0 : (root.isHovered ? 5 : 0)
+        y: (root.isActive || Config.notchMode) ? 0 : (root.isHovered ? Math.round(5 * root.uiScale) : 0)
         width: root.isActive ? parent.width : targetW
         height: root.isActive ? parent.height : targetH
         swellMode: !root.isActive
-        cornerRadius: root.isActive ? 26 : (targetH / 2)
-        topFlat: root.isActive ? false : (Config.notchMode || Config.gameMode)
+        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : collapsedRadius
+        topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
         border.color: "transparent"
         color: (Config.gameMode && !root.isActive) ? "transparent" : Theme.bgAlpha
         clip: true
 
-        // Subtle circular hover indicator when integrated inside the 26px Game Mode bar
+        // Subtle circular hover indicator when integrated inside the Game Mode bar
         Rectangle {
             anchors.centerIn: parent
-            width: 22
-            height: 22
-            radius: 11
+            width: Math.max(18, root.gameBarH - Math.round(4 * root.uiScale))
+            height: width
+            radius: width / 2
             color: Theme.colors.surface
             opacity: (Config.gameMode && !root.isActive && satMouse.containsMouse) ? 1.0 : 0.0
             visible: opacity > 0.01
@@ -443,13 +473,15 @@ FocusScope {
             }
         }
 
-        // Fixed-size group scaled smoothly without triggering Canvas repaints on hover
+        // Fixed-size group scaled smoothly without triggering Canvas repaints on hover or resize
         Item {
             id: contentGroup
             anchors.centerIn: parent
             width: 34
             height: 34
-            scale: (Config.gameMode && !root.isActive) ? 0.72 : (root.isHovered ? 1.18 : 1.0)
+            scale: (Config.gameMode && !root.isActive)
+                ? ((root.gameBarH / 34.0) * Config.gameModeIconScale)
+                : ((root.satDiameter / 34.0) * (root.isHovered ? 1.18 : 1.0))
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -479,8 +511,10 @@ FocusScope {
                 width: 34
                 height: 34
                 antialiasing: true
+                visible: Config.showStatusIcons
 
                 Component.onCompleted: requestPaint()
+                onVisibleChanged: if (visible) requestPaint()
 
                 Connections {
                     target: Theme
@@ -562,16 +596,31 @@ FocusScope {
                 anchors.centerIn: parent
                 width: 14
                 height: 14
+                visible: Config.showStatusIcons
                 bars: root.wifiBars
                 activeColor: Theme.fg
                 inactiveColor: Theme.border
                 dotColor: root.wifiBars >= 0 ? Theme.fg : Theme.fgMuted
             }
+
+            // Minimal Control Center glyph when status indicators are disabled
+            Text {
+                anchors.centerIn: parent
+                visible: !Config.showStatusIcons
+                text: "󰀻"
+                font.family: Theme.iconFontFamily
+                font.pixelSize: 13
+                font.italic: false
+                color: root.isHovered ? Theme.fg : Theme.fgMuted
+            }
         }
 
         ControlCenterPopup {
             id: controlCenterView
-            anchors.fill: parent
+            anchors.centerIn: parent
+            width: Math.round(parent.width / root.uiScale)
+            height: Math.round(parent.height / root.uiScale)
+            scale: root.uiScale
             focus: root.isActive
             opacity: root.isActive ? 1.0 : 0.0
             visible: opacity > 0.01
@@ -594,16 +643,16 @@ FocusScope {
         }
     }
 
-    // Fixed anti-flicker hover/click area anchored at y: 0 (disabled when expanded)
+    // Fixed anti-flicker hover/click area anchored at y: 0 (disabled when hidden or expanded)
     MouseArea {
         id: satMouse
         x: (parent.width - width) / 2
         y: 0
-        width: Config.gameMode ? 34 : 44
-        height: Config.gameMode ? 26 : 49
+        width: Config.gameMode ? Math.max(24, root.gameBarH + 6) : Math.max(44, root.satDiameter + Math.round(10 * root.uiScale))
+        height: Config.gameMode ? root.gameBarH : Math.max(49, root.satDiameter + (Config.notchMode ? Math.round(10 * root.uiScale) : Math.round(15 * root.uiScale)))
         z: 10
         hoverEnabled: true
-        visible: !root.isActive
+        visible: !root.isActive && root.shouldShow
         enabled: visible
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor

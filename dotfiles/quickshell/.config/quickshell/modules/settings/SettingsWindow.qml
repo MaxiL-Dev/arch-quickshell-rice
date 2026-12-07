@@ -24,15 +24,24 @@ FloatingWindow {
             title: "Barra e Isla",
             icon: "󰍹",
             page: "pages/BarIslandPage.qml",
-            keywords: "barra isla notch satelite ancho alto margen radio",
+            keywords: "barra isla notch escala altura ancho borde superior separacion satelite izquierdo derecho multimedia vinilo juego radio esquinas restablecer",
             optionLabels: [
-                "Modo Notch superior",
-                "Mostrar satélite multimedia siempre",
-                "Alineación del conjunto",
-                "Ancho de la píldora en reposo",
-                "Altura unificada",
-                "Separación superior",
-                "Radio de esquinas"
+                "Modo Notch",
+                "Escala general",
+                "Altura de la isla",
+                "Ancho de la píldora",
+                "Separación del borde superior",
+                "Separación entre islas",
+                "Radio de esquinas (colapsada)",
+                "Radio de esquinas (expandida)",
+                "Satélite izquierdo (Multimedia)",
+                "Vinilo giratorio al reproducir",
+                "Satélite derecho (Estado y Control)",
+                "Altura de la barra superior",
+                "Separación entre íconos",
+                "Escala de los íconos",
+                "Separación del panel desprendido",
+                "Restablecer valores de Barra e Isla"
             ]
         },
         {

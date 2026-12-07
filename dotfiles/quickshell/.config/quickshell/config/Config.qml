@@ -6,19 +6,36 @@ import QtQuick
 Singleton {
     id: root
 
-    // Layout & geometry
+    // Bar & Island geometry and behavior
     property alias notchMode: adapter.notchMode
-    property alias collapsedWidth: adapter.collapsedWidth
-    property alias collapsedHeight: adapter.collapsedHeight
+    property alias islandScale: adapter.islandScale
+    property alias islandHeight: adapter.islandHeight
+    property alias islandCollapsedWidth: adapter.islandCollapsedWidth
+    property alias islandTopGap: adapter.islandTopGap
+    property alias islandSatelliteGap: adapter.islandSatelliteGap
+    property alias islandCollapsedRadius: adapter.islandCollapsedRadius
+    property alias islandExpandedRadius: adapter.islandExpandedRadius
+    property alias showLeftSatellite: adapter.showLeftSatellite
+    property alias showVinylCover: adapter.showVinylCover
+    property alias showRightSatellite: adapter.showRightSatellite
+    property alias gameModeBarHeight: adapter.gameModeBarHeight
+    property alias gameModeClusterGap: adapter.gameModeClusterGap
+    property alias gameModeIconScale: adapter.gameModeIconScale
+    property alias gameModePopupGap: adapter.gameModePopupGap
+
+    // Compatibility aliases & additional layout tokens
+    property alias collapsedWidth: adapter.islandCollapsedWidth
+    property alias collapsedHeight: adapter.islandHeight
     property alias expandedHeight: adapter.expandedHeight
-    property alias edgeGap: adapter.edgeGap
+    property alias edgeGap: adapter.islandTopGap
+    property alias satelliteGap: adapter.islandSatelliteGap
     property alias innerPadding: adapter.innerPadding
-    property alias cornerRadius: adapter.cornerRadius
-    property alias expandedRadius: adapter.expandedRadius
+    property alias cornerRadius: adapter.islandCollapsedRadius
+    property alias expandedRadius: adapter.islandExpandedRadius
 
     // Island behavior & status
     property alias showStatusIcons: adapter.showStatusIcons
-    property alias alwaysShowMediaPill: adapter.alwaysShowMediaPill
+    property alias alwaysShowMediaPill: adapter.showLeftSatellite
     property alias stageLiftOnHover: adapter.stageLiftOnHover
     property alias gameMode: adapter.gameMode
     property alias reducedMotion: adapter.reducedMotion
@@ -48,17 +65,44 @@ Singleton {
         settingsFile.reload()
     }
 
+    function resetBarIslandDefaults() {
+        adapter.notchMode = false
+        adapter.islandScale = 1.0
+        adapter.islandHeight = 34
+        adapter.islandCollapsedWidth = 96
+        adapter.islandTopGap = 10
+        adapter.islandSatelliteGap = 8
+        adapter.islandCollapsedRadius = 17
+        adapter.islandExpandedRadius = 26
+        adapter.showLeftSatellite = true
+        adapter.showVinylCover = true
+        adapter.showRightSatellite = true
+        adapter.gameModeBarHeight = 26
+        adapter.gameModeClusterGap = 6
+        adapter.gameModeIconScale = 0.74
+        adapter.gameModePopupGap = 8
+        saveNow()
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
-        adapter.collapsedWidth = 92
-        adapter.collapsedHeight = 34
+        adapter.islandScale = 1.0
+        adapter.islandHeight = 34
+        adapter.islandCollapsedWidth = 96
+        adapter.islandTopGap = 10
+        adapter.islandSatelliteGap = 8
+        adapter.islandCollapsedRadius = 17
+        adapter.islandExpandedRadius = 26
+        adapter.showLeftSatellite = true
+        adapter.showVinylCover = true
+        adapter.showRightSatellite = true
+        adapter.gameModeBarHeight = 26
+        adapter.gameModeClusterGap = 6
+        adapter.gameModeIconScale = 0.74
+        adapter.gameModePopupGap = 8
         adapter.expandedHeight = 380
-        adapter.edgeGap = 8
         adapter.innerPadding = 12
-        adapter.cornerRadius = 17
-        adapter.expandedRadius = 24
         adapter.showStatusIcons = true
-        adapter.alwaysShowMediaPill = true
         adapter.stageLiftOnHover = true
         adapter.gameMode = false
         adapter.reducedMotion = false
@@ -102,16 +146,24 @@ Singleton {
         JsonAdapter {
             id: adapter
             property bool notchMode: false
-            property int collapsedWidth: 92
-            property int collapsedHeight: 34
-            property int expandedHeight: 380
-            property int edgeGap: 8
-            property int innerPadding: 12
-            property int cornerRadius: 17
-            property int expandedRadius: 24
+            property real islandScale: 1.0
+            property int islandHeight: 34
+            property int islandCollapsedWidth: 96
+            property int islandTopGap: 10
+            property int islandSatelliteGap: 8
+            property int islandCollapsedRadius: 17
+            property int islandExpandedRadius: 26
+            property bool showLeftSatellite: true
+            property bool showVinylCover: true
+            property bool showRightSatellite: true
+            property int gameModeBarHeight: 26
+            property int gameModeClusterGap: 6
+            property real gameModeIconScale: 0.74
+            property int gameModePopupGap: 8
 
+            property int expandedHeight: 380
+            property int innerPadding: 12
             property bool showStatusIcons: true
-            property bool alwaysShowMediaPill: true
             property bool stageLiftOnHover: true
             property bool gameMode: false
             property bool reducedMotion: false
