@@ -88,8 +88,23 @@ FloatingWindow {
             title: "Lanzador",
             icon: "",
             page: "pages/LauncherPage.qml",
-            keywords: "lanzador launcher aplicaciones buscador filas ancho",
-            optionLabels: []
+            keywords: "lanzador launcher aplicaciones orden alfabetico recientes mas usadas frecency historial fuzzy difusa busqueda descripciones etiquetas terminal iconos tamaño ancho resultados visibles recargar restablecer",
+            optionLabels: [
+                "Orden de aplicaciones",
+                "Priorizar coincidencias por nombre",
+                "Limpiar historial de uso",
+                "Búsqueda difusa (fuzzy)",
+                "Buscar en descripciones y etiquetas",
+                "Mostrar apps de terminal",
+                "Limpiar búsqueda al cerrar",
+                "Ancho del lanzador",
+                "Resultados visibles",
+                "Mostrar íconos",
+                "Tamaño de íconos",
+                "Mostrar descripción de cada app",
+                "Recargar aplicaciones instaladas",
+                "Restablecer valores de Lanzador"
+            ]
         },
         {
             id: "notifications",

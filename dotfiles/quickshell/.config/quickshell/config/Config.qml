@@ -41,9 +41,19 @@ Singleton {
     property alias reducedMotion: adapter.reducedMotion
 
     // Launcher
+    property alias launcherSortMode: adapter.launcherSortMode
+    property alias launcherPrioritizeNameMatch: adapter.launcherPrioritizeNameMatch
+    property alias launcherFuzzySearch: adapter.launcherFuzzySearch
+    property alias launcherSearchDescriptions: adapter.launcherSearchDescriptions
+    property alias launcherShowTerminalApps: adapter.launcherShowTerminalApps
+    property alias launcherClearOnClose: adapter.launcherClearOnClose
     property alias launcherWidth: adapter.launcherWidth
+    property alias launcherMaxVisible: adapter.launcherMaxVisible
+    property alias launcherVisibleRows: adapter.launcherMaxVisible
+    property alias launcherShowIcons: adapter.launcherShowIcons
+    property alias launcherIconSize: adapter.launcherIconSize
+    property alias launcherShowDescriptions: adapter.launcherShowDescriptions
     property alias launcherRowHeight: adapter.launcherRowHeight
-    property alias launcherVisibleRows: adapter.launcherVisibleRows
 
     // Theme & Control Center layout
     property alias activeTheme: adapter.activeTheme
@@ -116,6 +126,22 @@ Singleton {
         saveNow()
     }
 
+    function resetLauncherDefaults() {
+        adapter.launcherSortMode = "frecency"
+        adapter.launcherPrioritizeNameMatch = true
+        adapter.launcherFuzzySearch = true
+        adapter.launcherSearchDescriptions = true
+        adapter.launcherShowTerminalApps = false
+        adapter.launcherClearOnClose = true
+        adapter.launcherWidth = 440
+        adapter.launcherMaxVisible = 6
+        adapter.launcherShowIcons = true
+        adapter.launcherIconSize = 26
+        adapter.launcherShowDescriptions = true
+        adapter.launcherRowHeight = 54
+        saveNow()
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
         adapter.islandScale = 1.0
@@ -138,9 +164,18 @@ Singleton {
         adapter.stageLiftOnHover = true
         adapter.gameMode = false
         adapter.reducedMotion = false
-        adapter.launcherWidth = 460
+        adapter.launcherSortMode = "frecency"
+        adapter.launcherPrioritizeNameMatch = true
+        adapter.launcherFuzzySearch = true
+        adapter.launcherSearchDescriptions = true
+        adapter.launcherShowTerminalApps = false
+        adapter.launcherClearOnClose = true
+        adapter.launcherWidth = 440
+        adapter.launcherMaxVisible = 6
+        adapter.launcherShowIcons = true
+        adapter.launcherIconSize = 26
+        adapter.launcherShowDescriptions = true
         adapter.launcherRowHeight = 54
-        adapter.launcherVisibleRows = 6
         adapter.activeTheme = "oled"
         adapter.clockUse24h = true
         adapter.clockShowAmPm = true
@@ -213,9 +248,18 @@ Singleton {
             property bool gameMode: false
             property bool reducedMotion: false
 
-            property int launcherWidth: 460
+            property string launcherSortMode: "frecency"
+            property bool launcherPrioritizeNameMatch: true
+            property bool launcherFuzzySearch: true
+            property bool launcherSearchDescriptions: true
+            property bool launcherShowTerminalApps: false
+            property bool launcherClearOnClose: true
+            property int launcherWidth: 440
+            property int launcherMaxVisible: 6
+            property bool launcherShowIcons: true
+            property int launcherIconSize: 26
+            property bool launcherShowDescriptions: true
             property int launcherRowHeight: 54
-            property int launcherVisibleRows: 6
 
             property string activeTheme: "oled"
 

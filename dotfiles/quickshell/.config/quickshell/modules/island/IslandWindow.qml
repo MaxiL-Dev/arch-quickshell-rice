@@ -194,8 +194,11 @@ Scope {
 
             function targetHeightFor(mode) {
                 switch (mode) {
-                case "launcher":
-                    return Math.round(launcherView.desiredHeight * uiScale)
+                case "launcher": {
+                    const topPad = Config.gameMode ? gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)
+                    const maxH = Math.max(200, (screenScope.modelData.height || 900) - topPad - 24)
+                    return Math.min(maxH, Math.round(launcherView.desiredHeight * uiScale))
+                }
                 case "controlCenter":
                     return Math.min((screenScope.modelData.height || 900) - 48, Math.max(Math.round(460 * uiScale), Math.round((Config.expandedHeight + 80) * uiScale)))
                 case "clockWeek":
@@ -255,7 +258,7 @@ Scope {
                     : (screenScope.effectiveHeight + (Config.notchMode ? 0 : Config.islandTopGap))
 
                 implicitHeight: (screenScope.isExpandedHere || stageSlot.height > idleThresholdH || leftSat.height > idleThresholdH || rightSat.height > idleThresholdH)
-                    ? Math.min((screenScope.modelData.height || 900) - 16, Math.round(620 * Math.max(1.0, screenScope.uiScale)) + (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)))
+                    ? Math.min((screenScope.modelData.height || 900) - 16, Math.max(Math.round(620 * Math.max(1.0, screenScope.uiScale)), stageContainer.targetH + 16) + (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)))
                     : ((Config.gameMode && screenScope.gameProgress > 0.99)
                         ? screenScope.gameBarH
                         : ((Config.notchMode ? 0 : Config.islandTopGap) + Math.max(60, screenScope.effectiveHeight + Math.round(26 * screenScope.uiScale))))

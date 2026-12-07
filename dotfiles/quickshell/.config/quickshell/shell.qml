@@ -23,6 +23,7 @@ Scope {
     readonly property int _notifCount: Services.NotificationService.count
     readonly property int _themeCount: Services.ThemeWallpaperService.themes.length
     readonly property date _clockNow: Services.ClockService.now
+    readonly property int _launcherUsageCount: Services.LauncherService.usageCount
 
     Core.IpcRouter {
         id: ipcRouter

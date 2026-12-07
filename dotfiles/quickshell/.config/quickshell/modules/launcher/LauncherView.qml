@@ -1,70 +1,21 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.core as Core
+import qs.services as Services
 
 FocusScope {
     id: root
 
     property string query: ""
 
-    // Retain DesktopEntries model so applications stay populated immediately
-    readonly property var _appsModel: DesktopEntries.applications
+    readonly property var filteredApps: Services.LauncherService.filterAndSortApps(query)
 
-    readonly property var filteredApps: {
-        const q = query.trim().toLowerCase()
-        const all = DesktopEntries.applications ? DesktopEntries.applications.values : []
-        const matches = []
-
-        for (let i = 0; i < all.length; i++) {
-            const app = all[i]
-            if (!app || app.noDisplay) continue
-
-            const name = app.name || app.id || ""
-            const nameLower = name.toLowerCase()
-
-            if (q === "") {
-                matches.push({ entry: app, rank: 0, sortName: nameLower })
-                continue
-            }
-
-            if (nameLower.startsWith(q)) {
-                matches.push({ entry: app, rank: 0, sortName: nameLower })
-                continue
-            }
-
-            if (nameLower.indexOf(q) !== -1) {
-                matches.push({ entry: app, rank: 1, sortName: nameLower })
-                continue
-            }
-
-            const generic = (app.genericName || "").toLowerCase()
-            const comment = (app.comment || "").toLowerCase()
-            const kwList = app.keywords || []
-            let kwJoined = ""
-            for (let k = 0; k < kwList.length; k++) {
-                kwJoined += " " + String(kwList[k]).toLowerCase()
-            }
-
-            if (generic.indexOf(q) !== -1 || comment.indexOf(q) !== -1 || kwJoined.indexOf(q) !== -1) {
-                matches.push({ entry: app, rank: 2, sortName: nameLower })
-            }
-        }
-
-        matches.sort((a, b) => {
-            if (a.rank !== b.rank) return a.rank - b.rank
-            return a.sortName.localeCompare(b.sortName)
-        })
-
-        const out = []
-        for (let i = 0; i < matches.length; i++) {
-            out.push(matches[i].entry)
-        }
-        return out
-    }
+    readonly property int effectiveRowHeight: Config.launcherShowDescriptions
+        ? Math.max(48, (Config.launcherShowIcons ? Config.launcherIconSize : 24) + 24)
+        : Math.max(38, (Config.launcherShowIcons ? Config.launcherIconSize : 20) + 14)
 
     readonly property int desiredHeight: {
         const headerH = 50 // 16 top + 22 input + 12 bottom
@@ -73,8 +24,8 @@ FocusScope {
         if (filteredApps.length === 0) {
             return headerH + dividerH + 88 + bottomPad
         }
-        const rows = Math.min(Config.launcherVisibleRows, filteredApps.length)
-        const listH = rows * Config.launcherRowHeight + Math.max(0, rows - 1) * 4
+        const rows = Math.min(Config.launcherMaxVisible, filteredApps.length)
+        const listH = rows * effectiveRowHeight + Math.max(0, rows - 1) * 4
         return headerH + dividerH + listH + bottomPad
     }
 
@@ -87,9 +38,11 @@ FocusScope {
     }
 
     function activateLauncher() {
-        searchInput.text = ""
-        query = ""
-        appList.currentIndex = 0
+        if (Config.launcherClearOnClose) {
+            searchInput.text = ""
+            query = ""
+        }
+        appList.currentIndex = filteredApps.length > 0 ? 0 : -1
         appList.positionViewAtBeginning()
         focusInput()
     }
@@ -97,6 +50,9 @@ FocusScope {
     onEnabledChanged: {
         if (enabled) {
             activateLauncher()
+        } else if (Config.launcherClearOnClose) {
+            searchInput.text = ""
+            query = ""
         }
     }
 
@@ -131,28 +87,10 @@ FocusScope {
         if (filteredApps.length === 0) return
         const idx = Math.max(0, Math.min(appList.currentIndex, filteredApps.length - 1))
         const app = filteredApps[idx]
+        if (app) {
+            Services.LauncherService.launchApp(app)
+        }
         Core.ShellState.close()
-        if (!app) return
-
-        if (app.runInTerminal && app.command && app.command.length > 0) {
-            Quickshell.execDetached(["foot"].concat(app.command))
-            return
-        }
-
-        try {
-            app.execute()
-        } catch (e) {
-            if (app.execString && app.execString !== "") {
-                const cleaned = app.execString.replace(/%[fFuUdDnNickvm]/g, "").trim()
-                if (cleaned !== "") {
-                    Hyprland.dispatch(
-                        Hyprland.usingLua
-                            ? `hl.dsp.exec_cmd(${JSON.stringify(cleaned)})`
-                            : `exec ${cleaned}`
-                    )
-                }
-            }
-        }
     }
 
     // Absorb left-clicks on empty card background; right-clicks pass to TapHandler
@@ -184,6 +122,7 @@ FocusScope {
                     text: "󰍉"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
+                    font.italic: false
                     color: Theme.weekdayMuted
                 }
 
@@ -200,6 +139,7 @@ FocusScope {
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
+                        font.italic: false
                         color: Theme.weekdayMuted
                     }
 
@@ -211,14 +151,15 @@ FocusScope {
                         focus: root.enabled
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
-                        color: Theme.fg
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.accentFg
+                        font.italic: false
+                        color: Theme.colors.fg
+                        selectionColor: Theme.colors.accent
+                        selectedTextColor: Theme.colors.accentFg
                         clip: true
 
                         cursorDelegate: Rectangle {
                             width: 2
-                            color: Theme.accent
+                            color: Theme.colors.accent
                             visible: searchInput.activeFocus && searchInput.cursorVisible
                         }
 
@@ -252,7 +193,7 @@ FocusScope {
             Layout.rightMargin: 14
             Layout.bottomMargin: 8
             implicitHeight: 1
-            color: Theme.border
+            color: Theme.colors.border
         }
 
         // Applications list
@@ -278,16 +219,17 @@ FocusScope {
 
                 readonly property bool isSelected: ListView.isCurrentItem
                 readonly property string descText: modelData.comment || modelData.genericName || ""
-                readonly property string resolvedIcon: (modelData.icon && modelData.icon !== "")
+                readonly property int badgeSize: Config.launcherIconSize + (Config.launcherShowDescriptions ? 8 : 6)
+                readonly property string resolvedIcon: (Config.launcherShowIcons && modelData.icon && modelData.icon !== "")
                     ? Quickshell.iconPath(modelData.icon, true)
                     : ""
 
                 width: appList.width
-                height: Config.launcherRowHeight
+                height: root.effectiveRowHeight
                 radius: 14
                 color: isSelected
-                    ? Theme.surfaceHover
-                    : (rowMouse.containsMouse ? Theme.surface : "transparent")
+                    ? Theme.colors.surfaceHover
+                    : (rowMouse.containsMouse ? Theme.colors.surface : "transparent")
 
                 Behavior on color {
                     enabled: !Config.reducedMotion
@@ -300,9 +242,9 @@ FocusScope {
                     anchors.leftMargin: 5
                     anchors.verticalCenter: parent.verticalCenter
                     width: 3
-                    height: 26
+                    height: Math.min(26, Math.max(16, root.effectiveRowHeight - 18))
                     radius: 1.5
-                    color: Theme.accent
+                    color: Theme.colors.accent
                     visible: appRow.isSelected
                 }
 
@@ -312,29 +254,36 @@ FocusScope {
                     anchors.rightMargin: 12
                     spacing: 12
 
-                    // Rounded app icon badge (34x34, radius: 9)
+                    // Rounded app icon badge
                     Rectangle {
-                        Layout.preferredWidth: 34
-                        Layout.preferredHeight: 34
+                        visible: Config.launcherShowIcons
+                        Layout.preferredWidth: appRow.badgeSize
+                        Layout.preferredHeight: appRow.badgeSize
                         Layout.alignment: Qt.AlignVCenter
-                        radius: 9
-                        color: appRow.isSelected ? Theme.border : Theme.surface
+                        radius: Math.max(7, Math.round(appRow.badgeSize * 0.26))
+                        color: appRow.isSelected ? Theme.colors.border : Theme.colors.surface
 
                         IconImage {
                             id: appIconImg
                             anchors.centerIn: parent
-                            implicitSize: 22
-                            visible: appRow.resolvedIcon !== "" && status === Image.Ready
-                            source: appRow.resolvedIcon
+                            implicitSize: Config.launcherIconSize
+                            width: Config.launcherIconSize
+                            height: Config.launcherIconSize
+                            asynchronous: true
+                            mipmap: true
+                            backer.cache: false
+                            visible: Config.launcherShowIcons && appRow.resolvedIcon !== "" && status === Image.Ready
+                            source: Config.launcherShowIcons ? appRow.resolvedIcon : ""
                         }
 
                         Text {
                             anchors.centerIn: parent
-                            visible: !appIconImg.visible
+                            visible: Config.launcherShowIcons && !appIconImg.visible
                             text: "󰣆"
                             font.family: Theme.iconFontFamily
-                            font.pixelSize: 16
-                            color: Theme.fgMuted
+                            font.pixelSize: Math.max(12, Math.round(Config.launcherIconSize * 0.62))
+                            font.italic: false
+                            color: Theme.colors.fgMuted
                         }
                     }
 
@@ -351,17 +300,19 @@ FocusScope {
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
-                            color: Theme.fg
+                            font.italic: false
+                            color: Theme.colors.fg
                         }
 
                         Text {
                             Layout.fillWidth: true
-                            visible: text.length > 0
+                            visible: Config.launcherShowDescriptions && text.length > 0
                             text: appRow.descText
                             elide: Text.ElideRight
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: Theme.fgMuted
+                            font.italic: false
+                            color: Theme.colors.fgMuted
                         }
                     }
                 }
@@ -393,6 +344,7 @@ FocusScope {
                 text: "Sin aplicaciones encontradas"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
+                font.italic: false
                 color: Theme.weekdayMuted
             }
         }
