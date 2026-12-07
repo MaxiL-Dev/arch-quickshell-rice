@@ -24,6 +24,8 @@ Scope {
     readonly property int _themeCount: Services.ThemeWallpaperService.themes.length
     readonly property date _clockNow: Services.ClockService.now
     readonly property int _launcherUsageCount: Services.LauncherService.usageCount
+    readonly property bool _dockerInstalled: Services.DockerService.installed
+    readonly property bool _sysMonActive: Services.SysMonService.active
 
     Core.IpcRouter {
         id: ipcRouter

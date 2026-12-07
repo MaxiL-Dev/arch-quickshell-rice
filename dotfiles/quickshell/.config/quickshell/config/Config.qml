@@ -58,6 +58,15 @@ Singleton {
     // Theme & Control Center layout
     property alias activeTheme: adapter.activeTheme
     property alias controlCenterLayout: adapter.controlCenterLayout
+    property alias ccSeparateGameMode: adapter.ccSeparateGameMode
+    property alias ccNormalModules: adapter.ccNormalModules
+    property alias ccGameModeModules: adapter.ccGameModeModules
+    property alias ccWidth: adapter.ccWidth
+    property alias ccModuleSpacing: adapter.ccModuleSpacing
+    property alias ccCompactInGameMode: adapter.ccCompactInGameMode
+    property alias ccShowSliderPercent: adapter.ccShowSliderPercent
+    property alias ccAutoCloseOnAction: adapter.ccAutoCloseOnAction
+    property alias ccResetSubmenuOnClose: adapter.ccResetSubmenuOnClose
 
     // Clock & Date
     property alias clockUse24h: adapter.clockUse24h
@@ -91,6 +100,62 @@ Singleton {
     property alias notifMaxHistory: adapter.notifMaxHistory
     property alias notifMutedApps: adapter.notifMutedApps
     property alias notifMutedSkipHistory: adapter.notifMutedSkipHistory
+
+    readonly property var _defaultCcNormalModules: ["wifi", "dnd", "lock", "bluetooth", "gameMode", "nightLight", "audio", "display", "notifications"]
+    readonly property var _defaultCcGameModeModules: ["gameMode", "dnd", "nightLight", "audio", "sysmon", "media"]
+    readonly property var _knownCcModuleIds: [
+        "wifi", "bluetooth", "dnd", "gameMode", "docker",
+        "lock", "nightLight", "settings", "power", "screenshot",
+        "audio", "display", "media", "sysmon", "notifications"
+    ]
+
+    function _sanitizeCcModuleList(rawList, fallbackList) {
+        const out = []
+        const seen = {}
+        if (rawList && rawList.length !== undefined) {
+            for (let i = 0; i < rawList.length; i++) {
+                const id = String(rawList[i] || "").trim()
+                if (id !== "" && _knownCcModuleIds.indexOf(id) !== -1 && !seen[id]) {
+                    seen[id] = true
+                    out.push(id)
+                }
+            }
+        }
+        if (out.length === 0 && rawList && rawList.length === 0) {
+            // Preserve intentional empty list if user explicitly emptied it; fallback only on corrupted non-empty data
+            return []
+        }
+        return out.length > 0 ? out : fallbackList.slice()
+    }
+
+    function _validateLoadedConfig() {
+        if (!Array.isArray(adapter.ccNormalModules) && adapter.ccNormalModules.length === undefined) {
+            adapter.ccNormalModules = _defaultCcNormalModules.slice()
+        } else {
+            const hadItems = adapter.ccNormalModules.length > 0
+            const cleanNormal = _sanitizeCcModuleList(adapter.ccNormalModules, _defaultCcNormalModules)
+            if (hadItems && cleanNormal.length === 0) {
+                adapter.ccNormalModules = _defaultCcNormalModules.slice()
+            } else {
+                adapter.ccNormalModules = cleanNormal
+            }
+        }
+
+        if (!Array.isArray(adapter.ccGameModeModules) && adapter.ccGameModeModules.length === undefined) {
+            adapter.ccGameModeModules = _defaultCcGameModeModules.slice()
+        } else {
+            const hadGameItems = adapter.ccGameModeModules.length > 0
+            const cleanGame = _sanitizeCcModuleList(adapter.ccGameModeModules, _defaultCcGameModeModules)
+            if (hadGameItems && cleanGame.length === 0) {
+                adapter.ccGameModeModules = _defaultCcGameModeModules.slice()
+            } else {
+                adapter.ccGameModeModules = cleanGame
+            }
+        }
+
+        adapter.ccWidth = Math.max(350, Math.min(460, Math.round(Number(adapter.ccWidth) || 390)))
+        adapter.ccModuleSpacing = Math.max(6, Math.min(16, Math.round(Number(adapter.ccModuleSpacing) || 10)))
+    }
 
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
     property bool loaded: false
@@ -179,6 +244,28 @@ Singleton {
         saveNow()
     }
 
+    function resetControlCenterLayout(isGameMode) {
+        if (isGameMode) {
+            adapter.ccGameModeModules = _defaultCcGameModeModules.slice()
+        } else {
+            adapter.ccNormalModules = _defaultCcNormalModules.slice()
+        }
+        saveNow()
+    }
+
+    function resetControlCenterDefaults() {
+        adapter.ccSeparateGameMode = true
+        adapter.ccNormalModules = _defaultCcNormalModules.slice()
+        adapter.ccGameModeModules = _defaultCcGameModeModules.slice()
+        adapter.ccWidth = 390
+        adapter.ccModuleSpacing = 10
+        adapter.ccCompactInGameMode = true
+        adapter.ccShowSliderPercent = true
+        adapter.ccAutoCloseOnAction = true
+        adapter.ccResetSubmenuOnClose = true
+        saveNow()
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
         adapter.islandScale = 1.0
@@ -243,6 +330,15 @@ Singleton {
         adapter.notifMaxHistory = 20
         adapter.notifMutedApps = []
         adapter.notifMutedSkipHistory = true
+        adapter.ccSeparateGameMode = true
+        adapter.ccNormalModules = _defaultCcNormalModules.slice()
+        adapter.ccGameModeModules = _defaultCcGameModeModules.slice()
+        adapter.ccWidth = 390
+        adapter.ccModuleSpacing = 10
+        adapter.ccCompactInGameMode = true
+        adapter.ccShowSliderPercent = true
+        adapter.ccAutoCloseOnAction = true
+        adapter.ccResetSubmenuOnClose = true
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -268,7 +364,10 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.loaded = true
+        onLoaded: {
+            root._validateLoadedConfig()
+            root.loaded = true
+        }
         onLoadFailed: (error) => {
             if (error === FileViewError.FileNotFound) {
                 root.loaded = true
@@ -346,6 +445,16 @@ Singleton {
             property int notifMaxHistory: 20
             property list<string> notifMutedApps: []
             property bool notifMutedSkipHistory: true
+
+            property bool ccSeparateGameMode: true
+            property list<string> ccNormalModules: ["wifi", "dnd", "lock", "bluetooth", "gameMode", "nightLight", "audio", "display", "notifications"]
+            property list<string> ccGameModeModules: ["gameMode", "dnd", "nightLight", "audio", "sysmon", "media"]
+            property int ccWidth: 390
+            property int ccModuleSpacing: 10
+            property bool ccCompactInGameMode: true
+            property bool ccShowSliderPercent: true
+            property bool ccAutoCloseOnAction: true
+            property bool ccResetSubmenuOnClose: true
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

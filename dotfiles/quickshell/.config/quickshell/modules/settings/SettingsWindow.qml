@@ -140,8 +140,18 @@ FloatingWindow {
             title: "Centro de Control",
             icon: "󰀻",
             page: "pages/ControlCenterPage.qml",
-            keywords: "centro control wifi bluetooth sonido brillo sliders tiles",
-            optionLabels: []
+            keywords: "centro control modo juego modulos arrastrar soltar docker rendimiento cpu ram captura screenshot compacto ancho espaciado wifi bluetooth no molestar sonido pantalla multimedia notificaciones porcentaje restablecer",
+            optionLabels: [
+                "Usar diseño independiente en Modo Juego",
+                "Submódulos (15)",
+                "Ancho del Centro de Control",
+                "Espaciado entre módulos",
+                "Diseño compacto en Modo Juego",
+                "Mostrar porcentaje en sliders",
+                "Cerrar al ejecutar acción rápida",
+                "Volver a la vista principal al cerrar",
+                "Restablecer valores de Centro de Control"
+            ]
         },
         {
             id: "lockScreen",

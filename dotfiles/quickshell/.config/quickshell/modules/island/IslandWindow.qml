@@ -165,7 +165,7 @@ Scope {
                 case "launcher":
                     return Math.round(Config.launcherWidth * uiScale)
                 case "controlCenter":
-                    return Math.round(392 * uiScale)
+                    return Math.round(Config.ccWidth * uiScale)
                 case "clockWeek":
                     return Math.round(248 * uiScale)
                 case "calendar":
@@ -199,8 +199,11 @@ Scope {
                     const maxH = Math.max(200, (screenScope.modelData.height || 900) - topPad - 24)
                     return Math.min(maxH, Math.round(launcherView.desiredHeight * uiScale))
                 }
-                case "controlCenter":
-                    return Math.min((screenScope.modelData.height || 900) - 48, Math.max(Math.round(460 * uiScale), Math.round((Config.expandedHeight + 80) * uiScale)))
+                case "controlCenter": {
+                    const topPad = Config.gameMode ? gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)
+                    const maxH = Math.max(280, (screenScope.modelData.height || 900) - topPad - 24)
+                    return Math.min(maxH, Math.round(rightSat.desiredPopupHeight * uiScale))
+                }
                 case "clockWeek":
                     return Math.round((Config.clockWeekShowBigClock ? 112 : 72) * uiScale)
                 case "calendar":
@@ -797,8 +800,8 @@ Scope {
                             height: rightSat.implicitHeight
                             z: rightSat.isActive ? 4 : 2
                             focus: screenScope.modeHere === "controlCenter"
-                            maxPopupWidth: Math.min(Math.round(392 * screenScope.uiScale), Math.max(280, (screenScope.modelData.width || 1280) - 180))
-                            maxPopupHeight: Math.min(Math.round(494 * screenScope.uiScale), Math.max(360, (screenScope.modelData.height || 900) - 72))
+                            maxPopupWidth: Math.min(Math.round(Config.ccWidth * screenScope.uiScale), Math.max(280, (screenScope.modelData.width || 1280) - 180))
+                            maxPopupHeight: Math.min(Math.max(240, (screenScope.modelData.height || 900) - (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)) - 24), Math.round(rightSat.desiredPopupHeight * screenScope.uiScale))
                             activeOnScreen: screenScope.modeHere === "controlCenter"
                             visible: screenScope.showSatellitesHere && (rightSat.shouldShow || rightSat.opacity > 0.01)
                             onLockRequested: root.lockRequested()

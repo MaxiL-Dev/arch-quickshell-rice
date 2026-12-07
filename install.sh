@@ -131,6 +131,32 @@ if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
   "calendarHighlightWeekends": true,
   "calendarLocale": "es",
   "calendarShowAdjacentDays": true,
+  "ccAutoCloseOnAction": true,
+  "ccCompactInGameMode": true,
+  "ccGameModeModules": [
+    "gameMode",
+    "dnd",
+    "nightLight",
+    "audio",
+    "sysmon",
+    "media"
+  ],
+  "ccModuleSpacing": 10,
+  "ccNormalModules": [
+    "wifi",
+    "dnd",
+    "lock",
+    "bluetooth",
+    "gameMode",
+    "nightLight",
+    "audio",
+    "display",
+    "notifications"
+  ],
+  "ccResetSubmenuOnClose": true,
+  "ccSeparateGameMode": true,
+  "ccShowSliderPercent": true,
+  "ccWidth": 390,
   "clockClickAction": "week",
   "clockFontSize": 12,
   "clockFontWeight": "demibold",
@@ -243,6 +269,19 @@ if [[ ! -f /etc/modules-load.d/i2c-dev.conf ]] || ! grep -qxF "i2c-dev" /etc/mod
 fi
 if ! lsmod | grep -qw "i2c_dev"; then
   sudo modprobe i2c-dev >/dev/null 2>&1 || true
+fi
+
+# Regla Polkit opcional y liviana para iniciar/detener Docker desde el Centro de Control sin re-autenticación constante
+if [[ -d /etc/polkit-1/rules.d ]] || sudo mkdir -p /etc/polkit-1/rules.d >/dev/null 2>&1; then
+  sudo tee /etc/polkit-1/rules.d/50-docker-quickshell.rules >/dev/null <<'EOF' || true
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        (action.lookup("unit") == "docker.service" || action.lookup("unit") == "docker.socket") &&
+        (subject.isInGroup("docker") || subject.isInGroup("wheel"))) {
+        return polkit.Result.YES;
+    }
+});
+EOF
 fi
 
 # 9. Habilitar servicios según perfil

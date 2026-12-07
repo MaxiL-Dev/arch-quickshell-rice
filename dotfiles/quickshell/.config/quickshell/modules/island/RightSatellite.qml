@@ -16,8 +16,9 @@ FocusScope {
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
     readonly property int activeSatDiameter: (Config.gameMode && !isActive) ? gameBarH : satDiameter
 
-    property int maxPopupWidth: Math.round(392 * uiScale)
+    property int maxPopupWidth: Math.round(Config.ccWidth * uiScale)
     property int maxPopupHeight: Math.round(494 * uiScale)
+    readonly property int desiredPopupHeight: controlCenterView.desiredHeight
     property bool activeOnScreen: Core.ShellState.activeMode === "controlCenter"
 
     readonly property bool isActive: activeOnScreen
