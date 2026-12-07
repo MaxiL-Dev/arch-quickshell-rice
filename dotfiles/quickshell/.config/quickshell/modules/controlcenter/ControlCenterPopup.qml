@@ -225,6 +225,54 @@ FocusScope {
                 anchors.fill: parent
                 spacing: 10
 
+                // Subtle top bar with Settings gear button
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 26
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        text: "Centro de Control"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.italic: false
+                        color: Theme.fgMuted
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 26
+                        radius: 13
+                        color: settingsBtnMouse.containsMouse ? root.cardHoverColor : root.cardColor
+
+                        Behavior on color {
+                            enabled: !Config.reducedMotion
+                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒓"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 13
+                            font.italic: false
+                            color: settingsBtnMouse.containsMouse ? Theme.accent : Theme.fg
+                        }
+
+                        MouseArea {
+                            id: settingsBtnMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Core.ShellState.openSettings()
+                        }
+                    }
+                }
+
                 // Top block: 2 rows x 3 columns (4 pills + 2 circular buttons)
                 RowLayout {
                     Layout.fillWidth: true

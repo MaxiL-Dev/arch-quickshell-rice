@@ -18,7 +18,24 @@ Singleton {
         ui: fontFamily,
         icon: iconFontFamily
     })
-    readonly property alias colors: colorAdapter
+    readonly property QtObject colors: QtObject {
+        readonly property color bg: root.bg
+        readonly property color bgAlpha: root.bgAlpha
+        readonly property color background: colorAdapter.background !== "" ? colorAdapter.background : "#000000"
+        readonly property color surface: root.surface
+        readonly property color surfaceAlt: colorAdapter.surfaceAlt !== "" ? colorAdapter.surfaceAlt : "#1F1F23"
+        readonly property color surfaceHover: root.surfaceHover
+        readonly property color border: root.border
+        readonly property color fg: root.fg
+        readonly property color foreground: root.fg
+        readonly property color fgMuted: root.fgMuted
+        readonly property color subtext: root.fgMuted
+        readonly property color accent: root.accent
+        readonly property color accentFg: root.accentFg
+        readonly property color success: root.success
+        readonly property color warning: root.warning
+        readonly property color urgent: root.urgent
+    }
 
     // Pure OLED outer surfaces & theme-reactive inner tokens
     readonly property color bg: "#000000"

@@ -1,11 +1,11 @@
 //@ pragma UseQApplication
 import Quickshell
+import QtQuick
 import qs.config
 import qs.core as Core
 import qs.services as Services
 import qs.modules.island
 import qs.modules.lockscreen
-import qs.modules.settings
 import qs.modules.switchers
 
 Scope {
@@ -40,7 +40,17 @@ Scope {
         id: lockScreen
     }
 
-    SettingsWindow {
-        onLockRequested: lockScreen.lock()
+    LazyLoader {
+        id: settingsLoader
+        active: Core.ShellState.settingsOpen
+        source: "modules/settings/SettingsWindow.qml"
+    }
+
+    Connections {
+        target: settingsLoader.item
+        ignoreUnknownSignals: true
+        function onLockRequested() {
+            lockScreen.lock()
+        }
     }
 }

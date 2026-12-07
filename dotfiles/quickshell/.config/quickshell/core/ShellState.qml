@@ -18,7 +18,9 @@ Singleton {
     property string controlCenterSubmenu: ""
     property bool textInputFocused: false
     property alias controlCenterInputActive: root.textInputFocused
-    property bool settingsWindowOpen: false
+    property bool settingsOpen: false
+    property alias settingsWindowOpen: root.settingsOpen
+    property string settingsCategory: "barIsland"
 
     readonly property var validModes: [
         "idle",
@@ -198,15 +200,23 @@ Singleton {
         }
     }
 
-    function openSettings() {
-        settingsWindowOpen = true
+    function openSettings(category) {
+        close()
+        if (category !== undefined && category !== "") {
+            settingsCategory = category
+        }
+        settingsOpen = true
     }
 
     function closeSettings() {
-        settingsWindowOpen = false
+        settingsOpen = false
     }
 
     function toggleSettings() {
-        settingsWindowOpen = !settingsWindowOpen
+        if (settingsOpen) {
+            closeSettings()
+        } else {
+            openSettings()
+        }
     }
 }

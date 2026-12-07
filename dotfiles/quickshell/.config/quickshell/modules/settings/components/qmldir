@@ -1,0 +1,6 @@
+SettingsHeroCard 1.0 SettingsHeroCard.qml
+SettingsGroup 1.0 SettingsGroup.qml
+SettingsToggleRow 1.0 SettingsToggleRow.qml
+SettingsSliderRow 1.0 SettingsSliderRow.qml
+SettingsChoiceRow 1.0 SettingsChoiceRow.qml
+SettingsActionRow 1.0 SettingsActionRow.qml

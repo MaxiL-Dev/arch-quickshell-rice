@@ -274,6 +274,7 @@ hl.bind(mainMod .. " + W",        hl.dsp.exec_cmd("qs ipc call island toggleWall
 hl.bind(mainMod .. " + T",        hl.dsp.exec_cmd("qs ipc call island toggleThemes"))
 hl.bind(mainMod .. " + CTRL + G", hl.dsp.exec_cmd("qs ipc call island toggleGameMode"))
 hl.bind(mainMod .. " + L",        hl.dsp.exec_cmd("qs ipc call island lock"))
+hl.bind(mainMod .. " + comma",    hl.dsp.exec_cmd("qs ipc call island openSettings"))
 hl.bind(mainMod .. " + Escape",   hl.dsp.exec_cmd("qs ipc call island togglePower"))
 
 -- Gestión de Ventanas
@@ -378,6 +379,15 @@ hl.window_rule({
 
     move  = "20 monitor_h-120",
     float = true,
+})
+
+hl.window_rule({
+    name        = "quickshell-settings",
+    match       = { title = "^Ajustes de Quickshell$" },
+    float       = true,
+    center      = true,
+    rounding    = 18,
+    border_size = 0,
 })
 
 ---- PERFIL DE HARDWARE Y AUTOSTART DE SESION ----
