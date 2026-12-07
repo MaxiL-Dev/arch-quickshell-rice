@@ -184,7 +184,7 @@ Scope {
                 case "osd":
                     return Math.round(290 * uiScale)
                 case "toast":
-                    return Math.round(360 * uiScale)
+                    return Math.round(Config.notifToastWidth * uiScale)
                 default:
                     return Config.gameMode
                         ? gameClockW
@@ -217,7 +217,7 @@ Scope {
                 case "osd":
                     return Math.round(58 * uiScale)
                 case "toast":
-                    return Math.round(68 * uiScale)
+                    return Math.round(toastView.desiredHeight * uiScale)
                 default:
                     return Config.gameMode
                         ? gameBarH
@@ -498,7 +498,9 @@ Scope {
                                 topFlat: (Config.notchMode && !Config.gameMode) || (Config.gameMode && !screenScope.isStageExpandedHere)
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
-                                    if (screenScope.stageModeHere === "toast") return Math.round(targetH / 2)
+                                    if (screenScope.stageModeHere === "toast") {
+                                        return Math.min(Math.round(Config.islandExpandedRadius * screenScope.uiScale), Math.round(targetH / 2))
+                                    }
                                     if (screenScope.isStageExpandedHere) return Math.round(Config.islandExpandedRadius * screenScope.uiScale)
                                     if (Config.gameMode) return 0
                                     return collapsedRadius
@@ -641,6 +643,7 @@ Scope {
                                     }
 
                                     NotificationToastView {
+                                        id: toastView
                                         anchors.fill: parent
                                         opacity: screenScope.stageModeHere === "toast" ? 1.0 : 0.0
                                         visible: opacity > 0.01

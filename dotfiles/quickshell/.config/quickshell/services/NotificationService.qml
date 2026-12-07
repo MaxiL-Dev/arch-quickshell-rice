@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import QtQuick
+import qs.config
 import qs.core as Core
 
 Singleton {
@@ -11,20 +12,61 @@ Singleton {
     property bool dnd: false
     property var history: []
     property var activeToast: null
-    property int toastDurationMs: 4500
     property bool toastHovered: false
 
+    property int toastTotalMs: 5000
+    property int toastRemainingMs: 5000
+    property bool toastPaused: false
+    property int toastRevision: 0
+    property real _toastStartedAtMs: 0
+
+    readonly property bool silenced: root.dnd || (Config.notifAutoDndGameMode && Core.ShellState.gameModeActive)
     readonly property int count: history.length
     readonly property bool hasToast: activeToast !== null
 
     signal toastReceived(var entry)
 
+    onDndChanged: {
+        if (dnd && activeToast && !(Config.notifAllowCriticalInDnd && activeToast.isCritical)) {
+            dismissToast()
+        }
+    }
+
+    onSilencedChanged: {
+        if (silenced && activeToast && !(Config.notifAllowCriticalInDnd && activeToast.isCritical)) {
+            dismissToast()
+        }
+    }
+
     onToastHoveredChanged: {
         if (!hasToast) return
-        if (toastHovered) {
-            toastTimer.stop()
-        } else {
-            toastTimer.restart()
+        if (toastHovered && Config.notifPauseOnHover) {
+            pauseCurrentToast()
+        } else if (!toastHovered && toastPaused) {
+            resumeCurrentToast()
+        }
+    }
+
+    property Connections _configConn: Connections {
+        target: Config
+        function onNotifMaxHistoryChanged() {
+            if (root.history.length > Config.notifMaxHistory) {
+                const kept = root.history.slice(0, Config.notifMaxHistory)
+                for (let i = Config.notifMaxHistory; i < root.history.length; i++) {
+                    if (root.history[i]) root.history[i].notif = null
+                }
+                root.history = kept
+            }
+        }
+        function onNotifShowPopupsChanged() {
+            if (!Config.notifShowPopups && root.hasToast) {
+                root.dismissToast()
+            }
+        }
+        function onNotifPauseOnHoverChanged() {
+            if (!Config.notifPauseOnHover && root.toastPaused) {
+                root.resumeCurrentToast()
+            }
         }
     }
 
@@ -57,6 +99,58 @@ Singleton {
         }
     }
 
+    function _computeTimeoutMs(notif) {
+        const defaultMs = Math.max(1000, Config.notifTimeoutSec * 1000)
+        if (Config.notifOverrideAppTimeout || !notif) {
+            return defaultMs
+        }
+        const raw = Number(notif.expireTimeout)
+        if (!isFinite(raw) || raw <= 0) {
+            return defaultMs
+        }
+        // Quickshell Notification.expireTimeout is in seconds (double), guard against ms values
+        const ms = raw > 100 ? Math.round(raw) : Math.round(raw * 1000)
+        return Math.max(1000, Math.min(60000, ms))
+    }
+
+    function _startToast(entry, durationMs) {
+        toastTimer.stop()
+        toastTotalMs = durationMs
+        toastRemainingMs = durationMs
+        toastPaused = false
+        toastHovered = false
+        toastRevision++
+        activeToast = entry
+        _toastStartedAtMs = Date.now()
+        toastTimer.interval = durationMs
+        toastTimer.restart()
+    }
+
+    function pauseCurrentToast() {
+        if (!hasToast || toastPaused) return
+        toastTimer.stop()
+        const elapsed = Math.max(0, Date.now() - _toastStartedAtMs)
+        toastRemainingMs = Math.max(50, toastRemainingMs - elapsed)
+        toastPaused = true
+    }
+
+    function resumeCurrentToast() {
+        if (!hasToast || !toastPaused) return
+        toastPaused = false
+        _toastStartedAtMs = Date.now()
+        toastTimer.interval = Math.max(50, toastRemainingMs)
+        toastTimer.restart()
+    }
+
+    function sendTestNotification() {
+        Quickshell.execDetached([
+            "notify-send",
+            "--app-name=Ajustes",
+            "Notificación de prueba",
+            "Así se ven tus avisos con el ancho, duración y privacidad actuales."
+        ])
+    }
+
     property NotificationServer _server: NotificationServer {
         id: server
         keepOnReload: true
@@ -68,6 +162,7 @@ Singleton {
 
         onNotification: (notif) => {
             notif.tracked = true
+            const isCritical = (notif.urgency === NotificationUrgency.Critical)
             const entry = {
                 id: notif.id,
                 appName: notif.appName || "Sistema",
@@ -76,8 +171,9 @@ Singleton {
                 summary: notif.summary || "",
                 body: notif.body || "",
                 urgency: notif.urgency,
+                isCritical: isCritical,
                 notif: notif,
-                timestamp: Qt.formatDateTime(new Date(), "HH:mm")
+                timestamp: Core.DateUtils.formatTime(new Date(), { showSeconds: false })
             }
 
             notif.closed.connect((reason) => {
@@ -92,22 +188,24 @@ Singleton {
                 }
             })
 
-            const withoutSameId = root.history.filter(item => item.id !== entry.id)
-            root.history = [entry].concat(withoutSameId).slice(0, 50)
-
-            if (!root.dnd && !Core.ShellState.isInteractive) {
-                root.activeToast = entry
-                if (!root.toastHovered) {
-                    toastTimer.restart()
-                }
-                root.toastReceived(entry)
+            if (Config.notifSaveHistory) {
+                const withoutSameId = root.history.filter(item => item.id !== entry.id)
+                root.history = [entry].concat(withoutSameId).slice(0, Config.notifMaxHistory)
             }
+
+            if (!Config.notifShowPopups) return
+            if (root.silenced && !(Config.notifAllowCriticalInDnd && isCritical)) return
+            if (Core.ShellState.isInteractive) return
+
+            const timeoutMs = root._computeTimeoutMs(notif)
+            root._startToast(entry, timeoutMs)
+            root.toastReceived(entry)
         }
     }
 
     property Timer _toastTimer: Timer {
         id: toastTimer
-        interval: root.toastDurationMs
+        interval: 5000
         repeat: false
         onTriggered: root.dismissToast()
     }
@@ -115,6 +213,7 @@ Singleton {
     function dismissToast() {
         toastTimer.stop()
         toastHovered = false
+        toastPaused = false
         activeToast = null
     }
 
@@ -167,9 +266,6 @@ Singleton {
 
     function toggleDnd() {
         root.dnd = !root.dnd
-        if (root.dnd) {
-            dismissToast()
-        }
     }
 
     property IpcHandler _ipc: IpcHandler {

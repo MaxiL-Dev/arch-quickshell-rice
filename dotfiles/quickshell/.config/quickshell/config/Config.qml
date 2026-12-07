@@ -74,6 +74,22 @@ Singleton {
     property alias calendarShowAdjacentDays: adapter.calendarShowAdjacentDays
     property alias clockWeekShowBigClock: adapter.clockWeekShowBigClock
 
+    // Notifications
+    property alias notifAutoDndGameMode: adapter.notifAutoDndGameMode
+    property alias notifAllowCriticalInDnd: adapter.notifAllowCriticalInDnd
+    property alias notifPauseOnHover: adapter.notifPauseOnHover
+    property alias notifClickToDismiss: adapter.notifClickToDismiss
+    property alias notifShowPopups: adapter.notifShowPopups
+    property alias notifTimeoutSec: adapter.notifTimeoutSec
+    property alias notifOverrideAppTimeout: adapter.notifOverrideAppTimeout
+    property alias notifToastWidth: adapter.notifToastWidth
+    property alias notifMaxBodyLines: adapter.notifMaxBodyLines
+    property alias notifShowIcons: adapter.notifShowIcons
+    property alias notifHidePreview: adapter.notifHidePreview
+    property alias notifShowProgressBar: adapter.notifShowProgressBar
+    property alias notifSaveHistory: adapter.notifSaveHistory
+    property alias notifMaxHistory: adapter.notifMaxHistory
+
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
     property bool loaded: false
 
@@ -123,6 +139,20 @@ Singleton {
         adapter.calendarHighlightWeekends = true
         adapter.calendarShowAdjacentDays = true
         adapter.clockWeekShowBigClock = true
+        adapter.notifAutoDndGameMode = true
+        adapter.notifAllowCriticalInDnd = true
+        adapter.notifPauseOnHover = true
+        adapter.notifClickToDismiss = true
+        adapter.notifShowPopups = true
+        adapter.notifTimeoutSec = 5
+        adapter.notifOverrideAppTimeout = false
+        adapter.notifToastWidth = 380
+        adapter.notifMaxBodyLines = 2
+        adapter.notifShowIcons = true
+        adapter.notifHidePreview = false
+        adapter.notifShowProgressBar = true
+        adapter.notifSaveHistory = true
+        adapter.notifMaxHistory = 20
         saveNow()
     }
 
@@ -139,6 +169,24 @@ Singleton {
         adapter.launcherIconSize = 26
         adapter.launcherShowDescriptions = true
         adapter.launcherRowHeight = 54
+        saveNow()
+    }
+
+    function resetNotificationsDefaults() {
+        adapter.notifAutoDndGameMode = true
+        adapter.notifAllowCriticalInDnd = true
+        adapter.notifPauseOnHover = true
+        adapter.notifClickToDismiss = true
+        adapter.notifShowPopups = true
+        adapter.notifTimeoutSec = 5
+        adapter.notifOverrideAppTimeout = false
+        adapter.notifToastWidth = 380
+        adapter.notifMaxBodyLines = 2
+        adapter.notifShowIcons = true
+        adapter.notifHidePreview = false
+        adapter.notifShowProgressBar = true
+        adapter.notifSaveHistory = true
+        adapter.notifMaxHistory = 20
         saveNow()
     }
 
@@ -190,6 +238,20 @@ Singleton {
         adapter.calendarHighlightWeekends = true
         adapter.calendarShowAdjacentDays = true
         adapter.clockWeekShowBigClock = true
+        adapter.notifAutoDndGameMode = true
+        adapter.notifAllowCriticalInDnd = true
+        adapter.notifPauseOnHover = true
+        adapter.notifClickToDismiss = true
+        adapter.notifShowPopups = true
+        adapter.notifTimeoutSec = 5
+        adapter.notifOverrideAppTimeout = false
+        adapter.notifToastWidth = 380
+        adapter.notifMaxBodyLines = 2
+        adapter.notifShowIcons = true
+        adapter.notifHidePreview = false
+        adapter.notifShowProgressBar = true
+        adapter.notifSaveHistory = true
+        adapter.notifMaxHistory = 20
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -276,6 +338,21 @@ Singleton {
             property bool calendarHighlightWeekends: true
             property bool calendarShowAdjacentDays: true
             property bool clockWeekShowBigClock: true
+
+            property bool notifAutoDndGameMode: true
+            property bool notifAllowCriticalInDnd: true
+            property bool notifPauseOnHover: true
+            property bool notifClickToDismiss: true
+            property bool notifShowPopups: true
+            property int notifTimeoutSec: 5
+            property bool notifOverrideAppTimeout: false
+            property int notifToastWidth: 380
+            property int notifMaxBodyLines: 2
+            property bool notifShowIcons: true
+            property bool notifHidePreview: false
+            property bool notifShowProgressBar: true
+            property bool notifSaveHistory: true
+            property int notifMaxHistory: 20
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

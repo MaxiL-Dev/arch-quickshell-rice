@@ -12,10 +12,12 @@ Item {
     readonly property var notifSvc: Services.NotificationService
     property var _displayToast: null
     readonly property var toast: notifSvc.activeToast ? notifSvc.activeToast : _displayToast
+    property real timeRatio: 1.0
 
     readonly property string rawImage: toast && toast.image ? toast.image : ""
     readonly property string rawAppIcon: toast && toast.appIcon ? toast.appIcon : ""
     readonly property string resolvedIcon: {
+        if (!Config.notifShowIcons) return ""
         const candidate = rawImage !== "" ? rawImage : rawAppIcon
         if (candidate === "") return ""
         if (candidate.startsWith("/") || candidate.startsWith("file://") || candidate.startsWith("image://")) {
@@ -24,16 +26,54 @@ Item {
         return Quickshell.hasThemeIcon(candidate) ? Quickshell.iconPath(candidate, "") : ""
     }
     readonly property bool isBitmapFile: resolvedIcon !== "" && (resolvedIcon.startsWith("/") || resolvedIcon.startsWith("file://"))
-    readonly property bool keepLoaded: root.enabled || root.visible
+    readonly property bool keepLoaded: (root.enabled || root.visible) && Config.notifShowIcons
     readonly property string appLabel: toast && toast.appName ? toast.appName : "Sistema"
+    readonly property string rawBody: toast && toast.body ? toast.body : ""
+    readonly property string bodyDisplayText: Config.notifHidePreview ? "Contenido oculto" : rawBody
     readonly property string initialChar: {
         const trimmed = appLabel.trim()
         return trimmed.length > 0 ? trimmed.charAt(0).toUpperCase() : "N"
     }
 
+    readonly property int desiredHeight: Math.max(
+        68,
+        Math.ceil(contentRow.implicitHeight) + (Config.notifShowProgressBar ? 28 : 24)
+    )
+
+    function _restartProgressAnim() {
+        progressAnim.stop()
+        if (!notifSvc.hasToast || !Config.notifShowProgressBar) {
+            timeRatio = 1.0
+            return
+        }
+        const total = Math.max(100, notifSvc.toastTotalMs)
+        const rem = notifSvc.toastPaused
+            ? Math.max(50, notifSvc.toastRemainingMs)
+            : total
+        const startRatio = Math.max(0.0, Math.min(1.0, rem / total))
+        timeRatio = startRatio
+        progressAnim.from = startRatio
+        progressAnim.to = 0.0
+        progressAnim.duration = rem
+        progressAnim.start()
+        if (notifSvc.toastPaused) {
+            progressAnim.pause()
+        }
+    }
+
+    NumberAnimation {
+        id: progressAnim
+        target: root
+        property: "timeRatio"
+        from: 1.0
+        to: 0.0
+        duration: 5000
+    }
+
     Component.onCompleted: {
         if (notifSvc.activeToast) {
             _displayToast = notifSvc.activeToast
+            _restartProgressAnim()
         }
     }
 
@@ -42,6 +82,30 @@ Item {
         function onActiveToastChanged() {
             if (root.notifSvc.activeToast) {
                 root._displayToast = root.notifSvc.activeToast
+            } else {
+                progressAnim.stop()
+            }
+        }
+        function onToastRevisionChanged() {
+            root._restartProgressAnim()
+        }
+        function onToastPausedChanged() {
+            if (!progressAnim.running) return
+            if (root.notifSvc.toastPaused) {
+                progressAnim.pause()
+            } else {
+                progressAnim.resume()
+            }
+        }
+    }
+
+    Connections {
+        target: Config
+        function onNotifShowProgressBarChanged() {
+            if (root.notifSvc.hasToast) {
+                root._restartProgressAnim()
+            } else {
+                progressAnim.stop()
             }
         }
     }
@@ -49,12 +113,14 @@ Item {
     onVisibleChanged: {
         if (!visible && !notifSvc.activeToast) {
             _displayToast = null
+            progressAnim.stop()
         }
     }
 
     onEnabledChanged: {
         if (!enabled) {
             notifSvc.toastHovered = false
+            progressAnim.stop()
         }
     }
 
@@ -69,13 +135,14 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
         hoverEnabled: root.enabled
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: Config.notifClickToDismiss ? Qt.PointingHandCursor : Qt.ArrowCursor
         onContainsMouseChanged: {
             if (root.enabled) {
                 root.notifSvc.toastHovered = containsMouse
             }
         }
         onClicked: {
+            if (!Config.notifClickToDismiss) return
             const invoked = root.notifSvc.invokeDefaultToastAction()
             if (invoked) {
                 Core.ShellState.closeIf("toast")
@@ -95,20 +162,23 @@ Item {
     }
 
     RowLayout {
+        id: contentRow
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: Config.notifShowProgressBar ? -2 : 0
         anchors.leftMargin: 16
         anchors.rightMargin: 16
         spacing: 12
 
         // Left circular avatar (38x38, no ring/border)
         Rectangle {
+            visible: Config.notifShowIcons
             Layout.preferredWidth: 38
             Layout.preferredHeight: 38
             Layout.alignment: Qt.AlignVCenter
             radius: 19
-            color: Theme.surface
+            color: Theme.colors.surface
             border.width: 0
             clip: true
 
@@ -116,7 +186,7 @@ Item {
                 id: bitmapProbe
                 visible: false
                 source: (root.keepLoaded && root.isBitmapFile) ? root.resolvedIcon : ""
-                sourceSize: Qt.size(76, 76)
+                sourceSize: Qt.size(48, 48)
                 asynchronous: true
                 cache: false
                 onStatusChanged: {
@@ -196,8 +266,12 @@ Item {
                 id: themeIconImg
                 anchors.centerIn: parent
                 implicitSize: 22
-                visible: !root.isBitmapFile && root.resolvedIcon !== "" && status === Image.Ready
-                source: !root.isBitmapFile ? root.resolvedIcon : ""
+                width: 22
+                height: 22
+                asynchronous: true
+                backer.cache: false
+                visible: Config.notifShowIcons && !root.isBitmapFile && root.resolvedIcon !== "" && status === Image.Ready
+                source: (Config.notifShowIcons && !root.isBitmapFile) ? root.resolvedIcon : ""
             }
 
             Text {
@@ -207,7 +281,8 @@ Item {
                 font.family: Theme.fonts.ui
                 font.pixelSize: 14
                 font.weight: Font.Bold
-                color: Theme.accent
+                font.italic: false
+                color: (root.toast && root.toast.isCritical) ? Theme.colors.urgent : Theme.colors.accent
             }
         }
 
@@ -226,7 +301,8 @@ Item {
                 font.family: Theme.fonts.ui
                 font.pixelSize: 11
                 font.weight: Font.Medium
-                color: Theme.fgMuted
+                font.italic: false
+                color: (root.toast && root.toast.isCritical) ? Theme.colors.urgent : Theme.colors.fgMuted
             }
 
             Text {
@@ -239,21 +315,47 @@ Item {
                 font.family: Theme.fonts.ui
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
-                color: Theme.fg
+                font.italic: false
+                color: Theme.colors.fg
             }
 
             Text {
                 Layout.fillWidth: true
-                text: root.toast && root.toast.body ? root.toast.body : ""
-                visible: text.length > 0
+                text: root.bodyDisplayText
+                visible: Config.notifHidePreview || root.rawBody.length > 0
                 textFormat: Text.PlainText
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 elide: Text.ElideRight
-                maximumLineCount: 1
+                maximumLineCount: Config.notifMaxBodyLines
                 font.family: Theme.fonts.ui
                 font.pixelSize: 11
                 font.weight: Font.Normal
-                color: Theme.fgMuted
+                font.italic: false
+                color: Theme.colors.fgMuted
             }
+        }
+    }
+
+    // Optional bottom remaining-time progress bar
+    Rectangle {
+        visible: Config.notifShowProgressBar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 20
+        anchors.rightMargin: 20
+        anchors.bottomMargin: 5
+        height: 2
+        radius: 1
+        color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.12)
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Math.max(0, Math.round(parent.width * Math.max(0.0, Math.min(1.0, root.timeRatio))))
+            radius: 1
+            color: (root.toast && root.toast.isCritical) ? Theme.colors.urgent : Theme.colors.accent
         }
     }
 }

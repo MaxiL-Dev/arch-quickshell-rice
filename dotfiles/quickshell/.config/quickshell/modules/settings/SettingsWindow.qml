@@ -111,8 +111,27 @@ FloatingWindow {
             title: "Notificaciones",
             icon: "󰂚",
             page: "pages/NotificationsPage.qml",
-            keywords: "notificaciones toast dnd no molestar duracion historial",
-            optionLabels: []
+            keywords: "notificaciones toast no molestar dnd silencio modo juego urgentes criticas hover pausar clic duracion timeout ancho lineas privacidad vista previa icono barra progreso historial vaciar probar restablecer",
+            optionLabels: [
+                "No molestar",
+                "Silenciar en Modo Juego",
+                "Permitir urgentes en silencio",
+                "Pausar tiempo al pasar el mouse",
+                "Descartar al hacer clic",
+                "Mostrar avisos emergentes",
+                "Duración en pantalla",
+                "Forzar duración configurada",
+                "Ancho del aviso",
+                "Líneas máximas del texto",
+                "Mostrar ícono de la aplicación",
+                "Ocultar vista previa (Privacidad)",
+                "Barra de tiempo restante",
+                "Guardar historial en Centro de Control",
+                "Máximo de notificaciones guardadas",
+                "Vaciar historial de notificaciones",
+                "Enviar notificación de prueba",
+                "Restablecer valores de Notificaciones"
+            ]
         },
         {
             id: "controlCenter",

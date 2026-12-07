@@ -24,10 +24,11 @@ ColumnLayout {
         }
 
         Text {
-            visible: root.notifService.count > 0
+            visible: Config.notifSaveHistory && root.notifService.count > 0
             text: "Limpiar todo"
             font.family: Theme.fontFamily
             font.pixelSize: 12
+            font.italic: false
             color: clearMouse.containsMouse ? Theme.fg : Theme.fgMuted
 
             MouseArea {
@@ -42,17 +43,18 @@ ColumnLayout {
         }
     }
 
-    // Empty state
+    // Empty / disabled state
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: root.notifService.count === 0
+        visible: !Config.notifSaveHistory || root.notifService.count === 0
 
         Text {
             anchors.centerIn: parent
-            text: "Sin notificaciones"
+            text: Config.notifSaveHistory ? "Sin notificaciones" : "Historial desactivado"
             font.family: Theme.fontFamily
             font.pixelSize: 12
+            font.italic: false
             color: Theme.fgMuted
         }
     }
@@ -62,7 +64,7 @@ ColumnLayout {
         id: notifList
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: root.notifService.count > 0
+        visible: Config.notifSaveHistory && root.notifService.count > 0
         spacing: 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
