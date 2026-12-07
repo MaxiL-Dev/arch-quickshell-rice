@@ -151,7 +151,7 @@ Scope {
                 case "media":
                     return 400
                 case "powerMenu":
-                    return 500
+                    return 392
                 case "themePicker":
                 case "wallpaperPicker":
                     return Math.min(780, Math.max(300, (screenScope.modelData.width || 1280) - 140))
@@ -179,7 +179,7 @@ Scope {
                 case "media":
                     return 206
                 case "powerMenu":
-                    return 150
+                    return 160
                 case "themePicker":
                 case "wallpaperPicker":
                     return 224
@@ -301,8 +301,8 @@ Scope {
                     }
 
                     Keys.onEscapePressed: {
-                        if (screenScope.stageModeHere === "powerMenu" && powerMenuView.cancelPendingConfirm()) {
-                            return
+                        if (screenScope.stageModeHere === "powerMenu") {
+                            powerMenuView.cancelPendingConfirm()
                         }
                         Core.ShellState.close()
                     }
