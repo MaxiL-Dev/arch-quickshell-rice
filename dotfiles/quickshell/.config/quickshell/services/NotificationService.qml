@@ -119,8 +119,8 @@ Singleton {
         toastRemainingMs = durationMs
         toastPaused = false
         toastHovered = false
-        toastRevision++
         activeToast = entry
+        toastRevision++
         _toastStartedAtMs = Date.now()
         toastTimer.interval = durationMs
         toastTimer.restart()

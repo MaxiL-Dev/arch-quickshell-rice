@@ -82,6 +82,9 @@ Item {
         function onActiveToastChanged() {
             if (root.notifSvc.activeToast) {
                 root._displayToast = root.notifSvc.activeToast
+                if (!progressAnim.running && Config.notifShowProgressBar) {
+                    root._restartProgressAnim()
+                }
             } else {
                 progressAnim.stop()
             }
@@ -121,6 +124,8 @@ Item {
         if (!enabled) {
             notifSvc.toastHovered = false
             progressAnim.stop()
+        } else if (notifSvc.hasToast && Config.notifShowProgressBar && !progressAnim.running) {
+            _restartProgressAnim()
         }
     }
 
