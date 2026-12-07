@@ -47,14 +47,8 @@ local menu        = "qs ipc call island toggleLauncher"
 
 -- See https://wiki.hypr.land/configuring/core/autostart/
 
--- Autostart necessary processes (like notifications daemons, status bars, etc.)
--- Or execute your favorite apps at launch like this:
---
--- hl.on("hyprland.start", function () 
---   hl.exec_cmd(terminal)
---   hl.exec_cmd("nm-applet")
---   hl.exec_cmd("waybar & hyprpaper & firefox")
--- end)
+-- El arranque completo de sesión (portales XDG/D-Bus, tema, hyprsunset, hyprpaper/fallback y qs)
+-- se gestiona desde scripts/start-shell.sh mediante hl.on("hyprland.start", ...) al final del archivo.
 
 
 -------------------------------
@@ -386,14 +380,10 @@ hl.window_rule({
     float = true,
 })
 
----- PERFIL DE HARDWARE Y AUTOSTART DE QUICKSHELL ----
+---- PERFIL DE HARDWARE Y AUTOSTART DE SESION ----
 local host_chunk = loadfile((os.getenv("HOME") or "") .. "/.config/hypr/host.lua")
 local host = (host_chunk and host_chunk()) or {}
 
-local qs_cmd = host.qs_cmd or "qs"
 hl.on("hyprland.start", function()
-    hl.exec_cmd([[sh -c 'theme_id="oled"; cfg="$HOME/.config/quickshell/settings.json"; if [ -f "$cfg" ] && command -v jq >/dev/null 2>&1; then t="$(jq -r ".activeTheme // \"oled\"" "$cfg" 2>/dev/null)"; [ -n "$t" ] && theme_id="$t"; fi; if [ -x "$HOME/arch-quickshell-rice/scripts/apply-theme.sh" ]; then bash "$HOME/arch-quickshell-rice/scripts/apply-theme.sh" --theme "$theme_id" >/dev/null 2>&1 || true; fi']])
-    hl.exec_cmd([[bash -c 'wp_cache="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/current-wallpaper"; lock_wp="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/lock-wallpaper.jpg"; hp_conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprpaper.conf"; wp=""; if [ -f "$wp_cache" ]; then wp="$(cat "$wp_cache" 2>/dev/null)"; fi; if [ -n "$wp" ] && [ -f "$wp" ]; then mkdir -p "$(dirname "$hp_conf")"; printf "splash = false\n\nwallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n" "$wp" > "$hp_conf"; if [ ! -f "$lock_wp" ] && [ -x "$HOME/arch-quickshell-rice/scripts/apply-theme.sh" ]; then nohup bash "$HOME/arch-quickshell-rice/scripts/apply-theme.sh" --lock-blur "$wp" >/dev/null 2>&1 </dev/null & fi; fi; if command -v hyprpaper >/dev/null 2>&1 && ! pgrep -x hyprpaper >/dev/null 2>&1; then hp_sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.hyprpaper.sock"; [ -S "$hp_sock" ] && rm -f "$hp_sock"; nohup hyprpaper >/dev/null 2>&1 </dev/null & for _ in $(seq 1 20); do [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -S "$hp_sock" ] && break; pgrep -x hyprpaper >/dev/null 2>&1 || break; sleep 0.1; done; if [ -n "$wp" ] && [ -f "$wp" ] && pgrep -x hyprpaper >/dev/null 2>&1; then timeout 2 hyprctl hyprpaper wallpaper ",$wp" >/dev/null 2>&1 || true; fi; fi']])
-    hl.exec_cmd("sh -c 'command -v hyprsunset >/dev/null 2>&1 && (pgrep -x hyprsunset >/dev/null || hyprsunset)'")
-    hl.exec_cmd("sh -c 'pgrep -x qs >/dev/null || pgrep -x quickshell >/dev/null || " .. qs_cmd .. "'")
+    hl.exec_cmd([[bash -c 'cfg="$(readlink -f "$HOME/.config/hypr/hyprland.lua" 2>/dev/null || true)"; repo_dir=""; if [ -n "$cfg" ]; then repo_dir="$(cd "$(dirname "$cfg")/../../../.." && pwd)"; fi; if [ ! -f "$repo_dir/scripts/start-shell.sh" ]; then repo_dir="$HOME/arch-quickshell-rice"; fi; exec bash "$repo_dir/scripts/start-shell.sh"']])
 end)

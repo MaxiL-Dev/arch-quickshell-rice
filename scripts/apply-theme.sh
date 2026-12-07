@@ -339,6 +339,23 @@ apply_wallpaper_img() {
     return 0
   fi
 
+  if [[ "${QT_QUICK_BACKEND:-}" == "software" ]]; then
+    echo "WALLPAPER_RENDERER:fallback"
+    return 0
+  fi
+
+  local drv_link drv_name
+  for drv_link in /sys/class/drm/card*/device/driver; do
+    [[ -e "$drv_link" ]] || continue
+    drv_name="$(basename "$(readlink -f "$drv_link" 2>/dev/null || true)" 2>/dev/null || true)"
+    case "$drv_name" in
+      vmwgfx|bochs-drm|qxl|vboxvideo|simpledrm|hyperv_drm)
+        echo "WALLPAPER_RENDERER:fallback"
+        return 0
+        ;;
+    esac
+  done
+
   if command -v hyprpaper >/dev/null 2>&1; then
     local xdg_rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
     local hypr_sig="${HYPRLAND_INSTANCE_SIGNATURE:-}"

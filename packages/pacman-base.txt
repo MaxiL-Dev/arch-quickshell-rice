@@ -1,5 +1,8 @@
 hyprland
 xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-utils
+polkit
 hyprpolkitagent
 hyprpaper
 hyprsunset
@@ -11,9 +14,12 @@ qt6-svg
 qt6-imageformats
 qt6-5compat
 pipewire
+pipewire-pulse
 wireplumber
 upower
 networkmanager
+bluez
+bluez-utils
 libnotify
 playerctl
 wl-clipboard

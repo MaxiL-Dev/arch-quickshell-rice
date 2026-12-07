@@ -20,16 +20,14 @@ Singleton {
     property string _pendingWallpaperPath: ""
 
     readonly property string homeDir: Quickshell.env("HOME") || ""
+    property string repoDir: homeDir + "/arch-quickshell-rice"
     readonly property string wallpapersDir: homeDir + "/Pictures/Wallpapers"
     readonly property string lockWallpaperPath: homeDir + "/.cache/quickshell/lock-wallpaper.jpg"
     readonly property string lockWallpaperUrl: lockWallpaperReady
         ? ("file://" + lockWallpaperPath + (lockWallpaperRevision > 0 ? ("?v=" + lockWallpaperRevision) : ""))
         : ""
-    readonly property string repoThemesDir: {
-        // Resolve relative to ~/.config/quickshell or ~/arch-quickshell-rice
-        return homeDir + "/arch-quickshell-rice/themes"
-    }
-    readonly property string applyScriptPath: homeDir + "/arch-quickshell-rice/scripts/apply-theme.sh"
+    readonly property string repoThemesDir: repoDir + "/themes"
+    readonly property string applyScriptPath: repoDir + "/scripts/apply-theme.sh"
 
     function refreshAll() {
         if (!scanProc.running) {
@@ -78,14 +76,22 @@ Singleton {
         command: [
             "sh", "-c",
             `mkdir -p "${root.wallpapersDir}"
+            shell_real="$(readlink -f "${root.homeDir}/.config/quickshell/shell.qml" 2>/dev/null || true)"
+            if [ -n "$shell_real" ]; then
+              detected_repo="$(cd "$(dirname "$shell_real")/../../../.." && pwd)"
+              [ -d "$detected_repo/themes" ] && echo "REPO:$detected_repo"
+            fi
+            themes_dir="${root.repoThemesDir}"
+            [ -n "\${detected_repo:-}" ] && [ -d "$detected_repo/themes" ] && themes_dir="$detected_repo/themes"
             echo "MATUGEN:$(command -v matugen >/dev/null 2>&1 && echo 1 || echo 0)"
             if [ -f "${root.homeDir}/.cache/quickshell/current-wallpaper" ]; then
               echo "CURWALL:$(cat "${root.homeDir}/.cache/quickshell/current-wallpaper" 2>/dev/null)"
             fi
             echo "LOCKWALL:$([ -f "${root.lockWallpaperPath}" ] && echo 1 || echo 0)"
             echo "HYPRPAPER:$(pgrep -x hyprpaper >/dev/null 2>&1 && echo 1 || echo 0)"
-            if [ -d "${root.repoThemesDir}" ]; then
-              for f in "${root.repoThemesDir}"/*.json; do
+            echo "SWWW:$(pgrep -x swww-daemon >/dev/null 2>&1 && echo 1 || echo 0)"
+            if [ -d "$themes_dir" ]; then
+              for f in "$themes_dir"/*.json; do
                 [ -f "$f" ] || continue
                 jq -c '{
                   id: (.id // ""),
@@ -109,11 +115,15 @@ Singleton {
                 let hasMatugen = false
                 let hasLockWall = false
                 let hasHyprpaper = false
+                let hasSwww = false
                 let cachedWall = ""
 
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i]
-                    if (line.startsWith("MATUGEN:")) {
+                    if (line.startsWith("REPO:")) {
+                        const detected = line.slice(5).trim()
+                        if (detected !== "") root.repoDir = detected
+                    } else if (line.startsWith("MATUGEN:")) {
                         hasMatugen = line.slice(8).trim() === "1"
                     } else if (line.startsWith("CURWALL:")) {
                         cachedWall = line.slice(8).trim()
@@ -121,6 +131,8 @@ Singleton {
                         hasLockWall = line.slice(9).trim() === "1"
                     } else if (line.startsWith("HYPRPAPER:")) {
                         hasHyprpaper = line.slice(10).trim() === "1"
+                    } else if (line.startsWith("SWWW:")) {
+                        hasSwww = line.slice(5).trim() === "1"
                     } else if (line.startsWith("THEME:")) {
                         try {
                             const obj = JSON.parse(line.slice(6))
@@ -153,8 +165,8 @@ Singleton {
 
                 if (Quickshell.env("QT_QUICK_BACKEND") === "software") {
                     root.fallbackWallpaperActive = true
-                } else if (hasHyprpaper) {
-                    root.fallbackWallpaperActive = false
+                } else {
+                    root.fallbackWallpaperActive = !hasHyprpaper && !hasSwww
                 }
 
                 root.lockWallpaperReady = hasLockWall
