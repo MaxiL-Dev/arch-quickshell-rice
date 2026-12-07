@@ -11,6 +11,7 @@ Singleton {
 
     property bool dnd: false
     property var history: []
+    property var seenApps: []
     property var activeToast: null
     property bool toastHovered: false
 
@@ -151,6 +152,68 @@ Singleton {
         ])
     }
 
+    function _registerSeenApp(appName) {
+        const clean = String(appName || "").trim()
+        if (clean === "") return
+        const lower = clean.toLowerCase()
+        for (let i = 0; i < root.seenApps.length; i++) {
+            if (String(root.seenApps[i] || "").trim().toLowerCase() === lower) {
+                return
+            }
+        }
+        root.seenApps = root.seenApps.concat([clean])
+    }
+
+    function isAppMuted(appName) {
+        const target = String(appName || "").trim().toLowerCase()
+        if (target === "") return false
+        const list = Config.notifMutedApps || []
+        for (let i = 0; i < list.length; i++) {
+            if (String(list[i] || "").trim().toLowerCase() === target) {
+                return true
+            }
+        }
+        return false
+    }
+
+    function muteApp(appName) {
+        const clean = String(appName || "").trim()
+        if (clean === "") return false
+        if (isAppMuted(clean)) return false
+        const list = Config.notifMutedApps || []
+        const next = []
+        for (let i = 0; i < list.length; i++) {
+            next.push(String(list[i]))
+        }
+        next.push(clean)
+        Config.notifMutedApps = next
+        Config.save()
+        if (root.activeToast && isAppMuted(root.activeToast.appName)) {
+            root.dismissToast()
+        }
+        return true
+    }
+
+    function unmuteApp(appName) {
+        const target = String(appName || "").trim().toLowerCase()
+        if (target === "") return false
+        const list = Config.notifMutedApps || []
+        const next = []
+        let removed = false
+        for (let i = 0; i < list.length; i++) {
+            const item = String(list[i] || "")
+            if (item.trim().toLowerCase() === target) {
+                removed = true
+            } else {
+                next.push(item)
+            }
+        }
+        if (!removed) return false
+        Config.notifMutedApps = next
+        Config.save()
+        return true
+    }
+
     property NotificationServer _server: NotificationServer {
         id: server
         keepOnReload: true
@@ -163,6 +226,10 @@ Singleton {
         onNotification: (notif) => {
             notif.tracked = true
             const isCritical = (notif.urgency === NotificationUrgency.Critical)
+            const rawAppName = String(notif.appName || "").trim()
+            if (rawAppName !== "") {
+                root._registerSeenApp(rawAppName)
+            }
             const entry = {
                 id: notif.id,
                 appName: notif.appName || "Sistema",
@@ -187,6 +254,14 @@ Singleton {
                     }
                 }
             })
+
+            if (root.isAppMuted(rawAppName)) {
+                if (!Config.notifMutedSkipHistory && Config.notifSaveHistory) {
+                    const withoutSameIdMuted = root.history.filter(item => item.id !== entry.id)
+                    root.history = [entry].concat(withoutSameIdMuted).slice(0, Config.notifMaxHistory)
+                }
+                return
+            }
 
             if (Config.notifSaveHistory) {
                 const withoutSameId = root.history.filter(item => item.id !== entry.id)

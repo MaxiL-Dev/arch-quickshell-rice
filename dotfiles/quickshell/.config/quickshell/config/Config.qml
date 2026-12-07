@@ -89,6 +89,8 @@ Singleton {
     property alias notifShowProgressBar: adapter.notifShowProgressBar
     property alias notifSaveHistory: adapter.notifSaveHistory
     property alias notifMaxHistory: adapter.notifMaxHistory
+    property alias notifMutedApps: adapter.notifMutedApps
+    property alias notifMutedSkipHistory: adapter.notifMutedSkipHistory
 
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
     property bool loaded: false
@@ -139,20 +141,6 @@ Singleton {
         adapter.calendarHighlightWeekends = true
         adapter.calendarShowAdjacentDays = true
         adapter.clockWeekShowBigClock = true
-        adapter.notifAutoDndGameMode = true
-        adapter.notifAllowCriticalInDnd = true
-        adapter.notifPauseOnHover = true
-        adapter.notifClickToDismiss = true
-        adapter.notifShowPopups = true
-        adapter.notifTimeoutSec = 5
-        adapter.notifOverrideAppTimeout = false
-        adapter.notifToastWidth = 380
-        adapter.notifMaxBodyLines = 2
-        adapter.notifShowIcons = true
-        adapter.notifHidePreview = false
-        adapter.notifShowProgressBar = true
-        adapter.notifSaveHistory = true
-        adapter.notifMaxHistory = 20
         saveNow()
     }
 
@@ -187,6 +175,7 @@ Singleton {
         adapter.notifShowProgressBar = true
         adapter.notifSaveHistory = true
         adapter.notifMaxHistory = 20
+        adapter.notifMutedSkipHistory = true
         saveNow()
     }
 
@@ -252,6 +241,8 @@ Singleton {
         adapter.notifShowProgressBar = true
         adapter.notifSaveHistory = true
         adapter.notifMaxHistory = 20
+        adapter.notifMutedApps = []
+        adapter.notifMutedSkipHistory = true
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -353,6 +344,8 @@ Singleton {
             property bool notifShowProgressBar: true
             property bool notifSaveHistory: true
             property int notifMaxHistory: 20
+            property list<string> notifMutedApps: []
+            property bool notifMutedSkipHistory: true
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

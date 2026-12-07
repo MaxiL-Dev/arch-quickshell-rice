@@ -111,7 +111,7 @@ FloatingWindow {
             title: "Notificaciones",
             icon: "󰂚",
             page: "pages/NotificationsPage.qml",
-            keywords: "notificaciones toast no molestar dnd silencio modo juego urgentes criticas hover pausar clic duracion timeout ancho lineas privacidad vista previa icono barra progreso historial vaciar probar restablecer",
+            keywords: "notificaciones toast no molestar dnd silencio modo juego urgentes criticas hover pausar clic duracion timeout ancho lineas privacidad vista previa icono barra progreso aplicaciones silenciadas apps silenciadas bloquear app mutear historial vaciar probar restablecer",
             optionLabels: [
                 "No molestar",
                 "Silenciar en Modo Juego",
@@ -126,6 +126,8 @@ FloatingWindow {
                 "Mostrar ícono de la aplicación",
                 "Ocultar vista previa (Privacidad)",
                 "Barra de tiempo restante",
+                "Aplicaciones silenciadas",
+                "Omitir apps silenciadas del historial",
                 "Guardar historial en Centro de Control",
                 "Máximo de notificaciones guardadas",
                 "Vaciar historial de notificaciones",

@@ -173,6 +173,8 @@ if [[ ! -f "$HOME/.config/quickshell/settings.json" ]]; then
   "notifHidePreview": false,
   "notifMaxBodyLines": 2,
   "notifMaxHistory": 20,
+  "notifMutedApps": [],
+  "notifMutedSkipHistory": true,
   "notifOverrideAppTimeout": false,
   "notifPauseOnHover": true,
   "notifSaveHistory": true,

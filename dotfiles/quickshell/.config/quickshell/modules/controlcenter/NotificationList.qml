@@ -166,28 +166,65 @@ ColumnLayout {
                     }
                 }
 
-                // Individual dismiss button
-                Item {
-                    Layout.preferredWidth: 20
-                    Layout.preferredHeight: 20
+                // Quick mute app + individual dismiss buttons
+                RowLayout {
                     Layout.alignment: Qt.AlignTop
+                    spacing: 4
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "×"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 15
-                        color: dismissMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                    Item {
+                        id: muteBtn
+                        readonly property string appNameRaw: String(notifCard.modelData.appName || "").trim()
+                        readonly property bool canMute: {
+                            const _muted = Config.notifMutedApps
+                            return appNameRaw !== "" && !root.notifService.isAppMuted(appNameRaw)
+                        }
+
+                        visible: canMute
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰂛"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 13
+                            font.italic: false
+                            color: muteCardMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                        }
+
+                        MouseArea {
+                            id: muteCardMouse
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.notifService.muteApp(muteBtn.appNameRaw)
+                        }
                     }
 
-                    MouseArea {
-                        id: dismissMouse
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.notifService.dismiss(notifCard.modelData.id)
+                    Item {
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "×"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 15
+                            font.italic: false
+                            color: dismissMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                        }
+
+                        MouseArea {
+                            id: dismissMouse
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.notifService.dismiss(notifCard.modelData.id)
+                        }
                     }
                 }
             }

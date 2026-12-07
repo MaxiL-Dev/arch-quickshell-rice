@@ -7,6 +7,36 @@ import "../components"
 ColumnLayout {
     id: root
 
+    readonly property var unmutedSeenApps: {
+        const seen = Services.NotificationService.seenApps || []
+        const _muted = Config.notifMutedApps
+        const out = []
+        for (let i = 0; i < seen.length; i++) {
+            const name = String(seen[i] || "").trim()
+            if (name !== "" && !Services.NotificationService.isAppMuted(name)) {
+                out.push(name)
+            }
+        }
+        return out
+    }
+
+    readonly property var mutedAppsList: {
+        const list = Config.notifMutedApps || []
+        const out = []
+        for (let i = 0; i < list.length; i++) {
+            const s = String(list[i] || "").trim()
+            if (s !== "") out.push(s)
+        }
+        return out
+    }
+
+    function submitMuteApp() {
+        const clean = muteInput.text.trim()
+        if (clean === "") return
+        Services.NotificationService.muteApp(clean)
+        muteInput.text = ""
+    }
+
     width: parent ? parent.width : 640
     spacing: 14
 
@@ -178,6 +208,333 @@ ColumnLayout {
             onToggled: (next) => {
                 Config.notifShowProgressBar = next
                 Config.save()
+            }
+        }
+    }
+
+    SettingsGroup {
+        title: "Aplicaciones silenciadas"
+
+        SettingsToggleRow {
+            label: "Omitir apps silenciadas del historial"
+            description: "Evita guardar las notificaciones de aplicaciones silenciadas en el Centro de Control."
+            checked: Config.notifMutedSkipHistory
+            onToggled: (next) => {
+                Config.notifMutedSkipHistory = next
+                Config.save()
+            }
+        }
+
+        // Manual mute input bar
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: 54
+
+            Rectangle {
+                visible: parent.y > 1
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                height: 1
+                color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+            }
+
+            RowLayout {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 10
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: 9
+                    color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.05)
+                    border.width: 1
+                    border.color: muteInput.activeFocus
+                        ? Theme.colors.accent
+                        : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+
+                    Behavior on border.color {
+                        enabled: !Config.reducedMotion
+                        ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        visible: muteInput.text.length === 0
+                        text: "Nombre de la app (ej. Discord, Spotify)..."
+                        elide: Text.ElideRight
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.italic: false
+                        color: Theme.colors.fgMuted
+                    }
+
+                    TextInput {
+                        id: muteInput
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.italic: false
+                        color: Theme.colors.fg
+                        selectionColor: Theme.colors.accent
+                        selectedTextColor: Theme.colors.accentFg
+                        clip: true
+                        onAccepted: root.submitMuteApp()
+                    }
+                }
+
+                Rectangle {
+                    readonly property bool canMute: muteInput.text.trim().length > 0
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: muteBtnTxt.implicitWidth + 24
+                    implicitHeight: 34
+                    radius: 9
+                    opacity: canMute ? 1.0 : 0.5
+                    color: canMute
+                        ? (muteBtnMouse.containsMouse ? Qt.darker(Theme.colors.accent, 1.08) : Theme.colors.accent)
+                        : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+
+                    Behavior on color {
+                        enabled: !Config.reducedMotion
+                        ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                    }
+
+                    Text {
+                        id: muteBtnTxt
+                        anchors.centerIn: parent
+                        text: "Silenciar"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.italic: false
+                        color: parent.canMute ? Theme.colors.accentFg : Theme.colors.fgMuted
+                    }
+
+                    MouseArea {
+                        id: muteBtnMouse
+                        anchors.fill: parent
+                        enabled: parent.canMute
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: root.submitMuteApp()
+                    }
+                }
+            }
+        }
+
+        // Quick suggestions from seenApps (hidden when empty)
+        Item {
+            visible: root.unmutedSeenApps.length > 0
+            Layout.fillWidth: true
+            implicitHeight: suggCol.implicitHeight + 20
+
+            Rectangle {
+                visible: parent.y > 1
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                height: 1
+                color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+            }
+
+            ColumnLayout {
+                id: suggCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 8
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Sugerencias recientes"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    font.italic: false
+                    color: Theme.colors.fgMuted
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: root.unmutedSeenApps
+
+                        Rectangle {
+                            id: chip
+                            required property string modelData
+                            implicitWidth: chipTxt.implicitWidth + 18
+                            implicitHeight: 26
+                            radius: 8
+                            color: chipMouse.containsMouse
+                                ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.2)
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.06)
+                            border.width: 1
+                            border.color: chipMouse.containsMouse
+                                ? Theme.colors.accent
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+
+                            Behavior on color {
+                                enabled: !Config.reducedMotion
+                                ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                            }
+
+                            Text {
+                                id: chipTxt
+                                anchors.centerIn: parent
+                                text: "+ " + chip.modelData
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                font.italic: false
+                                color: chipMouse.containsMouse ? Theme.colors.accent : Theme.colors.fg
+                            }
+
+                            MouseArea {
+                                id: chipMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Services.NotificationService.muteApp(chip.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Empty state when no muted apps
+        Item {
+            visible: root.mutedAppsList.length === 0
+            Layout.fillWidth: true
+            implicitHeight: 46
+
+            Rectangle {
+                visible: parent.y > 1
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                height: 1
+                color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+            }
+
+            Text {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                text: "Ninguna aplicación silenciada"
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                font.italic: false
+                color: Theme.colors.fgMuted
+            }
+        }
+
+        // Active muted apps list
+        ColumnLayout {
+            visible: root.mutedAppsList.length > 0
+            Layout.fillWidth: true
+            spacing: 0
+
+            Repeater {
+                model: root.mutedAppsList
+
+                Item {
+                    id: mutedRow
+                    required property string modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        height: 1
+                        color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+                    }
+
+                    RowLayout {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 10
+
+                        Text {
+                            text: "󰂛"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 14
+                            font.italic: false
+                            color: Theme.colors.fgMuted
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: mutedRow.modelData
+                            elide: Text.ElideRight
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            font.italic: false
+                            color: Theme.colors.fg
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 24
+                            Layout.preferredHeight: 24
+                            radius: 7
+                            color: unmuteMouse.containsMouse
+                                ? Qt.rgba(Theme.colors.urgent.r, Theme.colors.urgent.g, Theme.colors.urgent.b, 0.16)
+                                : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "×"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 15
+                                font.italic: false
+                                color: unmuteMouse.containsMouse ? Theme.colors.urgent : Theme.colors.fgMuted
+                            }
+
+                            MouseArea {
+                                id: unmuteMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Services.NotificationService.unmuteApp(mutedRow.modelData)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
