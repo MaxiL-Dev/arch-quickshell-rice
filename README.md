@@ -48,6 +48,8 @@ Para forzar un perfil manualmente:
 ./install.sh --profile vm|desktop|laptop
 ```
 
+> Arranque de sesión: `./install.sh` configura el autostart en `tty1` con `exec start-hyprland` (`~/.bash_profile` o `~/.zprofile`) si no hay Display Manager activo y migra configuraciones previas con `exec Hyprland`. Para arranque manual desde TTY o Display Manager, usá siempre `start-hyprland` en lugar de `Hyprland`.
+>
 > Nota en hardware real: `./install.sh` añade tu usuario a los grupos `video` e `i2c` y configura `/etc/modules-load.d/i2c-dev.conf`. Si es la primera vez que se agregan grupos, cerrá e iniciá sesión nuevamente para que tomen efecto.
 
 ## Atajos de Teclado (`dotfiles/hypr/.config/hypr/hyprland.lua`)

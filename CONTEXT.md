@@ -14,7 +14,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 - **Snapshots existentes en VMware:**
   - `01-arch-clean`: Arch minimal + PipeWire + NetworkManager + SSH + `git` + `base-devel` (pendiente para prueba destructiva de `./install.sh`).
   - `02-hypr-base`: base con Hyprland funcionando.
-- **Autostart de sesión:** `~/.bash_profile` inicia `Hyprland` automáticamente en `tty1`.
+- **Autostart de sesión:** `~/.bash_profile` ejecuta `exec start-hyprland` automáticamente en `tty1` (migrado desde `exec Hyprland` para suprimir la advertencia de inicio; `/usr/share/wayland-sessions/hyprland.desktop` ya usa `/usr/bin/start-hyprland`).
 - **Versiones reales instaladas actualmente en la VM:**
   - `hyprland 0.57.2-2`, `quickshell 0.3.2-1`, `qt6-declarative / svg / imageformats / 5compat 6.12.1-1` *(nota: `qs` emite aviso de ABI por haberse compilado contra Qt 6.12.0 y correr sobre 6.12.1)*.
   - `pipewire 1:1.6.12-1`, `wireplumber 0.5.19-1`, `upower 1.91.5-1`, `networkmanager 1.58.1-3`.
@@ -53,7 +53,7 @@ Desarrollar un rice completo, modular y reproducible en Arch Linux basado en **H
 ## 4. Estado Actual Implementado (Auditado contra el Código)
 
 ### Infraestructura base
-- `install.sh` operativo e idempotente: autodetecta perfil (`vm`/`desktop`/`laptop`), instala listas de `packages/`, respalda archivos reales y limpia symlinks rotos antes de desplegar con `stow --no-folding`, aplica `chmod +x` a scripts, enlaza `~/.config/hypr/host.lua`, inicializa `~/.config/quickshell/settings.json` (con `reducedMotion: false`), ejecuta `scripts/apply-theme.sh --theme oled`, configura esquema oscuro GTK4 (`gsettings` + `gtk-4.0/settings.ini`), permisos de brillo (`video`, `i2c`, `/etc/modules-load.d/i2c-dev.conf`) y habilita servicios `systemd`.
+- `install.sh` operativo e idempotente: autodetecta perfil (`vm`/`desktop`/`laptop`), instala listas de `packages/`, respalda archivos reales y limpia symlinks rotos antes de desplegar con `stow --no-folding`, aplica `chmod +x` a scripts, enlaza `~/.config/hypr/host.lua`, inicializa `~/.config/quickshell/settings.json` (con `reducedMotion: false`), ejecuta `scripts/apply-theme.sh --theme oled`, configura esquema oscuro GTK4 (`gsettings` + `gtk-4.0/settings.ini`), permisos de brillo (`video`, `i2c`, `/etc/modules-load.d/i2c-dev.conf`), habilita servicios `systemd` y configura/migra el arranque automático en `tty1` (`~/.bash_profile` / `~/.zprofile`) usando `exec start-hyprland` cuando no hay Display Manager activo.
 - `hyprland.lua` carga `~/.config/hypr/host.lua` y en `hl.on("hyprland.start", ...)` invoca `scripts/start-shell.sh`, que exporta variables Wayland/XDG a D-Bus (`dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP ...`), inicializa tema/caché si falta (`colors.json`, `foot-colors.ini`, `gtk4-colors.css`), lanza `hyprsunset`, inicia `hyprpaper` solo en hardware real (dejando que `WallpaperBackground.qml` actúe de fallback limpio en VM o si `hyprpaper` no corre) y arranca `qs` sin duplicados (con `QT_QUICK_BACKEND=software` solo en VM). Quickshell registra el agente Polkit nativo (`PolkitView.qml`), por lo que no se lanzan daemons conflictivos (`dunst`, `mako`, `waybar`, `hyprlock`, ni `hyprpolkitagent` en paralelo).
 
 ### Estética OLED y tipografía

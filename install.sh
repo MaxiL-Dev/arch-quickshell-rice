@@ -237,4 +237,67 @@ fi
 if (( GROUPS_CHANGED == 1 )); then
   echo "==> Se agregaron grupos (video/i2c). Cerrá e iniciá sesión nuevamente para aplicarlos."
 fi
-echo "==> Listo. Iniciá Hyprland (o ejecutá 'scripts/start-shell.sh --restart') para levantar Quickshell."
+
+# 10. Configurar/migrar arranque automático en TTY1 usando start-hyprland
+configure_tty_autostart() {
+  local current_user="${USER:-$(id -un)}"
+  local profile_file tmp_file migrated=0 has_autostart=0
+  local login_shell target_profile
+
+  for profile_file in "$HOME/.bash_profile" "$HOME/.zprofile" "$HOME/.profile"; do
+    [[ -f "$profile_file" ]] || continue
+    if grep -Eq '^[[:space:]]*(exec[[:space:]]+)?(/usr/bin/)?[Hh]yprland([[:space:]]|$)' "$profile_file"; then
+      echo "==> Migrando arranque de Hyprland a start-hyprland en $profile_file (respaldo: ${profile_file}.${BACKUP_SUFFIX})"
+      cp -a "$profile_file" "${profile_file}.${BACKUP_SUFFIX}"
+      tmp_file="$(mktemp)"
+      sed -E \
+        -e 's#^([[:space:]]*)exec[[:space:]]+(/usr/bin/)?[Hh]yprland([[:space:]]|$)#\1exec start-hyprland\3#' \
+        -e 's#^([[:space:]]*)(/usr/bin/)?[Hh]yprland([[:space:]]|$)#\1exec start-hyprland\3#' \
+        "$profile_file" > "$tmp_file"
+      cat "$tmp_file" > "$profile_file"
+      rm -f "$tmp_file"
+      migrated=1
+    fi
+    if grep -Eq '^[[:space:]]*[^#].*\b(start-hyprland|uwsm)\b' "$profile_file"; then
+      has_autostart=1
+    fi
+  done
+
+  if [[ -f /etc/greetd/config.toml ]] && grep -Eq 'command[[:space:]]*=[[:space:]]*["'\''](/usr/bin/)?[Hh]yprland([[:space:]]|["'\''])' /etc/greetd/config.toml; then
+    echo "==> Aviso: /etc/greetd/config.toml invoca Hyprland directamente; actualizalo a 'start-hyprland'."
+  fi
+
+  if (( has_autostart == 0 )) && ! systemctl is-enabled --quiet display-manager.service 2>/dev/null; then
+    login_shell="$(basename "$(getent passwd "$current_user" 2>/dev/null | cut -d: -f7 || echo "${SHELL:-bash}")")"
+    if [[ "$login_shell" == "zsh" ]]; then
+      target_profile="$HOME/.zprofile"
+    else
+      target_profile="$HOME/.bash_profile"
+    fi
+
+    if [[ "$target_profile" == "$HOME/.bash_profile" && ! -f "$target_profile" ]]; then
+      cat > "$target_profile" <<'EOF'
+#
+# ~/.bash_profile
+#
+
+[[ -f ~/.bashrc ]] && . ~/.bashrc
+EOF
+    fi
+
+    echo "==> Configurando autostart en tty1 con exec start-hyprland en $target_profile..."
+    cat >> "$target_profile" <<'EOF'
+
+# Iniciar Hyprland automáticamente solo en tty1
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty 2>/dev/null)" = "/dev/tty1" ]; then
+    exec start-hyprland
+fi
+EOF
+  elif (( migrated == 0 && has_autostart == 1 )); then
+    echo "==> Arranque de sesión vía start-hyprland ya configurado."
+  fi
+}
+
+configure_tty_autostart
+
+echo "==> Listo. Iniciá sesión con 'start-hyprland' (o ejecutá 'scripts/start-shell.sh --restart') para levantar Quickshell."
