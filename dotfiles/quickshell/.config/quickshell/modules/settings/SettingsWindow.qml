@@ -49,8 +49,23 @@ FloatingWindow {
             title: "Reloj y Fecha",
             icon: "󰥔",
             page: "pages/ClockDatePage.qml",
-            keywords: "reloj fecha hora semana calendario formato",
-            optionLabels: []
+            keywords: "reloj fecha hora semana calendario 24 horas am/pm am pm segundos cero inicial pildora oculta corta numerica tamaño peso negrita clic vista semanal mensual primer dia lunes domingo idioma español ingles fines de semana otros meses restablecer",
+            optionLabels: [
+                "Formato de 24 horas",
+                "Mostrar AM/PM",
+                "Mostrar segundos",
+                "Cero inicial en horas",
+                "Fecha junto a la hora",
+                "Tamaño del reloj",
+                "Peso tipográfico",
+                "Al hacer clic en el reloj",
+                "Primer día de la semana",
+                "Idioma de fechas",
+                "Resaltar fines de semana",
+                "Mostrar días de otros meses",
+                "Reloj grande en vista semanal",
+                "Restablecer valores de Reloj y Fecha"
+            ]
         },
         {
             id: "appearance",

@@ -49,6 +49,21 @@ Singleton {
     property alias activeTheme: adapter.activeTheme
     property alias controlCenterLayout: adapter.controlCenterLayout
 
+    // Clock & Date
+    property alias clockUse24h: adapter.clockUse24h
+    property alias clockShowAmPm: adapter.clockShowAmPm
+    property alias clockShowSeconds: adapter.clockShowSeconds
+    property alias clockLeadingZero: adapter.clockLeadingZero
+    property alias clockPillDateMode: adapter.clockPillDateMode
+    property alias clockFontSize: adapter.clockFontSize
+    property alias clockFontWeight: adapter.clockFontWeight
+    property alias clockClickAction: adapter.clockClickAction
+    property alias calendarFirstDay: adapter.calendarFirstDay
+    property alias calendarLocale: adapter.calendarLocale
+    property alias calendarHighlightWeekends: adapter.calendarHighlightWeekends
+    property alias calendarShowAdjacentDays: adapter.calendarShowAdjacentDays
+    property alias clockWeekShowBigClock: adapter.clockWeekShowBigClock
+
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
     property bool loaded: false
 
@@ -84,6 +99,23 @@ Singleton {
         saveNow()
     }
 
+    function resetClockDateDefaults() {
+        adapter.clockUse24h = true
+        adapter.clockShowAmPm = true
+        adapter.clockShowSeconds = false
+        adapter.clockLeadingZero = true
+        adapter.clockPillDateMode = "none"
+        adapter.clockFontSize = 12
+        adapter.clockFontWeight = "demibold"
+        adapter.clockClickAction = "week"
+        adapter.calendarFirstDay = 1
+        adapter.calendarLocale = "es"
+        adapter.calendarHighlightWeekends = true
+        adapter.calendarShowAdjacentDays = true
+        adapter.clockWeekShowBigClock = true
+        saveNow()
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
         adapter.islandScale = 1.0
@@ -110,6 +142,19 @@ Singleton {
         adapter.launcherRowHeight = 54
         adapter.launcherVisibleRows = 6
         adapter.activeTheme = "oled"
+        adapter.clockUse24h = true
+        adapter.clockShowAmPm = true
+        adapter.clockShowSeconds = false
+        adapter.clockLeadingZero = true
+        adapter.clockPillDateMode = "none"
+        adapter.clockFontSize = 12
+        adapter.clockFontWeight = "demibold"
+        adapter.clockClickAction = "week"
+        adapter.calendarFirstDay = 1
+        adapter.calendarLocale = "es"
+        adapter.calendarHighlightWeekends = true
+        adapter.calendarShowAdjacentDays = true
+        adapter.clockWeekShowBigClock = true
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -173,6 +218,20 @@ Singleton {
             property int launcherVisibleRows: 6
 
             property string activeTheme: "oled"
+
+            property bool clockUse24h: true
+            property bool clockShowAmPm: true
+            property bool clockShowSeconds: false
+            property bool clockLeadingZero: true
+            property string clockPillDateMode: "none"
+            property int clockFontSize: 12
+            property string clockFontWeight: "demibold"
+            property string clockClickAction: "week"
+            property int calendarFirstDay: 1
+            property string calendarLocale: "es"
+            property bool calendarHighlightWeekends: true
+            property bool calendarShowAdjacentDays: true
+            property bool clockWeekShowBigClock: true
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

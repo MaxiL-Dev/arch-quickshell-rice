@@ -2,50 +2,51 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.core as Core
+import qs.services as Services
 
 Item {
     id: root
 
-    property string timeText: ""
-    property var weekDays: []
+    readonly property string timeText: Services.ClockService.timeText
 
-    function refreshClockAndWeek() {
-        const now = new Date()
-        timeText = Core.DateUtils.formatTime(now)
+    readonly property var weekDays: {
+        const now = Services.ClockService.now
+        const firstDay = Config.calendarFirstDay
+        const locale = Config.calendarLocale
+        const highlightWeekends = Config.calendarHighlightWeekends
+        const showAdjacent = Config.calendarShowAdjacentDays
+
+        const currentDow = now.getDay()
+        const offsetFromStart = (currentDow - firstDay + 7) % 7
+        const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offsetFromStart)
 
         const list = []
-        for (let offset = -3; offset <= 3; offset++) {
-            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
-            const absOff = Math.abs(offset)
-            const colOpacity = absOff === 0 ? 1.0 : (absOff === 1 ? 0.85 : (absOff === 2 ? 0.45 : 0.15))
-            const isToday = (offset === 0)
-            const isSunday = (d.getDay() === 0)
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i)
+            const isToday = (i === offsetFromStart)
+            const inMonth = (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear())
+            const dow = d.getDay()
+            const isWeekend = highlightWeekends && (dow === 0 || dow === 6)
+            const dist = Math.abs(i - offsetFromStart)
+            const colOpacity = isToday ? 1.0 : (dist === 1 ? 0.88 : (dist === 2 ? 0.72 : 0.56))
 
             list.push({
-                offset: offset,
                 isToday: isToday,
-                isSunday: isSunday,
-                label: isToday ? Core.DateUtils.dayShort3(d) : Core.DateUtils.dayInitial(d),
+                inMonth: inMonth,
+                showText: inMonth || showAdjacent,
+                isWeekend: isWeekend,
+                label: isToday ? Core.DateUtils.dayShort3(d, locale) : Core.DateUtils.dayInitial(d, locale),
                 dayNum: d.getDate(),
-                colOpacity: colOpacity
+                colOpacity: inMonth ? colOpacity : (colOpacity * 0.55)
             })
         }
-        weekDays = list
+        return list
     }
 
     onVisibleChanged: {
         if (visible) {
-            refreshClockAndWeek()
+            Services.ClockService.syncNow()
         }
-    }
-
-    Component.onCompleted: refreshClockAndWeek()
-
-    Timer {
-        interval: 1000
-        running: root.visible
-        repeat: true
-        onTriggered: root.refreshClockAndWeek()
     }
 
     ColumnLayout {
@@ -56,17 +57,19 @@ Item {
         anchors.rightMargin: 10
         spacing: 6
 
-        // Top clock (HH:mm)
+        // Top clock (hidden when Config.clockWeekShowBigClock is false)
         Text {
             Layout.alignment: Qt.AlignHCenter
+            visible: Config.clockWeekShowBigClock
             text: root.timeText
             font.family: Theme.fontFamily
             font.pixelSize: 23
             font.weight: Font.DemiBold
+            font.italic: false
             color: Theme.fg
         }
 
-        // Bottom 7-day strip (today - 3 .. today + 3)
+        // Bottom 7-day strip aligned to Config.calendarFirstDay
         Row {
             Layout.alignment: Qt.AlignHCenter
             spacing: 4
@@ -94,6 +97,7 @@ Item {
                         id: todayInner
                         anchors.centerIn: parent
                         spacing: dayCell.modelData.isToday ? 2 : 4
+                        visible: dayCell.modelData.showText
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -101,9 +105,10 @@ Item {
                             font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.weight: dayCell.modelData.isToday ? Font.DemiBold : Font.Medium
+                            font.italic: false
                             color: {
                                 if (dayCell.modelData.isToday) return Theme.fg
-                                if (dayCell.modelData.isSunday) return Theme.colors.urgent
+                                if (dayCell.modelData.isWeekend) return Theme.colors.urgent
                                 return Theme.fgMuted
                             }
                         }
@@ -114,9 +119,10 @@ Item {
                             font.family: Theme.fontFamily
                             font.pixelSize: dayCell.modelData.isToday ? 18 : 13
                             font.weight: dayCell.modelData.isToday ? Font.Bold : Font.Medium
+                            font.italic: false
                             color: {
                                 if (dayCell.modelData.isToday) return Theme.colors.accent
-                                if (dayCell.modelData.isSunday) return Theme.colors.urgent
+                                if (dayCell.modelData.isWeekend) return Theme.colors.urgent
                                 return Theme.fg
                             }
                         }

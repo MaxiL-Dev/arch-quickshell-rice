@@ -2,51 +2,60 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.core as Core
+import qs.services as Services
 
 Item {
     id: root
 
-    property int displayMonth: (new Date()).getMonth()
-    property int displayYear: (new Date()).getFullYear()
-    property int todayDay: (new Date()).getDate()
-    property int todayMonth: (new Date()).getMonth()
-    property int todayYear: (new Date()).getFullYear()
+    property int displayMonth: Services.ClockService.now.getMonth()
+    property int displayYear: Services.ClockService.now.getFullYear()
+    readonly property int todayDay: Services.ClockService.now.getDate()
+    readonly property int todayMonth: Services.ClockService.now.getMonth()
+    readonly property int todayYear: Services.ClockService.now.getFullYear()
 
     readonly property bool isCurrentMonth: displayMonth === todayMonth && displayYear === todayYear
+    readonly property var weekdayHeaderItems: Core.DateUtils.weekdayHeaders(Config.calendarFirstDay, Config.calendarLocale)
 
     readonly property var calendarCells: {
-        const firstDay = new Date(displayYear, displayMonth, 1)
-        const startOffset = firstDay.getDay() // 0 = Sunday
+        const firstOfMonth = new Date(displayYear, displayMonth, 1)
+        const firstDay = Config.calendarFirstDay
+        const startOffset = (firstOfMonth.getDay() - firstDay + 7) % 7
         const daysInMonth = new Date(displayYear, displayMonth + 1, 0).getDate()
         const daysInPrevMonth = new Date(displayYear, displayMonth, 0).getDate()
 
         const cells = []
         // Leading days from previous month
         for (let i = startOffset - 1; i >= 0; i--) {
+            const dow = (firstDay + cells.length) % 7
             cells.push({
                 day: daysInPrevMonth - i,
                 inMonth: false,
-                isToday: false
+                isToday: false,
+                isWeekend: (dow === 0 || dow === 6)
             })
         }
 
         // Current month days
         for (let d = 1; d <= daysInMonth; d++) {
+            const dow = (firstDay + cells.length) % 7
             const isToday = (d === todayDay && displayMonth === todayMonth && displayYear === todayYear)
             cells.push({
                 day: d,
                 inMonth: true,
-                isToday: isToday
+                isToday: isToday,
+                isWeekend: (dow === 0 || dow === 6)
             })
         }
 
         // Trailing days to complete 6 rows (42 fixed cells)
         let nextDay = 1
         while (cells.length < 42) {
+            const dow = (firstDay + cells.length) % 7
             cells.push({
                 day: nextDay++,
                 inMonth: false,
-                isToday: false
+                isToday: false,
+                isWeekend: (dow === 0 || dow === 6)
             })
         }
         return cells
@@ -71,10 +80,7 @@ Item {
     }
 
     function goToday() {
-        const now = new Date()
-        todayDay = now.getDate()
-        todayMonth = now.getMonth()
-        todayYear = now.getFullYear()
+        Services.ClockService.syncNow()
         displayMonth = todayMonth
         displayYear = todayYear
     }
@@ -119,6 +125,7 @@ Item {
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -137,7 +144,7 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    text: Core.DateUtils.monthYearLabel(root.displayMonth, root.displayYear)
+                    text: Core.DateUtils.monthYearLabel(root.displayMonth, root.displayYear, Config.calendarLocale)
                     font.family: Theme.fonts.ui
                     font.italic: false
                     font.pixelSize: 14
@@ -175,6 +182,7 @@ Item {
                     text: "󰅂"
                     font.family: Theme.iconFontFamily
                     font.pixelSize: 15
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -197,21 +205,23 @@ Item {
             spacing: 4
 
             Repeater {
-                model: Core.DateUtils.weekdayInitials
+                model: root.weekdayHeaderItems
 
                 Item {
-                    required property string modelData
+                    required property var modelData
                     width: 34
                     height: 24
 
                     Text {
                         anchors.centerIn: parent
-                        text: modelData
+                        text: modelData.label
                         font.family: Theme.fonts.ui
                         font.italic: false
                         font.pixelSize: 11
                         font.weight: Font.Medium
-                        color: Theme.weekdayMuted
+                        color: (Config.calendarHighlightWeekends && modelData.isWeekend)
+                            ? Qt.rgba(Theme.colors.urgent.r, Theme.colors.urgent.g, Theme.colors.urgent.b, 0.85)
+                            : Theme.weekdayMuted
                     }
                 }
             }
@@ -231,7 +241,11 @@ Item {
                 model: root.calendarCells
 
                 Item {
+                    id: cellItem
                     required property var modelData
+                    readonly property bool showText: modelData.inMonth || Config.calendarShowAdjacentDays
+                    readonly property bool weekendAccent: Config.calendarHighlightWeekends && modelData.isWeekend
+
                     width: 34
                     height: 34
 
@@ -246,21 +260,28 @@ Item {
 
                         Text {
                             anchors.centerIn: parent
+                            visible: cellItem.showText
                             text: modelData.day
                             font.family: Theme.fonts.ui
                             font.italic: false
                             font.pixelSize: 12
                             font.weight: modelData.isToday ? Font.Bold : Font.Medium
-                            color: modelData.isToday
-                                ? Theme.bg
-                                : (modelData.inMonth ? Theme.fg : Theme.dayOutOfMonth)
+                            color: {
+                                if (modelData.isToday) return Theme.colors.accentFg
+                                if (modelData.inMonth) {
+                                    return cellItem.weekendAccent ? Theme.colors.urgent : Theme.fg
+                                }
+                                return cellItem.weekendAccent
+                                    ? Qt.rgba(Theme.colors.urgent.r, Theme.colors.urgent.g, Theme.colors.urgent.b, 0.42)
+                                    : Theme.dayOutOfMonth
+                            }
                         }
                     }
 
                     MouseArea {
                         id: dayMouse
                         anchors.fill: parent
-                        hoverEnabled: true
+                        hoverEnabled: cellItem.modelData.inMonth
                     }
                 }
             }

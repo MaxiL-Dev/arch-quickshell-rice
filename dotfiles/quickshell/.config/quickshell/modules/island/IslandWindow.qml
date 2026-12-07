@@ -129,9 +129,24 @@ Scope {
             }
             readonly property real uiScale: Config.islandScale
             readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
-            readonly property int effectiveCollapsedWidth: Math.round(Config.islandCollapsedWidth * uiScale)
+            readonly property int effectiveCollapsedWidth: Math.max(
+                Math.round(Config.islandCollapsedWidth * uiScale),
+                Math.ceil(idlePill.clockImplicitWidth) + Math.round(24 * uiScale)
+            )
             readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
-            readonly property int gameClockW: Math.round(Math.min(Config.islandCollapsedWidth, 68) * uiScale)
+            readonly property int gameClockW: Math.max(
+                Math.round(Math.min(Config.islandCollapsedWidth, 68) * uiScale),
+                Math.ceil(idlePill.clockImplicitWidth * Config.gameModeIconScale) + Math.round(24 * uiScale)
+            )
+            property real animatedGameClockW: gameClockW
+
+            Behavior on animatedGameClockW {
+                NumberAnimation {
+                    duration: Config.reducedMotion ? 100 : 360
+                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                }
+            }
             readonly property int gamePopupY: Math.round((Config.gameModeBarHeight + Config.gameModePopupGap) * uiScale)
 
             readonly property bool satellitesFitWideSwitcher: (screenScope.modelData.width || 1280) >= (targetWidthFor("wallpaperPicker") + Math.round(108 * uiScale))
@@ -184,7 +199,7 @@ Scope {
                 case "controlCenter":
                     return Math.min((screenScope.modelData.height || 900) - 48, Math.max(Math.round(460 * uiScale), Math.round((Config.expandedHeight + 80) * uiScale)))
                 case "clockWeek":
-                    return Math.round(112 * uiScale)
+                    return Math.round((Config.clockWeekShowBigClock ? 112 : 72) * uiScale)
                 case "calendar":
                     return Math.round(322 * uiScale)
                 case "media":
@@ -377,7 +392,7 @@ Scope {
                         clip: false
 
                         readonly property int topOffset: Math.round((Config.notchMode ? 0 : Config.islandTopGap) * (1.0 - screenScope.gameProgress))
-                        readonly property real centerClockX: (islandCluster.width - screenScope.gameClockW) / 2
+                        readonly property real centerClockX: (islandCluster.width - screenScope.animatedGameClockW) / 2
                         readonly property real gameSatGap: Math.round(Config.gameModeClusterGap * screenScope.uiScale)
                         property real satGap: screenScope.isIdleHovered
                             ? Math.round((Config.islandSatelliteGap + 4) * screenScope.uiScale)
@@ -769,7 +784,7 @@ Scope {
                         RightSatellite {
                             id: rightSat
                             readonly property real normalX: stageSlot.x + stageSlot.width + islandCluster.satGap
-                            readonly property real gameX: Math.min(islandCluster.width - 10 - width, islandCluster.centerClockX + screenScope.gameClockW + islandCluster.gameSatGap)
+                            readonly property real gameX: Math.min(islandCluster.width - 10 - width, islandCluster.centerClockX + screenScope.animatedGameClockW + islandCluster.gameSatGap)
                             x: normalX + (gameX - normalX) * screenScope.gameProgress
                             y: (Config.gameMode && rightSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: rightSat.implicitWidth

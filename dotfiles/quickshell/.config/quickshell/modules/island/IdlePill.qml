@@ -1,19 +1,34 @@
 import QtQuick
 import qs.config
-import qs.core as Core
+import qs.services as Services
 
 Item {
     id: root
 
     property bool isIdleHovered: false
     property bool isGameBarHovered: false
-    property string timeText: ""
+    readonly property string timeText: Services.ClockService.pillText
+    readonly property real clockImplicitWidth: clockText.implicitWidth
+
+    readonly property int fontWeightValue: {
+        switch (Config.clockFontWeight) {
+        case "normal": return Font.Normal
+        case "medium": return Font.Medium
+        default: return Font.DemiBold
+        }
+    }
 
     readonly property real uiScale: Config.islandScale
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
     readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
-    readonly property int effectiveWidth: Math.round(Config.islandCollapsedWidth * uiScale)
-    readonly property int gameClockWidth: Math.round(Math.min(Config.islandCollapsedWidth, 68) * uiScale)
+    readonly property int effectiveWidth: Math.max(
+        Math.round(Config.islandCollapsedWidth * uiScale),
+        Math.ceil(clockText.implicitWidth) + Math.round(24 * uiScale)
+    )
+    readonly property int gameClockWidth: Math.max(
+        Math.round(Math.min(Config.islandCollapsedWidth, 68) * uiScale),
+        Math.ceil(clockText.implicitWidth * Config.gameModeIconScale) + Math.round(24 * uiScale)
+    )
 
     implicitWidth: Config.gameMode
         ? gameClockWidth
@@ -21,19 +36,6 @@ Item {
     implicitHeight: Config.gameMode
         ? gameBarH
         : (isIdleHovered ? (effectiveHeight + Math.round(10 * uiScale)) : effectiveHeight)
-
-    function updateClock() {
-        timeText = Core.DateUtils.formatTime(new Date())
-    }
-
-    Component.onCompleted: updateClock()
-
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: root.updateClock()
-    }
 
     // Subtle hover pill when integrated inside the Game Mode bar
     Rectangle {
@@ -51,7 +53,7 @@ Item {
         }
     }
 
-    // Centered clock only (no date swap, no color/border change on hover)
+    // Centered clock (with optional date) without color/border change on hover
     Text {
         id: clockText
         anchors.centerIn: parent
@@ -61,9 +63,9 @@ Item {
         font.family: Theme.fonts.ui
         font.italic: false
         font.pixelSize: Config.gameMode
-            ? Math.max(11, Math.round(Config.gameModeBarHeight * 0.62 * root.uiScale))
-            : Math.max(11, Math.round(Config.islandHeight * 0.47 * root.uiScale))
-        font.weight: Font.DemiBold
+            ? Math.max(11, Math.round(Math.min(Config.clockFontSize + 4, Config.gameModeBarHeight * 0.65) * root.uiScale))
+            : Math.round(Config.clockFontSize * root.uiScale)
+        font.weight: root.fontWeightValue
         color: Theme.fg
         scale: Config.gameMode ? Config.gameModeIconScale : (root.isIdleHovered ? 1.12 : 1.0)
 

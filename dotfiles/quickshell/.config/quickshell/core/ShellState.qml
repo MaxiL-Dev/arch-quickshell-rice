@@ -120,7 +120,7 @@ Singleton {
             if (activeMode === "clockWeek") {
                 open("calendar")
             } else if (activeMode !== "calendar") {
-                open("clockWeek")
+                open(Config.clockClickAction === "calendar" ? "calendar" : "clockWeek")
             }
         } else if (island === "left") {
             if (activeMode !== "media") {
@@ -137,7 +137,11 @@ Singleton {
         const target = island || ""
         if (target === "center" || (target === "" && (activeMode === "clockWeek" || activeMode === "calendar"))) {
             if (activeMode === "calendar") {
-                open("clockWeek")
+                if (Config.clockClickAction === "calendar") {
+                    close()
+                } else {
+                    open("clockWeek")
+                }
             } else if (activeMode === "clockWeek") {
                 close()
             }

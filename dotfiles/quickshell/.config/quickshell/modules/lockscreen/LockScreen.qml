@@ -29,6 +29,7 @@ Scope {
 
     function lock() {
         if (locked) return
+        Services.ClockService.syncNow()
         if (Services.ThemeWallpaperService.lockWallpaperUrl === ""
                 && Services.ThemeWallpaperService.currentWallpaper !== "") {
             Services.ThemeWallpaperService.generateLockWallpaper(
@@ -106,32 +107,19 @@ Scope {
                 id: lockSurface
                 color: "#000000"
 
-                property string timeText: ""
-                property string dateText: ""
+                readonly property string timeText: Services.ClockService.lockTimeText
+                readonly property string dateText: Services.ClockService.lockDateText
                 property bool entered: false
                 property bool errorBorderActive: false
 
-                function updateClock() {
-                    const now = new Date()
-                    timeText = Core.DateUtils.formatTime(now)
-                    dateText = Core.DateUtils.formatLongDate(now)
-                }
-
                 Component.onCompleted: {
-                    updateClock()
+                    Services.ClockService.syncNow()
                     entered = true
                     Qt.callLater(() => {
                         if (typeof pwInput !== "undefined" && pwInput !== null) {
                             pwInput.forceActiveFocus()
                         }
                     })
-                }
-
-                Timer {
-                    interval: 1000
-                    running: true
-                    repeat: true
-                    onTriggered: lockSurface.updateClock()
                 }
 
                 Timer {
@@ -302,6 +290,7 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: lockSurface.timeText
                                 font.family: Theme.fonts.ui
+                                font.italic: false
                                 font.pixelSize: 88
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: -2
@@ -312,6 +301,7 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: lockSurface.dateText
                                 font.family: Theme.fonts.ui
+                                font.italic: false
                                 font.pixelSize: 16
                                 font.weight: Font.Medium
                                 color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.78)
