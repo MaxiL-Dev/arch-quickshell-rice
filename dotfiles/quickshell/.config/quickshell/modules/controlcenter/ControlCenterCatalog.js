@@ -14,7 +14,6 @@ var MODULES = [
     { id: "bluetooth", title: "Bluetooth", icon: "󰂯", span: 2, category: "pills", kind: "pill", description: "Estado y submenú Bluetooth" },
     { id: "dnd", title: "No molestar", icon: "󰍷", span: 2, category: "pills", kind: "pill", description: "Silencia notificaciones" },
     { id: "gameMode", title: "Modo Juego", icon: "󰊗", span: 2, category: "pills", kind: "pill", description: "Barra superior y rendimiento" },
-    { id: "docker", title: "Docker", icon: "󰡨", span: 2, category: "pills", kind: "pill", description: "Demonio docker.service" },
 
     // Botones rápidos (span: 1)
     { id: "lock", title: "Bloquear", icon: "󰌾", span: 1, category: "buttons", kind: "button", description: "Bloquea la sesión" },
@@ -22,6 +21,7 @@ var MODULES = [
     { id: "settings", title: "Ajustes", icon: "󰒓", span: 1, category: "buttons", kind: "button", description: "Abre panel de ajustes" },
     { id: "power", title: "Energía", icon: "󰐥", span: 1, category: "buttons", kind: "button", description: "Abre menú de energía" },
     { id: "screenshot", title: "Captura", icon: "󰄀", span: 1, category: "buttons", kind: "button", description: "Región (izq) / Pantalla (der)" },
+    { id: "docker", title: "Docker", icon: "󰡨", span: 1, category: "buttons", kind: "button", description: "Demonio docker.service" },
 
     // Bloques completos (span: 5)
     { id: "audio", title: "Sonido", icon: "󰕾", span: 5, category: "blocks", kind: "block", description: "Slider + submenú de audio" },

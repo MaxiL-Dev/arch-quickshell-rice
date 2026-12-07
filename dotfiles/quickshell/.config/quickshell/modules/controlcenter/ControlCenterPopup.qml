@@ -29,9 +29,29 @@ FocusScope {
     readonly property bool compactMode: Core.ShellState.gameModeActive && Config.ccCompactInGameMode
     readonly property int modSpacing: Config.ccModuleSpacing
     readonly property int pillH: compactMode ? 46 : 54
-    readonly property int btnSize: compactMode ? 46 : 54
+    readonly property int btnSize: Math.min(compactMode ? 46 : 54, Math.max(36, Math.floor((viewport.width - 4 * modSpacing) / 5)))
     readonly property int cardPad: compactMode ? 10 : 12
     readonly property int sliderH: compactMode ? 22 : 26
+
+    property string tooltipText: ""
+    property real tooltipX: 0
+    property real tooltipY: 0
+    property bool tooltipVisible: false
+
+    function showButtonTooltip(targetItem, text) {
+        if (!targetItem || text === "") return
+        const pt = targetItem.mapToItem(viewport, targetItem.width / 2, targetItem.height)
+        tooltipText = text
+        const estW = tooltipTxt.implicitWidth + 16
+        tooltipX = Math.max(4, Math.min(viewport.width - estW - 4, Math.round(pt.x - estW / 2)))
+        const belowY = pt.y + 6
+        tooltipY = (belowY + 26 <= viewport.height) ? belowY : Math.max(4, pt.y - targetItem.height - 32)
+        tooltipVisible = true
+    }
+
+    function hideButtonTooltip() {
+        tooltipVisible = false
+    }
 
     readonly property bool hasDocker: Catalog.containsModule(activeModuleIds, "docker")
     readonly property bool hasSysmon: Catalog.containsModule(activeModuleIds, "sysmon")
@@ -42,8 +62,9 @@ FocusScope {
     readonly property int desiredHeight: {
         if (currentSubmenu !== "") return 494
         const contentH = Math.ceil(rowsCol.implicitHeight)
-        const base = 26 + root.modSpacing + contentH + 28
-        return Math.max(220, base)
+        const titleH = Math.ceil(topTitle.implicitHeight)
+        const base = titleH + root.modSpacing + contentH + 28
+        return Math.max(200, base)
     }
 
     function _syncActiveMonitors() {
@@ -265,15 +286,32 @@ FocusScope {
         property bool active: false
         property bool interactive: true
         property bool acceptRightClick: false
+        property bool dimIconWhenDisabled: false
+        property bool useCustomBg: false
+        property color customBgColor: "transparent"
+        property bool useCustomIconColor: false
+        property color customIconColor: "transparent"
+        property string tooltipLabel: ""
         signal clicked(int button)
 
+        implicitWidth: root.btnSize
+        implicitHeight: root.btnSize
+        width: root.btnSize
+        height: root.btnSize
         Layout.preferredWidth: root.btnSize
         Layout.preferredHeight: root.btnSize
+        Layout.minimumWidth: root.btnSize
+        Layout.maximumWidth: root.btnSize
+        Layout.minimumHeight: root.btnSize
+        Layout.maximumHeight: root.btnSize
         radius: Math.round(root.btnSize / 2)
-        opacity: interactive ? 1.0 : 0.65
-        color: qBtn.active
-            ? Theme.colors.accent
-            : ((qBtnMouse.containsMouse && qBtn.interactive) ? root.roundBtnHoverColor : root.cardColor)
+        opacity: (interactive || dimIconWhenDisabled) ? 1.0 : 0.65
+        color: {
+            if (useCustomBg) return customBgColor
+            if (qBtn.active) return Theme.colors.accent
+            if (qBtnMouse.containsMouse && qBtn.interactive) return root.roundBtnHoverColor
+            return root.cardColor
+        }
 
         Behavior on color {
             enabled: !Config.reducedMotion
@@ -286,17 +324,35 @@ FocusScope {
             font.family: Theme.iconFontFamily
             font.pixelSize: root.compactMode ? 16 : 18
             font.italic: false
-            color: qBtn.active ? Theme.colors.accentFg : Theme.colors.fg
+            opacity: (!qBtn.interactive && qBtn.dimIconWhenDisabled) ? 0.45 : 1.0
+            color: {
+                if (useCustomIconColor) return customIconColor
+                if (qBtn.active) return Theme.colors.accentFg
+                if (!qBtn.interactive && qBtn.dimIconWhenDisabled) return Theme.colors.fgMuted
+                return Theme.colors.fg
+            }
         }
 
         MouseArea {
             id: qBtnMouse
             anchors.fill: parent
             hoverEnabled: true
-            enabled: qBtn.interactive
+            preventStealing: qBtn.acceptRightClick
             acceptedButtons: qBtn.acceptRightClick ? (Qt.LeftButton | Qt.RightButton) : Qt.LeftButton
-            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: (mouse) => qBtn.clicked(mouse.button)
+            cursorShape: qBtn.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onContainsMouseChanged: {
+                if (qBtn.tooltipLabel !== "") {
+                    if (containsMouse) {
+                        root.showButtonTooltip(qBtn, qBtn.tooltipLabel)
+                    } else {
+                        root.hideButtonTooltip()
+                    }
+                }
+            }
+            onClicked: (mouse) => {
+                if (!qBtn.interactive) return
+                qBtn.clicked(mouse.button)
+            }
         }
     }
 
@@ -341,53 +397,16 @@ FocusScope {
                 anchors.fill: parent
                 spacing: root.modSpacing
 
-                // Subtle top bar with Settings gear button
-                RowLayout {
-                    id: topHeaderRow
+                Text {
+                    id: topTitle
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 26
-                    spacing: 8
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 4
-                        text: root.compactMode ? "Centro de Control · Juego" : "Centro de Control"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        font.italic: false
-                        color: Theme.colors.fgMuted
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: 26
-                        Layout.preferredHeight: 26
-                        radius: 13
-                        color: settingsBtnMouse.containsMouse ? root.cardHoverColor : root.cardColor
-
-                        Behavior on color {
-                            enabled: !Config.reducedMotion
-                            ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰒓"
-                            font.family: Theme.iconFontFamily
-                            font.pixelSize: 13
-                            font.italic: false
-                            color: settingsBtnMouse.containsMouse ? Theme.colors.accent : Theme.colors.fg
-                        }
-
-                        MouseArea {
-                            id: settingsBtnMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Core.ShellState.openSettings()
-                        }
-                    }
+                    Layout.leftMargin: 4
+                    text: root.compactMode ? "Centro de Control · Juego" : "Centro de Control"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    font.italic: false
+                    color: Theme.colors.fgMuted
                 }
 
                 Flickable {
@@ -433,10 +452,17 @@ FocusScope {
                                         id: modLoader
                                         required property var modelData
                                         readonly property var modDef: modelData.def
+                                        readonly property bool isBtn: modDef.kind === "button"
 
                                         Layout.fillWidth: modDef.kind === "pill" || modDef.kind === "block"
-                                        Layout.preferredWidth: modDef.kind === "button" ? root.btnSize : -1
-                                        Layout.preferredHeight: item ? item.implicitHeight : (modDef.kind === "block" ? 80 : root.pillH)
+                                        Layout.preferredWidth: isBtn ? root.btnSize : -1
+                                        Layout.minimumWidth: isBtn ? root.btnSize : -1
+                                        Layout.maximumWidth: isBtn ? root.btnSize : -1
+                                        Layout.preferredHeight: isBtn
+                                            ? root.btnSize
+                                            : (item && item.implicitHeight > 0 ? item.implicitHeight : (modDef.kind === "block" ? 80 : root.pillH))
+                                        Layout.minimumHeight: isBtn ? root.btnSize : 0
+                                        Layout.maximumHeight: isBtn ? root.btnSize : 10000
 
                                         sourceComponent: {
                                             switch (modDef.id) {
@@ -594,6 +620,31 @@ FocusScope {
                 }
             }
         }
+
+        // Software-safe floating tooltip for round buttons (e.g. Docker status)
+        Rectangle {
+            visible: root.tooltipVisible && root.currentSubmenu === ""
+            x: root.tooltipX
+            y: root.tooltipY
+            z: 80
+            width: tooltipTxt.implicitWidth + 16
+            height: 24
+            radius: 8
+            color: Theme.colors.surfaceHover
+            border.width: 1
+            border.color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.14)
+
+            Text {
+                id: tooltipTxt
+                anchors.centerIn: parent
+                text: root.tooltipText
+                font.family: Theme.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.Medium
+                font.italic: false
+                color: Theme.colors.fg
+            }
+        }
     }
 
     // --- 15 Submodule Components ---
@@ -657,12 +708,23 @@ FocusScope {
 
     Component {
         id: compDocker
-        ControlPill {
+        QuickCircleButton {
+            readonly property var svc: Services.DockerService
             icon: "󰡨"
-            title: "Docker"
-            subtitle: Services.DockerService.statusSubtitle
-            active: Services.DockerService.installed && Services.DockerService.active
-            interactive: Services.DockerService.installed && !Services.DockerService.busy
+            active: svc.installed && svc.active && !svc.busy
+            interactive: svc.installed && !svc.busy
+            dimIconWhenDisabled: !svc.installed
+            useCustomBg: svc.busy
+            customBgColor: Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.24)
+            useCustomIconColor: svc.busy
+            customIconColor: Theme.colors.accent
+            opacity: svc.busy ? 0.78 : 1.0
+            tooltipLabel: "Docker: " + svc.statusSubtitle
+            onTooltipLabelChanged: {
+                if (root.tooltipVisible && root.tooltipText.indexOf("Docker:") === 0) {
+                    root.tooltipText = tooltipLabel
+                }
+            }
             onClicked: {
                 Services.DockerService.toggle()
                 root._maybeAutoClose()
@@ -698,7 +760,12 @@ FocusScope {
         id: compSettings
         QuickCircleButton {
             icon: "󰒓"
-            onClicked: Core.ShellState.openSettings()
+            onClicked: {
+                if (Config.ccAutoCloseOnAction) {
+                    Core.ShellState.close()
+                }
+                Core.ShellState.openSettings()
+            }
         }
     }
 
