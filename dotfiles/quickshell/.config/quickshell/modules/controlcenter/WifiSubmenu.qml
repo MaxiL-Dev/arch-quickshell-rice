@@ -240,8 +240,8 @@ FocusScope {
                     Text {
                         Layout.fillWidth: true
                         text: Core.I18n.tr("Conectado · ", "Connected · ")
-                            + (root.net.connectedSecurity !== "" ? root.net.connectedSecurity : "Segura")
-                            + " · " + root.net.connectedSignal + "% señal"
+                            + (root.net.connectedSecurity !== "" ? root.net.connectedSecurity : Core.I18n.tr("Segura", "Secured"))
+                            + " · " + root.net.connectedSignal + Core.I18n.tr("% señal", "% signal")
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(11)
@@ -499,7 +499,9 @@ FocusScope {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.net.hasWifiDevice ? "Wi-Fi desactivado" : "Sin adaptador Wi-Fi disponible"
+                    text: root.net.hasWifiDevice
+                        ? Core.I18n.tr("Wi-Fi desactivado", "Wi-Fi off")
+                        : Core.I18n.tr("Sin adaptador Wi-Fi disponible", "No Wi-Fi adapter available")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.sf(13)
                     font.weight: Font.DemiBold
@@ -513,8 +515,8 @@ FocusScope {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     text: root.net.hasWifiDevice
-                        ? "Activá el interruptor para buscar redes cercanas."
-                        : "Este equipo no tiene interfaz inalámbrica disponible."
+                        ? Core.I18n.tr("Activá el interruptor para buscar redes cercanas.", "Turn on the switch to scan for nearby networks.")
+                        : Core.I18n.tr("Este equipo no tiene interfaz inalámbrica disponible.", "This device has no wireless interface available.")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.sf(11)
                     font.italic: false
@@ -538,8 +540,10 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: root.net.scanning
-                    ? "Buscando redes cercanas..."
-                    : (root.net.connectedSsid !== "" ? "No hay otras redes disponibles" : "No se encontraron redes Wi-Fi")
+                    ? Core.I18n.tr("Buscando redes cercanas...", "Scanning for nearby networks...")
+                    : (root.net.connectedSsid !== ""
+                        ? Core.I18n.tr("No hay otras redes disponibles", "No other networks available")
+                        : Core.I18n.tr("No se encontraron redes Wi-Fi", "No Wi-Fi networks found"))
                 font.family: Theme.fontFamily
                 font.pixelSize: root.sf(12)
                 font.italic: false
@@ -648,7 +652,7 @@ FocusScope {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.net.formatSecurity(netCard.modelData.security)
-                                    + " · " + netCard.modelData.signal + "% señal"
+                                    + " · " + netCard.modelData.signal + Core.I18n.tr("% señal", "% signal")
                                 elide: Text.ElideRight
                                 font.family: Theme.fontFamily
                                 font.pixelSize: root.sf(11)
@@ -685,7 +689,9 @@ FocusScope {
                             Text {
                                 id: connTxt
                                 anchors.centerIn: parent
-                                text: netCard.isConnecting ? "Conectando..." : "Conectar"
+                                text: netCard.isConnecting
+                                    ? Core.I18n.tr("Conectando...", "Connecting...")
+                                    : Core.I18n.tr("Conectar", "Connect")
                                 font.family: Theme.fontFamily
                                 font.pixelSize: root.sf(11)
                                 font.weight: Font.Medium

@@ -24,7 +24,7 @@ Scope {
     signal lockRequested()
 
     // Shared OSD state across screens (single listener)
-    property string osdLabel: "Volumen"
+    property string osdLabel: Core.I18n.tr("Volumen", "Volume")
     property string osdGlyph: "󰕾"
     property int osdPercent: 0
     property bool osdMuted: false

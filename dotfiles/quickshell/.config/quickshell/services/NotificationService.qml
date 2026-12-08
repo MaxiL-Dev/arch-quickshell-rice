@@ -146,9 +146,9 @@ Singleton {
     function sendTestNotification() {
         Quickshell.execDetached([
             "notify-send",
-            "--app-name=Ajustes",
-            "Notificación de prueba",
-            "Así se ven tus avisos con el ancho, duración y privacidad actuales."
+            "--app-name=" + Core.I18n.tr("Ajustes", "Settings"),
+            Core.I18n.tr("Notificación de prueba", "Test notification"),
+            Core.I18n.tr("Así se ven tus avisos con el ancho, duración y privacidad actuales.", "This is how your notifications look with your current width, duration, and privacy settings.")
         ])
     }
 

@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Bluetooth
 import QtQuick
+import qs.core as Core
 
 Singleton {
     id: root
@@ -91,7 +92,7 @@ Singleton {
             const d = allDevices[i]
             if (!d || (!d.paired && !d.bonded)) continue
             const mac = d.address || ""
-            const label = d.name || d.deviceName || mac || "Dispositivo"
+            const label = d.name || d.deviceName || mac || Core.I18n.tr("Dispositivo", "Device")
             out.push({
                 mac: mac,
                 name: label,
@@ -158,9 +159,9 @@ Singleton {
     }
 
     readonly property string statusLabel: {
-        if (!available || !powered) return "Desactivado"
+        if (!available || !powered) return Core.I18n.tr("Desactivado", "Off")
         if (connectedDeviceName !== "") return connectedDeviceName
-        return "Activado"
+        return Core.I18n.tr("Activado", "On")
     }
 
     readonly property string icon: {

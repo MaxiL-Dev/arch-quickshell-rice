@@ -100,16 +100,16 @@ Singleton {
 
     function setKeybind(actionId, newBind) {
         const normalized = String(newBind || "").trim()
-        if (normalized.indexOf(",") === -1) return { ok: false, error: "Combinación inválida" }
+        if (normalized.indexOf(",") === -1) return { ok: false, error: Core.I18n.tr("Combinación inválida", "Invalid shortcut") }
         const parts = normalized.split(",")
         const key = parts.slice(1).join(",").trim()
-        if (key === "") return { ok: false, error: "Tecla inválida" }
+        if (key === "") return { ok: false, error: Core.I18n.tr("Tecla inválida", "Invalid key") }
 
         // Check duplicate across the 7 managed actions
         for (let i = 0; i < keybindDefs.length; i++) {
             const def = keybindDefs[i]
             if (def.id !== actionId && getBind(def.id).toUpperCase() === normalized.toUpperCase()) {
-                keybindFeedbackText = "Ya está asignado a «" + def.label + "»"
+                keybindFeedbackText = Core.I18n.tr("Ya está asignado a «", "Already assigned to “") + def.label + Core.I18n.tr("»", "”")
                 keybindFeedbackTimer.restart()
                 return { ok: false, conflictLabel: def.label }
             }
@@ -326,13 +326,13 @@ Singleton {
         const expanded = _expandHome(filePath)
         if (expanded === "") {
             importFeedbackError = true
-            importFeedbackText = "Ingresá la ruta a un archivo settings.json."
+            importFeedbackText = Core.I18n.tr("Ingresá la ruta a un archivo settings.json.", "Enter the path to a settings.json file.")
             return
         }
         if (importProc.running) return
         _pendingImportPath = expanded
         importFeedbackError = false
-        importFeedbackText = "Importando..."
+        importFeedbackText = Core.I18n.tr("Importando...", "Importing...")
         importProc.command = [
             "sh", "-c",
             "if [ ! -f " + _shellQuote(expanded) + " ]; then echo '__ERR_NOT_FOUND__'; exit 0; fi; cat " + _shellQuote(expanded)
@@ -418,9 +418,9 @@ Singleton {
             os_name="$(grep -m1 '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"')"
             echo "OSKERNEL:\${os_name:-Arch Linux} · $(uname -r)"
             hypr_v="$(hyprctl version 2>/dev/null | head -n1 | sed -E 's/^Hyprland[[:space:]]+//')"
-            echo "HYPR:\${hypr_v:-Desconocido}"
+            echo "HYPR:$hypr_v"
             cpu_m="$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | sed 's/^[[:space:]]*//')"
-            echo "CPU:\${cpu_m:-Desconocido}"
+            echo "CPU:$cpu_m"
             mem_kb="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null)"
             if [ -n "$mem_kb" ]; then
               awk -v kb="$mem_kb" 'BEGIN { printf "RAM:%.1f GiB\n", kb / 1048576.0 }'
@@ -455,8 +455,8 @@ Singleton {
                     const line = lines[i]
                     if (line.startsWith("USERHOST:")) root.hostUser = line.slice(9).trim()
                     else if (line.startsWith("OSKERNEL:")) root.osKernel = line.slice(9).trim()
-                    else if (line.startsWith("HYPR:")) root.hyprVersion = line.slice(5).trim()
-                    else if (line.startsWith("CPU:")) root.cpuModel = line.slice(4).trim()
+                    else if (line.startsWith("HYPR:")) root.hyprVersion = line.slice(5).trim() || Core.I18n.tr("Desconocido", "Unknown")
+                    else if (line.startsWith("CPU:")) root.cpuModel = line.slice(4).trim() || Core.I18n.tr("Desconocido", "Unknown")
                     else if (line.startsWith("RAM:")) root.ramTotal = line.slice(4).trim()
                     else if (line.startsWith("UPTIME:")) {
                         const sec = Math.max(0, parseInt(line.slice(7).trim(), 10) || 0)
@@ -519,11 +519,11 @@ Singleton {
                 const out = (text || "").trim()
                 if (out !== "" && out !== "__ERR__") {
                     const pretty = out.startsWith(root.homeDir) ? ("~" + out.slice(root.homeDir.length)) : out
-                    root.exportFeedbackText = "Guardado en " + pretty
-                    root._notify("Configuración exportada", pretty)
+                    root.exportFeedbackText = Core.I18n.tr("Guardado en ", "Saved to ") + pretty
+                    root._notify(Core.I18n.tr("Configuración exportada", "Settings exported"), pretty)
                     root.refreshSystemInfo()
                 } else {
-                    root.exportFeedbackText = "No se encontró settings.json"
+                    root.exportFeedbackText = Core.I18n.tr("No se encontró settings.json", "settings.json not found")
                 }
             }
         }
@@ -536,7 +536,7 @@ Singleton {
                 const raw = (text || "").trim()
                 if (raw === "__ERR_NOT_FOUND__" || raw === "") {
                     root.importFeedbackError = true
-                    root.importFeedbackText = "Archivo no encontrado o vacío."
+                    root.importFeedbackText = Core.I18n.tr("Archivo no encontrado o vacío.", "File not found or empty.")
                     return
                 }
                 try {
@@ -544,15 +544,18 @@ Singleton {
                     const res = Config.importSettingsObject(parsed)
                     if (!res.ok) {
                         root.importFeedbackError = true
-                        root.importFeedbackText = res.error || "Configuración inválida."
+                        root.importFeedbackText = res.error || Core.I18n.tr("Configuración inválida.", "Invalid configuration.")
                         return
                     }
                     root.importFeedbackError = false
-                    root.importFeedbackText = "Importados " + res.count + " ajustes correctamente."
-                    root._notify("Configuración importada", "Se aplicaron " + res.count + " ajustes en vivo.")
+                    root.importFeedbackText = Core.I18n.tr("Importados ", "Imported ") + res.count + Core.I18n.tr(" ajustes correctamente.", " settings successfully.")
+                    root._notify(
+                        Core.I18n.tr("Configuración importada", "Settings imported"),
+                        Core.I18n.tr("Se aplicaron ", "Applied ") + res.count + Core.I18n.tr(" ajustes en vivo.", " settings live.")
+                    )
                 } catch (e) {
                     root.importFeedbackError = true
-                    root.importFeedbackText = "JSON inválido: verificá la sintaxis del archivo."
+                    root.importFeedbackText = Core.I18n.tr("JSON inválido: verificá la sintaxis del archivo.", "Invalid JSON: check the file syntax.")
                 }
             }
         }
@@ -590,7 +593,10 @@ Singleton {
                         Config.lockBlurRadius
                     )
                 }
-                root._notify("Caché limpiado", "Se liberaron archivos temporales de Quickshell.")
+                root._notify(
+                    Core.I18n.tr("Caché limpiado", "Cache cleared"),
+                    Core.I18n.tr("Se liberaron archivos temporales de Quickshell.", "Temporary Quickshell files were removed.")
+                )
             }
         }
     }

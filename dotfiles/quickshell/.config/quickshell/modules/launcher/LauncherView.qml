@@ -341,7 +341,7 @@ FocusScope {
 
             Text {
                 anchors.centerIn: parent
-                text: "Sin aplicaciones encontradas"
+                text: Core.I18n.tr("Sin aplicaciones encontradas", "No applications found")
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.italic: false

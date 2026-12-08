@@ -279,7 +279,7 @@ ColumnLayout {
                         anchors.leftMargin: 12
                         anchors.rightMargin: 12
                         visible: muteInput.text.length === 0
-                        text: "Nombre de la app (ej. Discord, Spotify)..."
+                        text: Core.I18n.tr("Nombre de la app (ej. Discord, Spotify)...", "App name (e.g. Discord, Spotify)...")
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
@@ -324,7 +324,7 @@ ColumnLayout {
                     Text {
                         id: muteBtnTxt
                         anchors.centerIn: parent
-                        text: "Silenciar"
+                        text: Core.I18n.tr("Silenciar", "Mute")
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -373,7 +373,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Sugerencias recientes"
+                    text: Core.I18n.tr("Sugerencias recientes", "Recent suggestions")
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.Medium
@@ -455,7 +455,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                text: "Ninguna aplicación silenciada"
+                text: Core.I18n.tr("Ninguna aplicación silenciada", "No muted applications")
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.italic: false

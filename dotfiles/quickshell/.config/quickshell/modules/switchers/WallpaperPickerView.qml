@@ -136,7 +136,7 @@ FocusScope {
 
             Text {
                 Layout.fillWidth: true
-                text: "Fondos de pantalla"
+                text: Core.I18n.tr("Fondos de pantalla", "Wallpapers")
                 font.family: Theme.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold

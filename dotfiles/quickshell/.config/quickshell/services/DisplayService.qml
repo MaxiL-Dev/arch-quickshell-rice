@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
+import qs.core as Core
 
 Singleton {
     id: root
@@ -257,7 +258,7 @@ Singleton {
         }
         if (showOsd && backendFor(activeMonitorName) === "gamma") {
             _emitOsdOnNextRead = false
-            osdTriggered("Brillo", brightnessIcon, brightnessPercent)
+            osdTriggered(Core.I18n.tr("Brillo", "Brightness"), brightnessIcon, brightnessPercent)
         }
     }
 
@@ -378,7 +379,7 @@ Singleton {
         }
 
         if (showOsd) {
-            osdTriggered("Brillo", brightnessIconFor(clamped), clamped)
+            osdTriggered(Core.I18n.tr("Brillo", "Brightness"), brightnessIconFor(clamped), clamped)
         }
     }
 
@@ -589,7 +590,7 @@ Singleton {
                         root._brightnessRev++
                         if (root._emitOsdOnNextRead) {
                             root._emitOsdOnNextRead = false
-                            root.osdTriggered("Brillo", root.brightnessIcon, root.brightnessPercent)
+                            root.osdTriggered(Core.I18n.tr("Brillo", "Brightness"), root.brightnessIcon, root.brightnessPercent)
                         }
                         return
                     }
@@ -694,7 +695,7 @@ Singleton {
                         root._brightnessRev++
                         if (root._emitOsdOnNextRead && target.name === root.activeMonitorName) {
                             root._emitOsdOnNextRead = false
-                            root.osdTriggered("Brillo", root.brightnessIconFor(pct), pct)
+                            root.osdTriggered(Core.I18n.tr("Brillo", "Brightness"), root.brightnessIconFor(pct), pct)
                         }
                     }
                 }

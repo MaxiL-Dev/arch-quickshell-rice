@@ -547,7 +547,7 @@ FocusScope {
                         width: parent.width
                         visible: root.packedRows.length === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Sin módulos activos. Configuralos en Ajustes."
+                        text: Core.I18n.tr("Sin módulos activos. Configuralos en Ajustes.", "No active modules. Configure them in Settings.")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(12)
                         font.italic: false
@@ -1051,8 +1051,8 @@ FocusScope {
                                 Text {
                                     Layout.fillWidth: true
                                     text: modMedia.media.hasActivePlayer
-                                        ? (modMedia.media.title || "Reproduciendo")
-                                        : "Sin reproducción activa"
+                                        ? (modMedia.media.title || Core.I18n.tr("Reproduciendo", "Playing"))
+                                        : Core.I18n.tr("Sin reproducción activa", "No active playback")
                                     textFormat: Text.PlainText
                                     elide: Text.ElideRight
                                     font.family: Theme.fontFamily

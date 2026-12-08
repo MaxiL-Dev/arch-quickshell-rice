@@ -3,33 +3,48 @@
 var MAX_ROW_UNITS = 5
 
 var CATEGORIES = [
-    { id: "pills", title: "Píldoras" },
-    { id: "buttons", title: "Botones rápidos" },
-    { id: "blocks", title: "Bloques" }
+    { id: "pills", title: "Píldoras", titleEn: "Pills" },
+    { id: "buttons", title: "Botones rápidos", titleEn: "Quick buttons" },
+    { id: "blocks", title: "Bloques", titleEn: "Blocks" }
 ]
 
 var MODULES = [
     // Píldoras (span: 2)
-    { id: "wifi", title: "Wi-Fi", icon: "󰤨", span: 2, category: "pills", kind: "pill", description: "Red y submenú Wi-Fi" },
-    { id: "bluetooth", title: "Bluetooth", icon: "󰂯", span: 2, category: "pills", kind: "pill", description: "Estado y submenú Bluetooth" },
-    { id: "dnd", title: "No molestar", icon: "󰍷", span: 2, category: "pills", kind: "pill", description: "Silencia notificaciones" },
-    { id: "gameMode", title: "Modo Juego", icon: "󰊗", span: 2, category: "pills", kind: "pill", description: "Barra superior y rendimiento" },
+    { id: "wifi", title: "Wi-Fi", titleEn: "Wi-Fi", icon: "󰤨", span: 2, category: "pills", kind: "pill", description: "Red y submenú Wi-Fi", descriptionEn: "Network & Wi-Fi submenu" },
+    { id: "bluetooth", title: "Bluetooth", titleEn: "Bluetooth", icon: "󰂯", span: 2, category: "pills", kind: "pill", description: "Estado y submenú Bluetooth", descriptionEn: "Status & Bluetooth submenu" },
+    { id: "dnd", title: "No molestar", titleEn: "Do Not Disturb", icon: "󰍷", span: 2, category: "pills", kind: "pill", description: "Silencia notificaciones", descriptionEn: "Silences notifications" },
+    { id: "gameMode", title: "Modo Juego", titleEn: "Game Mode", icon: "󰊗", span: 2, category: "pills", kind: "pill", description: "Barra superior y rendimiento", descriptionEn: "Top bar & performance" },
 
     // Botones rápidos (span: 1)
-    { id: "lock", title: "Bloquear", icon: "󰌾", span: 1, category: "buttons", kind: "button", description: "Bloquea la sesión" },
-    { id: "nightLight", title: "Luz Nocturna", icon: "󰖔", span: 1, category: "buttons", kind: "button", description: "Filtro de temperatura" },
-    { id: "settings", title: "Ajustes", icon: "󰒓", span: 1, category: "buttons", kind: "button", description: "Abre panel de ajustes" },
-    { id: "power", title: "Energía", icon: "󰐥", span: 1, category: "buttons", kind: "button", description: "Abre menú de energía" },
-    { id: "screenshot", title: "Captura", icon: "󰄀", span: 1, category: "buttons", kind: "button", description: "Región (izq) / Pantalla (der)" },
-    { id: "docker", title: "Docker", icon: "󰡨", span: 1, category: "buttons", kind: "button", description: "Demonio docker.service" },
+    { id: "lock", title: "Bloquear", titleEn: "Lock", icon: "󰌾", span: 1, category: "buttons", kind: "button", description: "Bloquea la sesión", descriptionEn: "Locks the session" },
+    { id: "nightLight", title: "Luz Nocturna", titleEn: "Night Light", icon: "󰖔", span: 1, category: "buttons", kind: "button", description: "Filtro de temperatura", descriptionEn: "Color temperature filter" },
+    { id: "settings", title: "Ajustes", titleEn: "Settings", icon: "󰒓", span: 1, category: "buttons", kind: "button", description: "Abre panel de ajustes", descriptionEn: "Opens settings panel" },
+    { id: "power", title: "Energía", titleEn: "Power", icon: "󰐥", span: 1, category: "buttons", kind: "button", description: "Abre menú de energía", descriptionEn: "Opens power menu" },
+    { id: "screenshot", title: "Captura", titleEn: "Screenshot", icon: "󰄀", span: 1, category: "buttons", kind: "button", description: "Región (izq) / Pantalla (der)", descriptionEn: "Region (left) / Screen (right)" },
+    { id: "docker", title: "Docker", titleEn: "Docker", icon: "󰡨", span: 1, category: "buttons", kind: "button", description: "Demonio docker.service", descriptionEn: "docker.service daemon" },
 
     // Bloques completos (span: 5)
-    { id: "audio", title: "Sonido", icon: "󰕾", span: 5, category: "blocks", kind: "block", description: "Slider + submenú de audio" },
-    { id: "display", title: "Pantalla", icon: "󰃠", span: 5, category: "blocks", kind: "block", description: "Brillo + submenú de monitores" },
-    { id: "media", title: "Multimedia", icon: "󰎈", span: 5, category: "blocks", kind: "block", description: "Mini reproductor MPRIS" },
-    { id: "sysmon", title: "Rendimiento", icon: "󰍛", span: 5, category: "blocks", kind: "block", description: "CPU % y RAM usada/total" },
-    { id: "notifications", title: "Notificaciones", icon: "󰂚", span: 5, category: "blocks", kind: "block", description: "Historial + Limpiar todo" }
+    { id: "audio", title: "Sonido", titleEn: "Sound", icon: "󰕾", span: 5, category: "blocks", kind: "block", description: "Slider + submenú de audio", descriptionEn: "Slider & audio submenu" },
+    { id: "display", title: "Pantalla", titleEn: "Display", icon: "󰃠", span: 5, category: "blocks", kind: "block", description: "Brillo + submenú de monitores", descriptionEn: "Brightness & monitors submenu" },
+    { id: "media", title: "Multimedia", titleEn: "Media", icon: "󰎈", span: 5, category: "blocks", kind: "block", description: "Mini reproductor MPRIS", descriptionEn: "MPRIS mini player" },
+    { id: "sysmon", title: "Rendimiento", titleEn: "Performance", icon: "󰍛", span: 5, category: "blocks", kind: "block", description: "CPU % y RAM usada/total", descriptionEn: "CPU % & used/total RAM" },
+    { id: "notifications", title: "Notificaciones", titleEn: "Notifications", icon: "󰂚", span: 5, category: "blocks", kind: "block", description: "Historial + Limpiar todo", descriptionEn: "History & Clear all" }
 ]
+
+function catTitle(cat, isEn) {
+    if (!cat) return ""
+    return isEn ? (cat.titleEn || cat.title) : cat.title
+}
+
+function modTitle(mod, isEn) {
+    if (!mod) return ""
+    return isEn ? (mod.titleEn || mod.title) : mod.title
+}
+
+function modDesc(mod, isEn) {
+    if (!mod) return ""
+    return isEn ? (mod.descriptionEn || mod.description) : mod.description
+}
 
 var MODULE_BY_ID = (function() {
     var map = {}

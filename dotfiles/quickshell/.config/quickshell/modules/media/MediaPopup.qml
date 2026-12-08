@@ -177,7 +177,7 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: "Sin reproducción activa"
+                    text: Core.I18n.tr("Sin reproducción activa", "No active playback")
                     font.family: Theme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
@@ -189,7 +189,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
-                    text: "Tocá el ícono para abrir Spotify o reproducí un video"
+                    text: Core.I18n.tr("Tocá el ícono para abrir Spotify o reproducí un video", "Click the icon to open Spotify or play a video")
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     color: Theme.fgMuted
@@ -496,7 +496,7 @@ Item {
                         }
 
                         Text {
-                            text: "En vivo"
+                            text: Core.I18n.tr("En vivo", "Live")
                             font.family: Theme.fonts.ui
                             font.italic: false
                             font.pixelSize: 11

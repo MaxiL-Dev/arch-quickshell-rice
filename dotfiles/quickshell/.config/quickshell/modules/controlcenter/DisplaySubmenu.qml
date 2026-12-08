@@ -535,9 +535,9 @@ Item {
                                     Layout.fillWidth: true
                                     text: root.disp.nightLightAvailable
                                         ? (root.disp.nightLightEnabled
-                                            ? ("Activada · " + root.previewTemp + " K")
-                                            : "Desactivada")
-                                        : "No disponible"
+                                            ? (Core.I18n.tr("Activada · ", "On · ") + root.previewTemp + " K")
+                                            : Core.I18n.tr("Desactivada", "Off"))
+                                        : Core.I18n.tr("No disponible", "Unavailable")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(11)
                                     font.italic: false

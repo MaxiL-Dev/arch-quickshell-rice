@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 
 Item {
     id: root
 
-    property string label: "Volumen"
+    property string label: Core.I18n.tr("Volumen", "Volume")
     property string glyph: "󰕾"
     property int percent: 0
     property bool muted: false

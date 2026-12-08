@@ -497,7 +497,12 @@ Singleton {
 
     function importSettingsObject(parsedObj) {
         if (!parsedObj || typeof parsedObj !== "object" || Array.isArray(parsedObj)) {
-            return { ok: false, error: "El archivo no contiene un objeto JSON válido." }
+            return {
+                ok: false,
+                error: adapter.sysUiLanguage === "en"
+                    ? "The file does not contain a valid JSON object."
+                    : "El archivo no contiene un objeto JSON válido."
+            }
         }
         const boolKeys = [
             "notchMode", "showLeftSatellite", "showVinylCover", "showRightSatellite",
@@ -584,7 +589,12 @@ Singleton {
             appliedCount++
         }
         if (appliedCount === 0) {
-            return { ok: false, error: "No se encontraron claves reconocidas de Quickshell en el archivo." }
+            return {
+                ok: false,
+                error: adapter.sysUiLanguage === "en"
+                    ? "No recognized Quickshell keys were found in the file."
+                    : "No se encontraron claves reconocidas de Quickshell en el archivo."
+            }
         }
         _validateLoadedConfig()
         saveNow()

@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.core as Core
 
 Singleton {
     id: root
@@ -31,8 +32,8 @@ Singleton {
     readonly property string activeName: {
         if (isWifi && connectedSsid !== "") return connectedSsid
         if (isWired && wiredName !== "") return wiredName
-        if (!hasWifiDevice && !connected) return "Sin red"
-        return hasWifiDevice && !wifiEnabled ? "Wi-Fi apagado" : "Desconectado"
+        if (!hasWifiDevice && !connected) return Core.I18n.tr("Sin red", "No network")
+        return hasWifiDevice && !wifiEnabled ? Core.I18n.tr("Wi-Fi apagado", "Wi-Fi off") : Core.I18n.tr("Desconectado", "Disconnected")
     }
 
     readonly property string icon: {
@@ -81,7 +82,7 @@ Singleton {
 
     function formatSecurity(sec) {
         const s = (sec || "").trim()
-        if (s === "" || s === "--") return "Abierta"
+        if (s === "" || s === "--") return Core.I18n.tr("Abierta", "Open")
         if (s.indexOf("WPA3") !== -1) return "WPA3"
         if (s.indexOf("WPA2") !== -1) return "WPA2"
         if (s.indexOf("WPA1") !== -1 || s.indexOf("WPA") !== -1) return "WPA"

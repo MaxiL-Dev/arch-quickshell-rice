@@ -207,7 +207,7 @@ FocusScope {
 
             Text {
                 anchors.centerIn: parent
-                text: "Sin temas encontrados"
+                text: Core.I18n.tr("Sin temas encontrados", "No themes found")
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 color: Theme.weekdayMuted

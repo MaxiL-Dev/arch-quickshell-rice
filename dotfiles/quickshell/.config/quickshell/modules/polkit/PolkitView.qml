@@ -39,18 +39,21 @@ FocusScope {
     function localizeInputPrompt(rawPrompt) {
         const s = String(rawPrompt || "").trim()
         if (s === "" || /^password[:\s]*$/i.test(s) || /\bpassword\b/i.test(s)) {
-            return "Contraseña..."
+            return Core.I18n.tr("Contraseña...", "Password...")
         }
         if (/\bpin\b/i.test(s)) {
             return "PIN..."
         }
-        return "Contraseña..."
+        return Core.I18n.tr("Contraseña...", "Password...")
     }
 
     function localizePolkitMessage(rawMsg) {
         const s = String(rawMsg || "").trim()
         if (s === "") {
-            return "Se requieren permisos de administrador para continuar."
+            return Core.I18n.tr("Se requieren permisos de administrador para continuar.", "Administrator privileges are required to continue.")
+        }
+        if (Core.I18n.isEn) {
+            return s
         }
 
         let m = s.match(/^Authentication is needed to run\s+[`'"]([^`'"]+)[`'"]\s+as the super user\.?$/i)
@@ -112,13 +115,13 @@ FocusScope {
         if (s === "") return ""
 
         if (/maximum number of tries|too many authentication failures|account locked/i.test(s)) {
-            return "Demasiados intentos fallidos. Esperá un momento."
+            return Core.I18n.tr("Demasiados intentos fallidos. Esperá un momento.", "Too many failed attempts. Wait a moment.")
         }
         if (/user not known|unknown user/i.test(s)) {
-            return "Usuario desconocido."
+            return Core.I18n.tr("Usuario desconocido.", "Unknown user.")
         }
         if (/authentication\s*(failed|failure|error)|sorry,\s*try again|incorrect password|wrong password|\b(authentication|password|incorrect|failed|denied|sorry|try again|permission)\b/i.test(s)) {
-            return "Contraseña incorrecta, intentá de nuevo."
+            return Core.I18n.tr("Contraseña incorrecta, intentá de nuevo.", "Incorrect password, try again.")
         }
         return s
     }
@@ -180,7 +183,7 @@ FocusScope {
             const msg = (root.flow && root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
                 ? root.localizePolkitError(root.flow.supplementaryMessage)
                 : ""
-            root.errorText = msg !== "" ? msg : "Contraseña incorrecta, intentá de nuevo."
+            root.errorText = msg !== "" ? msg : Core.I18n.tr("Contraseña incorrecta, intentá de nuevo.", "Incorrect password, try again.")
             pwInput.text = ""
             root.focusInput()
         }
@@ -191,7 +194,7 @@ FocusScope {
                 const msg = (root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
                     ? root.localizePolkitError(root.flow.supplementaryMessage)
                     : ""
-                root.errorText = msg !== "" ? msg : "Contraseña incorrecta, intentá de nuevo."
+                root.errorText = msg !== "" ? msg : Core.I18n.tr("Contraseña incorrecta, intentá de nuevo.", "Incorrect password, try again.")
                 pwInput.text = ""
                 root.focusInput()
             }
@@ -213,7 +216,7 @@ FocusScope {
                     const msg = (root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
                         ? root.localizePolkitError(root.flow.supplementaryMessage)
                         : ""
-                    root.errorText = msg !== "" ? msg : "Contraseña incorrecta, intentá de nuevo."
+                    root.errorText = msg !== "" ? msg : Core.I18n.tr("Contraseña incorrecta, intentá de nuevo.", "Incorrect password, try again.")
                 }
                 pwInput.text = ""
                 root.focusInput()

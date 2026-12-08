@@ -629,7 +629,7 @@ FloatingWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: win.filteredCategories.length === 0
-                                text: "Sin coincidencias"
+                                text: Core.I18n.tr("Sin coincidencias", "No matches")
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
                                 font.italic: false

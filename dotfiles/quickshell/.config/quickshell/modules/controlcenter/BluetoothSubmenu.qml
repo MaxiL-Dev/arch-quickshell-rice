@@ -171,7 +171,9 @@ Item {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: !root.bt.available ? "Sin adaptador Bluetooth disponible" : "Bluetooth desactivado"
+                    text: !root.bt.available
+                        ? Core.I18n.tr("Sin adaptador Bluetooth disponible", "No Bluetooth adapter available")
+                        : Core.I18n.tr("Bluetooth desactivado", "Bluetooth off")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.sf(13)
                     font.weight: Font.DemiBold
@@ -185,8 +187,8 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     text: !root.bt.available
-                        ? "No se detectó hardware ni servicio Bluetooth activo."
-                        : "Activá el interruptor para conectar dispositivos."
+                        ? Core.I18n.tr("No se detectó hardware ni servicio Bluetooth activo.", "No active Bluetooth hardware or service detected.")
+                        : Core.I18n.tr("Activá el interruptor para conectar dispositivos.", "Turn on the switch to connect devices.")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.sf(11)
                     font.italic: false
@@ -330,13 +332,13 @@ Item {
                                         font.italic: false
                                         color: Theme.fgMuted
                                         text: {
-                                            if (savedCard.isBusy) return "Conectando..."
+                                            if (savedCard.isBusy) return Core.I18n.tr("Conectando...", "Connecting...")
                                             if (savedCard.modelData.connected) {
                                                 return savedCard.modelData.battery >= 0
-                                                    ? ("Conectado · " + savedCard.modelData.battery + "%")
-                                                    : "Conectado"
+                                                    ? (Core.I18n.tr("Conectado · ", "Connected · ") + savedCard.modelData.battery + "%")
+                                                    : Core.I18n.tr("Conectado", "Connected")
                                             }
-                                            return "Guardado"
+                                            return Core.I18n.tr("Guardado", "Saved")
                                         }
                                     }
                                 }
@@ -362,7 +364,9 @@ Item {
                                         anchors.centerIn: parent
                                         text: {
                                             if (savedCard.isBusy) return "..."
-                                            return savedCard.modelData.connected ? "Desconectar" : "Conectar"
+                                            return savedCard.modelData.connected
+                                                ? Core.I18n.tr("Desconectar", "Disconnect")
+                                                : Core.I18n.tr("Conectar", "Connect")
                                         }
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.sf(12)
@@ -501,8 +505,8 @@ Item {
                         font.italic: false
                         color: Theme.weekdayMuted
                         text: root.bt.scanning
-                            ? "Buscando dispositivos... poné el dispositivo en modo emparejamiento."
-                            : "No se detectaron dispositivos cercanos."
+                            ? Core.I18n.tr("Buscando dispositivos... poné el dispositivo en modo emparejamiento.", "Scanning for devices... put your device in pairing mode.")
+                            : Core.I18n.tr("No se detectaron dispositivos cercanos.", "No nearby devices found.")
                     }
 
                     Repeater {
@@ -575,7 +579,9 @@ Item {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: nearbyCard.isBusy ? "Emparejando..." : "Disponible"
+                                        text: nearbyCard.isBusy
+                                            ? Core.I18n.tr("Emparejando...", "Pairing...")
+                                            : Core.I18n.tr("Disponible", "Available")
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.sf(11)
@@ -603,7 +609,7 @@ Item {
                                     Text {
                                         id: pairBtnTxt
                                         anchors.centerIn: parent
-                                        text: nearbyCard.isBusy ? "..." : "Emparejar"
+                                        text: nearbyCard.isBusy ? "..." : Core.I18n.tr("Emparejar", "Pair")
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.sf(12)
                                         font.weight: Font.DemiBold

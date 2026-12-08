@@ -371,7 +371,7 @@ Item {
                         Text {
                             id: copyTxt
                             anchors.centerIn: parent
-                            text: "Copiar desde Normal"
+                            text: Core.I18n.tr("Copiar desde Normal", "Copy from Normal")
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -401,7 +401,7 @@ Item {
                         Text {
                             id: resetLayTxt
                             anchors.centerIn: parent
-                            text: "Restablecer diseño"
+                            text: Core.I18n.tr("Restablecer diseño", "Reset layout")
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -447,7 +447,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Submódulos (15)"
+                        text: Core.I18n.tr("Submódulos (15)", "Submodules (15)")
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -466,7 +466,7 @@ Item {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: catSection.modelData.title
+                                text: Catalog.catTitle(catSection.modelData, Core.I18n.isEn)
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.DemiBold
@@ -508,7 +508,7 @@ Item {
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: catItem.modelData.title
+                                            text: Catalog.modTitle(catItem.modelData, Core.I18n.isEn)
                                             elide: Text.ElideRight
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 11
@@ -519,7 +519,7 @@ Item {
 
                                         Text {
                                             visible: catItem.isUsed
-                                            text: "Activo"
+                                            text: Core.I18n.tr("Activo", "Active")
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 10
                                             font.weight: Font.Medium
@@ -643,8 +643,8 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: (root.activeProfile === "game" && Config.ccSeparateGameMode)
-                                ? "Vista previa · Modo Juego"
-                                : "Vista previa · Modo Normal"
+                                ? Core.I18n.tr("Vista previa · Modo Juego", "Preview · Game Mode")
+                                : Core.I18n.tr("Vista previa · Modo Normal", "Preview · Normal Mode")
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
@@ -653,7 +653,7 @@ Item {
                         }
 
                         Text {
-                            text: root.activeModuleIds.length + " módulos"
+                            text: root.activeModuleIds.length + Core.I18n.tr(" módulos", " modules")
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.italic: false
@@ -672,7 +672,7 @@ Item {
                             width: Math.min(280, parent.width - 24)
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
-                            text: "Arrastrá submódulos desde la izquierda para armar tu Centro de Control"
+                            text: Core.I18n.tr("Arrastrá submódulos desde la izquierda para armar tu Centro de Control", "Drag submodules from the left to build your Control Center")
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.italic: false
@@ -767,7 +767,7 @@ Item {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: previewMod.def.title
+                                                        text: Catalog.modTitle(previewMod.def, Core.I18n.isEn)
                                                         elide: Text.ElideRight
                                                         font.family: Theme.fontFamily
                                                         font.pixelSize: 12
@@ -778,7 +778,7 @@ Item {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: previewMod.def.description
+                                                        text: Catalog.modDesc(previewMod.def, Core.I18n.isEn)
                                                         elide: Text.ElideRight
                                                         font.family: Theme.fontFamily
                                                         font.pixelSize: 10
@@ -820,7 +820,7 @@ Item {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: previewMod.def.title
+                                                        text: Catalog.modTitle(previewMod.def, Core.I18n.isEn)
                                                         font.family: Theme.fontFamily
                                                         font.pixelSize: 11
                                                         font.weight: Font.DemiBold
@@ -871,7 +871,7 @@ Item {
                                                 Text {
                                                     visible: previewMod.def.id === "media" || previewMod.def.id === "notifications"
                                                     Layout.fillWidth: true
-                                                    text: previewMod.def.description
+                                                    text: Catalog.modDesc(previewMod.def, Core.I18n.isEn)
                                                     elide: Text.ElideRight
                                                     font.family: Theme.fontFamily
                                                     font.pixelSize: 10
@@ -1126,7 +1126,9 @@ Item {
 
                 Text {
                     text: ghostCard.def
-                        ? (ghostCard.willRemove ? ("Quitar " + ghostCard.def.title) : ghostCard.def.title)
+                        ? (ghostCard.willRemove
+                            ? (Core.I18n.tr("Quitar ", "Remove ") + Catalog.modTitle(ghostCard.def, Core.I18n.isEn))
+                            : Catalog.modTitle(ghostCard.def, Core.I18n.isEn))
                         : ""
                     font.family: Theme.fontFamily
                     font.pixelSize: 12

@@ -56,7 +56,7 @@ Singleton {
         if (!p) return ""
         if (isSpotifyPlayer(p)) return "Spotify"
         if (isYoutubePlayer(p)) return "YouTube"
-        return p.identity || "Reproductor"
+        return p.identity || Core.I18n.tr("Reproductor", "Player")
     }
 
     function cleanTitleFor(p) {
@@ -65,7 +65,7 @@ Singleton {
         if (isYoutubePlayer(p)) {
             t = t.replace(/\s*-\s*YouTube$/i, "").trim()
         }
-        return t !== "" ? t : "Sin título"
+        return t !== "" ? t : Core.I18n.tr("Sin título", "Untitled")
     }
 
     readonly property MprisPlayer activePlayer: {
@@ -99,7 +99,7 @@ Singleton {
     readonly property int activePlayerIndex: activePlayer ? players.indexOf(activePlayer) : -1
     readonly property bool hasPlayer: activePlayer !== null
     readonly property bool hasActivePlayer: hasPlayer
-    readonly property string identity: activePlayer ? (activePlayer.identity || "Reproductor") : ""
+    readonly property string identity: activePlayer ? (activePlayer.identity || Core.I18n.tr("Reproductor", "Player")) : ""
     readonly property string sourceLabel: activePlayer ? sourceLabelFor(activePlayer) : ""
     readonly property string title: activePlayer ? cleanTitleFor(activePlayer) : ""
     readonly property string artist: activePlayer ? (activePlayer.trackArtist || "").trim() : ""

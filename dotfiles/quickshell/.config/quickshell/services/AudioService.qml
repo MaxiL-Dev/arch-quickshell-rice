@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import QtQuick
+import qs.core as Core
 
 Singleton {
     id: root
@@ -127,22 +128,22 @@ Singleton {
         if (volumePercent !== _lastVol || muted !== _lastMuted) {
             _lastVol = volumePercent
             _lastMuted = muted
-            osdTriggered(muted ? "Silencio" : "Volumen", icon, volumePercent, muted)
+            osdTriggered(muted ? Core.I18n.tr("Silencio", "Muted") : Core.I18n.tr("Volumen", "Volume"), icon, volumePercent, muted)
         }
     }
 
     function nodeLabel(node) {
-        if (!node) return "Desconocido"
+        if (!node) return Core.I18n.tr("Desconocido", "Unknown")
         if (node.nickname && node.nickname !== "") return node.nickname
         if (node.description && node.description !== "") return node.description
         if (node.properties && node.properties["application.name"]) {
             return node.properties["application.name"]
         }
-        return node.name || ("Nodo " + node.id)
+        return node.name || (Core.I18n.tr("Nodo ", "Node ") + node.id)
     }
 
     function appLabel(node) {
-        if (!node) return "Aplicación"
+        if (!node) return Core.I18n.tr("Aplicación", "Application")
         if (node.properties && node.properties["application.name"] && node.properties["application.name"] !== "") {
             return node.properties["application.name"]
         }
