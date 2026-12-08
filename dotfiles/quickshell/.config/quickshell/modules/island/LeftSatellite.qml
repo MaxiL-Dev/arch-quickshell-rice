@@ -325,9 +325,10 @@ Item {
                     ctx.clearRect(0, 0, width, height)
                     if (width <= 2 || height <= 2) return
 
-                    const cx = width / 2.0
-                    const cy = height / 2.0
                     const s = Math.min(width * 0.62, Math.max(8.0, width * 0.44))
+                    // Optical center-of-mass compensation (-0.077*s horizontally) for beamed note weight
+                    const cx = (width / 2.0) - (s * 0.077)
+                    const cy = height / 2.0
                     const lw = Math.max(1.3, s * 0.125)
                     const rx = s * 0.175
                     const ry = s * 0.135
