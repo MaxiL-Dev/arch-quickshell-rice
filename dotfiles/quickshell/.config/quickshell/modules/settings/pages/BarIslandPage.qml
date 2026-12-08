@@ -165,8 +165,8 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Vinilo giratorio al reproducir"
-            description: "Muestra la carátula girando en el satélite izquierdo cuando hay portada activa."
+            label: "Carátula de vinilo"
+            description: "Muestra la portada del álbum en el satélite izquierdo en lugar del ícono musical."
             checked: Config.showVinylCover
             interactive: Config.showLeftSatellite
             onToggled: (next) => {

@@ -16,7 +16,7 @@ FocusScope {
 
     property string _loadedSubmenu: ""
     readonly property bool openTarget: active && submenuName !== ""
-    readonly property int animMs: Config.reducedMotion ? 90 : 220
+    readonly property int animMs: Config.animDuration(220)
     readonly property int slideOffset: Math.round(20 * uiScale)
 
     function focusInput() {
@@ -60,8 +60,8 @@ FocusScope {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: Config.reducedMotion ? 80 : 180
-            easing.type: Easing.OutCubic
+            duration: Config.motionPageFade ? Config.animDuration(140) : 0
+            easing.type: Config.animEasingType()
         }
     }
 
@@ -69,8 +69,8 @@ FocusScope {
         enabled: root.visible
         NumberAnimation {
             duration: root.animMs
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+            easing.type: Config.animEasingType()
+            easing.overshoot: Config.animOvershoot()
         }
     }
 

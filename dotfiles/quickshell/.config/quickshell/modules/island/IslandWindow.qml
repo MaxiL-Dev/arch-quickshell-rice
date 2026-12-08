@@ -525,7 +525,8 @@ Scope {
                                 readonly property real expandedRadius: Math.round(Config.islandExpandedRadius * screenScope.uiScale)
                                 readonly property real collapsedMinDim: Config.gameMode ? screenScope.gameBarH : screenScope.effectiveHeight
                                 readonly property real morphT: Math.max(0.0, Math.min(1.0, (Math.min(width, height) - collapsedMinDim) / Math.max(1.0, 12.0 * screenScope.uiScale)))
-                                readonly property bool hoverScaleActive: Config.stageLiftOnHover
+                                readonly property bool hoverScaleActive: Config.motionIslandHover
+                                    && !Config.effectiveReducedMotion
                                     && !screenScope.isExpandedHere
                                     && Core.ShellState.activeMode === "idle"
                                     && idleHoverArea.containsMouse
@@ -560,39 +561,37 @@ Scope {
                                 transformOrigin: (Config.gameMode && !screenScope.isStageExpandedHere)
                                     ? Item.Center
                                     : (Config.notchMode ? Item.Top : Item.Center)
-                                scale: hoverScaleActive ? (Config.gameMode ? 1.08 : 1.16) : 1.0
+                                scale: hoverScaleActive ? (Config.gameMode ? Math.min(1.08, Config.motionHoverScale) : Config.motionHoverScale) : 1.0
 
                                 Behavior on y {
                                     NumberAnimation {
-                                        duration: Config.reducedMotion ? 90 : 200
-                                        easing.type: Easing.OutCubic
+                                        duration: Config.animDuration(180)
+                                        easing.type: Config.animEasingType()
+                                        easing.overshoot: Config.animOvershoot()
                                     }
                                 }
 
                                 Behavior on scale {
                                     NumberAnimation {
-                                        duration: Config.reducedMotion ? 90 : 200
-                                        easing.type: Easing.OutCubic
+                                        duration: Config.animDuration(180)
+                                        easing.type: Config.animEasingType()
+                                        easing.overshoot: Config.animOvershoot()
                                     }
                                 }
 
                                 Behavior on implicitWidth {
                                     NumberAnimation {
-                                        duration: !screenScope.isStageExpandedHere
-                                            ? (Config.reducedMotion ? 100 : 360)
-                                            : (Config.reducedMotion ? 120 : 420)
-                                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                        duration: Config.animDuration(!screenScope.isStageExpandedHere ? 340 : 400)
+                                        easing.type: Config.animEasingType()
+                                        easing.overshoot: Config.animOvershoot()
                                     }
                                 }
 
                                 Behavior on implicitHeight {
                                     NumberAnimation {
-                                        duration: !screenScope.isStageExpandedHere
-                                            ? (Config.reducedMotion ? 100 : 360)
-                                            : (Config.reducedMotion ? 120 : 420)
-                                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                        duration: Config.animDuration(!screenScope.isStageExpandedHere ? 340 : 400)
+                                        easing.type: Config.animEasingType()
+                                        easing.overshoot: Config.animOvershoot()
                                     }
                                 }
 

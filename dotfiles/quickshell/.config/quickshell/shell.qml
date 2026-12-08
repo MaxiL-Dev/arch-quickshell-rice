@@ -26,6 +26,7 @@ Scope {
     readonly property int _launcherUsageCount: Services.LauncherService.usageCount
     readonly property bool _dockerInstalled: Services.DockerService.installed
     readonly property bool _sysMonActive: Services.SysMonService.active
+    readonly property bool _motionReady: Services.MotionService.effectiveHyprEnabled || true
 
     Core.IpcRouter {
         id: ipcRouter

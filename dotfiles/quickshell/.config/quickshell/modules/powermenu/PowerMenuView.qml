@@ -19,9 +19,9 @@ FocusScope {
     property bool actionTriggered: false
     property string uptimeText: "Activo …"
 
-    readonly property int holdDuration: 1000
+    readonly property int holdDuration: Config.motionPowerHoldMs
     readonly property bool isHolding: holdingIndex >= 0
-    readonly property int animDuration: Config.reducedMotion ? 70 : 180
+    readonly property int animDuration: Config.animDuration(180)
 
     readonly property var actions: [
         {

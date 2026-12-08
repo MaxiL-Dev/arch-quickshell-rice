@@ -35,7 +35,7 @@ FloatingWindow {
                 "Radio de esquinas (colapsada)",
                 "Radio de esquinas (expandida)",
                 "Satélite izquierdo (Multimedia)",
-                "Vinilo giratorio al reproducir",
+                "Carátula de vinilo",
                 "Satélite derecho (Estado y Control)",
                 "Altura de la barra superior",
                 "Separación entre íconos",
@@ -80,8 +80,25 @@ FloatingWindow {
             title: "Animaciones",
             icon: "󰑐",
             page: "pages/MotionPage.qml",
-            keywords: "animaciones movimiento hover reducido curvas",
-            optionLabels: []
+            keywords: "animaciones motion velocidad curva suave agil elastico lineal reducir accesibilidad hover intensidad vinilo giro vuelta fundido energia hold mantener hyprland compositor escritorios workspaces ventanas deslizar modo juego restablecer",
+            optionLabels: [
+                "Reducir animaciones",
+                "Velocidad de animaciones",
+                "Estilo de curva",
+                "Vista previa de curva y velocidad",
+                "Efecto hover en las islas",
+                "Intensidad del hover",
+                "Giro del vinilo al reproducir",
+                "Duración por vuelta del vinilo",
+                "Fundido entre páginas y submenús",
+                "Mantener presionado en Energía",
+                "Animaciones de Hyprland",
+                "Ritmo de ventanas",
+                "Cambio de escritorios",
+                "Desactivar animaciones de Hyprland en Modo Juego",
+                "Reducir animaciones del shell en Modo Juego",
+                "Restablecer valores de Animaciones"
+            ]
         },
         {
             id: "launcher",
@@ -755,9 +772,13 @@ FloatingWindow {
                                     opacity: 0.0
 
                                     onLoaded: {
-                                        if (Config.reducedMotion) {
+                                        const dur = Config.motionPageFade ? Config.animDuration(140) : 0
+                                        if (dur <= 0) {
                                             opacity = 1.0
                                         } else {
+                                            pageFadeAnim.duration = dur
+                                            pageFadeAnim.easing.type = Config.animEasingType()
+                                            pageFadeAnim.easing.overshoot = Config.animOvershoot()
                                             pageFadeAnim.restart()
                                         }
                                     }
@@ -768,8 +789,9 @@ FloatingWindow {
                                         property: "opacity"
                                         from: 0.0
                                         to: 1.0
-                                        duration: 140
-                                        easing.type: Easing.OutCubic
+                                        duration: Config.motionPageFade ? Config.animDuration(140) : 0
+                                        easing.type: Config.animEasingType()
+                                        easing.overshoot: Config.animOvershoot()
                                     }
                                 }
 

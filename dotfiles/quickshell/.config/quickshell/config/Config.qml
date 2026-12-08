@@ -36,9 +36,45 @@ Singleton {
     // Island behavior & status
     property alias showStatusIcons: adapter.showStatusIcons
     property alias alwaysShowMediaPill: adapter.showLeftSatellite
-    property alias stageLiftOnHover: adapter.stageLiftOnHover
+    property alias stageLiftOnHover: adapter.motionIslandHover
     property alias gameMode: adapter.gameMode
     property alias reducedMotion: adapter.reducedMotion
+
+    // Motion & Animations
+    property alias motionSpeed: adapter.motionSpeed
+    property alias motionCurve: adapter.motionCurve
+    property alias motionIslandHover: adapter.motionIslandHover
+    property alias motionHoverScale: adapter.motionHoverScale
+    property alias motionVinylSpin: adapter.motionVinylSpin
+    property alias motionVinylDurationSec: adapter.motionVinylDurationSec
+    property alias motionPageFade: adapter.motionPageFade
+    property alias motionPowerHoldMs: adapter.motionPowerHoldMs
+    property alias hyprAnimationsEnabled: adapter.hyprAnimationsEnabled
+    property alias hyprAnimPreset: adapter.hyprAnimPreset
+    property alias hyprWorkspaceStyle: adapter.hyprWorkspaceStyle
+    property alias motionDisableHyprInGameMode: adapter.motionDisableHyprInGameMode
+    property alias motionReduceShellInGameMode: adapter.motionReduceShellInGameMode
+
+    readonly property bool effectiveReducedMotion: reducedMotion || (motionReduceShellInGameMode && gameMode)
+
+    function animDuration(baseMs) {
+        if (effectiveReducedMotion) return 0
+        const spd = Math.max(0.5, Math.min(2.0, Number(motionSpeed) || 1.0))
+        return Math.max(40, Math.round(baseMs / spd))
+    }
+
+    function animEasingType() {
+        switch (motionCurve) {
+        case "snappy": return Easing.OutQuart
+        case "bouncy": return Easing.OutBack
+        case "linear": return Easing.Linear
+        default: return Easing.OutCubic
+        }
+    }
+
+    function animOvershoot() {
+        return motionCurve === "bouncy" ? 1.15 : 0
+    }
 
     // Launcher
     property alias launcherSortMode: adapter.launcherSortMode
@@ -195,6 +231,23 @@ Singleton {
         adapter.lockInputWidth = Math.max(220, Math.min(360, Math.round(Number(adapter.lockInputWidth) || 280)))
         const rawGrace = Number(adapter.lockGraceSeconds)
         adapter.lockGraceSeconds = isNaN(rawGrace) ? 0 : Math.max(0, Math.min(15, Math.round(rawGrace)))
+
+        const rawSpeed = Number(adapter.motionSpeed)
+        adapter.motionSpeed = isNaN(rawSpeed) ? 1.0 : Math.max(0.5, Math.min(2.0, Math.round(rawSpeed * 10) / 10))
+        if (adapter.motionCurve !== "smooth" && adapter.motionCurve !== "snappy"
+                && adapter.motionCurve !== "bouncy" && adapter.motionCurve !== "linear") {
+            adapter.motionCurve = "smooth"
+        }
+        const rawHoverScale = Number(adapter.motionHoverScale)
+        adapter.motionHoverScale = isNaN(rawHoverScale) ? 1.06 : Math.max(1.02, Math.min(1.10, Math.round(rawHoverScale * 100) / 100))
+        adapter.motionVinylDurationSec = Math.max(6, Math.min(24, Math.round(Number(adapter.motionVinylDurationSec) || 13)))
+        adapter.motionPowerHoldMs = Math.max(500, Math.min(2000, Math.round((Number(adapter.motionPowerHoldMs) || 1000) / 100) * 100))
+        if (adapter.hyprAnimPreset !== "fast" && adapter.hyprAnimPreset !== "balanced" && adapter.hyprAnimPreset !== "fluid") {
+            adapter.hyprAnimPreset = "balanced"
+        }
+        if (adapter.hyprWorkspaceStyle !== "slide" && adapter.hyprWorkspaceStyle !== "fade" && adapter.hyprWorkspaceStyle !== "none") {
+            adapter.hyprWorkspaceStyle = "slide"
+        }
     }
 
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
@@ -331,6 +384,24 @@ Singleton {
         saveNow()
     }
 
+    function resetMotionDefaults() {
+        adapter.reducedMotion = false
+        adapter.motionSpeed = 1.0
+        adapter.motionCurve = "smooth"
+        adapter.motionIslandHover = true
+        adapter.motionHoverScale = 1.06
+        adapter.motionVinylSpin = true
+        adapter.motionVinylDurationSec = 13
+        adapter.motionPageFade = true
+        adapter.motionPowerHoldMs = 1000
+        adapter.hyprAnimationsEnabled = true
+        adapter.hyprAnimPreset = "balanced"
+        adapter.hyprWorkspaceStyle = "slide"
+        adapter.motionDisableHyprInGameMode = true
+        adapter.motionReduceShellInGameMode = false
+        saveNow()
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
         adapter.islandScale = 1.0
@@ -350,9 +421,21 @@ Singleton {
         adapter.expandedHeight = 380
         adapter.innerPadding = 12
         adapter.showStatusIcons = true
-        adapter.stageLiftOnHover = true
         adapter.gameMode = false
         adapter.reducedMotion = false
+        adapter.motionSpeed = 1.0
+        adapter.motionCurve = "smooth"
+        adapter.motionIslandHover = true
+        adapter.motionHoverScale = 1.06
+        adapter.motionVinylSpin = true
+        adapter.motionVinylDurationSec = 13
+        adapter.motionPageFade = true
+        adapter.motionPowerHoldMs = 1000
+        adapter.hyprAnimationsEnabled = true
+        adapter.hyprAnimPreset = "balanced"
+        adapter.hyprWorkspaceStyle = "slide"
+        adapter.motionDisableHyprInGameMode = true
+        adapter.motionReduceShellInGameMode = false
         adapter.launcherSortMode = "frecency"
         adapter.launcherPrioritizeNameMatch = true
         adapter.launcherFuzzySearch = true
@@ -482,9 +565,22 @@ Singleton {
             property int expandedHeight: 380
             property int innerPadding: 12
             property bool showStatusIcons: true
-            property bool stageLiftOnHover: true
             property bool gameMode: false
             property bool reducedMotion: false
+
+            property real motionSpeed: 1.0
+            property string motionCurve: "smooth"
+            property bool motionIslandHover: true
+            property real motionHoverScale: 1.06
+            property bool motionVinylSpin: true
+            property int motionVinylDurationSec: 13
+            property bool motionPageFade: true
+            property int motionPowerHoldMs: 1000
+            property bool hyprAnimationsEnabled: true
+            property string hyprAnimPreset: "balanced"
+            property string hyprWorkspaceStyle: "slide"
+            property bool motionDisableHyprInGameMode: true
+            property bool motionReduceShellInGameMode: false
 
             property string launcherSortMode: "frecency"
             property bool launcherPrioritizeNameMatch: true

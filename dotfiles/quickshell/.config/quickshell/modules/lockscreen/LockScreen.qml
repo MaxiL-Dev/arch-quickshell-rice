@@ -308,7 +308,7 @@ Scope {
                     powerHoldingIndex = idx
                     powerActiveRingIndex = idx
                     powerFillAnim.from = powerHoldProgress
-                    powerFillAnim.duration = Math.max(40, Math.round(900 * (1.0 - powerHoldProgress)))
+                    powerFillAnim.duration = Math.max(40, Math.round(Config.motionPowerHoldMs * (1.0 - powerHoldProgress)))
                     powerFillAnim.start()
                 }
 
@@ -357,7 +357,7 @@ Scope {
                     target: lockSurface
                     property: "powerHoldProgress"
                     to: 1.0
-                    duration: 900
+                    duration: Config.motionPowerHoldMs
                     easing.type: Easing.Linear
                     onFinished: {
                         if (lockSurface.powerHoldingIndex >= 0 && lockSurface.powerHoldProgress >= 0.999) {
@@ -461,8 +461,8 @@ Scope {
 
                         Behavior on opacity {
                             NumberAnimation {
-                                duration: Config.reducedMotion ? 80 : 360
-                                easing.type: Easing.OutQuint
+                                duration: Config.animDuration(320)
+                                easing.type: Config.animEasingType()
                             }
                         }
 
@@ -632,8 +632,8 @@ Scope {
 
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: Config.reducedMotion ? 60 : 200
-                                    easing.type: Easing.OutCubic
+                                    duration: Config.animDuration(200)
+                                    easing.type: Config.animEasingType()
                                 }
                             }
 
@@ -734,7 +734,7 @@ Scope {
                                             lockSurface.revealInput()
                                             lockSurface.errorBorderActive = true
                                             errorBorderTimer.restart()
-                                            if (!Config.reducedMotion) {
+                                            if (!Config.effectiveReducedMotion) {
                                                 shakeAnim.restart()
                                             }
                                             Qt.callLater(() => pwInput.forceActiveFocus())

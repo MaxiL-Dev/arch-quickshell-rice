@@ -59,7 +59,8 @@ FocusScope {
         : height
 
     readonly property bool isActive: activeOnScreen
-    readonly property bool isHovered: Config.stageLiftOnHover
+    readonly property bool isHovered: Config.motionIslandHover
+        && !Config.effectiveReducedMotion
         && !isActive
         && shouldShow
         && satMouse.containsMouse
@@ -103,21 +104,17 @@ FocusScope {
 
     Behavior on implicitWidth {
         NumberAnimation {
-            duration: root.isActive
-                ? (Config.reducedMotion ? 100 : 260)
-                : (Config.reducedMotion ? 80 : 220)
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+            duration: Config.animDuration(root.isActive ? 260 : 220)
+            easing.type: Config.animEasingType()
+            easing.overshoot: Config.animOvershoot()
         }
     }
 
     Behavior on implicitHeight {
         NumberAnimation {
-            duration: root.isActive
-                ? (Config.reducedMotion ? 100 : 260)
-                : (Config.reducedMotion ? 80 : 220)
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+            duration: Config.animDuration(root.isActive ? 260 : 220)
+            easing.type: Config.animEasingType()
+            easing.overshoot: Config.animOvershoot()
         }
     }
 
@@ -462,19 +459,21 @@ FocusScope {
         transformOrigin: (Config.gameMode && !root.isActive)
             ? Item.Center
             : (Config.notchMode ? Item.Top : Item.Center)
-        scale: root.isHovered ? (Config.gameMode ? 1.08 : 1.16) : 1.0
+        scale: root.isHovered ? (Config.gameMode ? Math.min(1.08, Config.motionHoverScale) : Config.motionHoverScale) : 1.0
 
         Behavior on y {
             NumberAnimation {
-                duration: Config.reducedMotion ? 90 : 200
-                easing.type: Easing.OutCubic
+                duration: Config.animDuration(180)
+                easing.type: Config.animEasingType()
+                easing.overshoot: Config.animOvershoot()
             }
         }
 
         Behavior on scale {
             NumberAnimation {
-                duration: Config.reducedMotion ? 90 : 200
-                easing.type: Easing.OutCubic
+                duration: Config.animDuration(180)
+                easing.type: Config.animEasingType()
+                easing.overshoot: Config.animOvershoot()
             }
         }
 
@@ -646,8 +645,8 @@ FocusScope {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: Config.reducedMotion ? 70 : 160
-                    easing.type: Easing.OutCubic
+                    duration: Config.motionPageFade ? Config.animDuration(140) : 0
+                    easing.type: Config.animEasingType()
                 }
             }
         }
