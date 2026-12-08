@@ -301,21 +301,94 @@ Item {
                 }
             }
 
-            // Discreet music glyph when idle, vinyl disabled, no cover art, or loading failed
-            Text {
+            // Deterministic vector music note Canvas (exact center at width/2, height/2; 0% CPU idle)
+            Canvas {
+                id: musicIconCanvas
                 anchors.centerIn: parent
+                width: root.visualDiam
+                height: root.visualDiam
+                antialiasing: true
+                smooth: true
                 opacity: root.vinylReady ? 0.0 : 1.0
                 visible: opacity > 0.01
-                text: "󰎈"
-                font.family: Theme.iconFontFamily
-                font.italic: false
-                font.pixelSize: Math.max(10, Math.round(root.visualDiam * 0.38))
-                color: root.hasMedia ? Theme.fg : Theme.fgMuted
+
+                readonly property color iconColor: root.hasMedia ? Theme.colors.fg : Theme.colors.fgMuted
+
+                Component.onCompleted: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onVisibleChanged: if (visible) requestPaint()
+                onIconColorChanged: requestPaint()
+
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    if (width <= 2 || height <= 2) return
+
+                    const cx = width / 2.0
+                    const cy = height / 2.0
+                    const s = Math.min(width * 0.62, Math.max(8.0, width * 0.44))
+                    const lw = Math.max(1.3, s * 0.125)
+                    const rx = s * 0.175
+                    const ry = s * 0.135
+
+                    // Symmetric bounding box [-0.475*s, +0.475*s] on both X and Y
+                    const x1 = cx - s * 0.30
+                    const y1 = cy + s * 0.34
+                    const x2 = cx + s * 0.30
+                    const y2 = cy + s * 0.24
+                    const sx1 = x1 + rx * 0.68
+                    const sx2 = x2 + rx * 0.68
+                    const ty1 = cy - s * 0.34
+                    const ty2 = cy - s * 0.475
+                    const beamH = Math.max(1.8, s * 0.17)
+
+                    ctx.fillStyle = iconColor
+                    ctx.strokeStyle = iconColor
+                    ctx.lineWidth = lw
+                    ctx.lineCap = "round"
+                    ctx.lineJoin = "round"
+
+                    // Left and right stems
+                    ctx.beginPath()
+                    ctx.moveTo(sx1, y1 - ry * 0.2)
+                    ctx.lineTo(sx1, ty1 + beamH * 0.35)
+                    ctx.moveTo(sx2, y2 - ry * 0.2)
+                    ctx.lineTo(sx2, ty2 + beamH * 0.35)
+                    ctx.stroke()
+
+                    // Top angled beam connecting the two stems
+                    ctx.beginPath()
+                    ctx.moveTo(sx1 - lw * 0.48, ty1)
+                    ctx.lineTo(sx2 + lw * 0.48, ty2)
+                    ctx.lineTo(sx2 + lw * 0.48, ty2 + beamH)
+                    ctx.lineTo(sx1 - lw * 0.48, ty1 + beamH)
+                    ctx.closePath()
+                    ctx.fill()
+
+                    // Left notehead ellipse
+                    ctx.save()
+                    ctx.translate(x1, y1)
+                    ctx.rotate(-0.32)
+                    ctx.beginPath()
+                    ctx.ellipse(-rx, -ry, rx * 2.0, ry * 2.0)
+                    ctx.fill()
+                    ctx.restore()
+
+                    // Right notehead ellipse
+                    ctx.save()
+                    ctx.translate(x2, y2)
+                    ctx.rotate(-0.32)
+                    ctx.beginPath()
+                    ctx.ellipse(-rx, -ry, rx * 2.0, ry * 2.0)
+                    ctx.fill()
+                    ctx.restore()
+                }
 
                 Behavior on opacity {
                     NumberAnimation {
-                        duration: Config.reducedMotion ? 80 : 220
-                        easing.type: Easing.OutCubic
+                        duration: Config.animDuration(220)
+                        easing.type: Config.animEasingType()
                     }
                 }
             }
