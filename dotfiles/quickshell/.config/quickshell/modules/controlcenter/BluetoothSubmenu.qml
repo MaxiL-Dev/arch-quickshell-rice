@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 
 Item {
@@ -222,7 +223,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Guardados"
+                        text: Core.I18n.tr("Guardados", "Saved")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
@@ -240,7 +241,7 @@ Item {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Sin dispositivos guardados"
+                            text: Core.I18n.tr("Sin dispositivos guardados", "No saved devices")
                             font.family: Theme.fontFamily
                             font.pixelSize: root.sf(12)
                             font.italic: false
@@ -405,7 +406,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: "Cercanos"
+                            text: Core.I18n.tr("Cercanos", "Nearby")
                             font.family: Theme.fontFamily
                             font.pixelSize: root.sf(12)
                             font.weight: Font.Medium
@@ -436,7 +437,7 @@ Item {
                             }
 
                             Text {
-                                text: "Escaneando"
+                                text: Core.I18n.tr("Escaneando", "Scanning")
                                 font.family: Theme.fontFamily
                                 font.pixelSize: root.sf(11)
                                 font.italic: false
@@ -472,7 +473,7 @@ Item {
                                 }
 
                                 Text {
-                                    text: "Actualizar"
+                                    text: Core.I18n.tr("Actualizar", "Refresh")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(11)
                                     font.italic: false

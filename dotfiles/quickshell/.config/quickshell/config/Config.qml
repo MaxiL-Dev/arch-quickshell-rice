@@ -57,6 +57,7 @@ Singleton {
     property alias motionReduceShellInGameMode: adapter.motionReduceShellInGameMode
 
     // System, Input, Apps & Keybinds
+    property alias sysUiLanguage: adapter.sysUiLanguage
     property alias sysKbLayout: adapter.sysKbLayout
     property alias sysMouseSensitivity: adapter.sysMouseSensitivity
     property alias sysMouseAccelProfile: adapter.sysMouseAccelProfile
@@ -268,6 +269,9 @@ Singleton {
             adapter.hyprWorkspaceStyle = "slide"
         }
 
+        if (adapter.sysUiLanguage !== "es" && adapter.sysUiLanguage !== "en") {
+            adapter.sysUiLanguage = "es"
+        }
         if (adapter.sysKbLayout !== "latam" && adapter.sysKbLayout !== "es"
                 && adapter.sysKbLayout !== "us" && adapter.sysKbLayout !== "latam,us") {
             adapter.sysKbLayout = "latam"
@@ -471,6 +475,7 @@ Singleton {
     }
 
     function resetSystemDefaults() {
+        adapter.sysUiLanguage = "es"
         adapter.sysKbLayout = "latam"
         adapter.sysMouseSensitivity = 0.0
         adapter.sysMouseAccelProfile = "adaptive"
@@ -531,7 +536,7 @@ Singleton {
             "clockClickAction", "calendarLocale", "ccSubmenuPlacement",
             "lockBgMode", "lockClockPosition", "lockCustomGreeting",
             "motionCurve", "hyprAnimPreset", "hyprWindowStyle", "hyprWorkspaceStyle",
-            "sysKbLayout", "sysMouseAccelProfile", "sysTerminalApp", "sysScreenshotMode", "sysScreenshotDir"
+            "sysUiLanguage", "sysKbLayout", "sysMouseAccelProfile", "sysTerminalApp", "sysScreenshotMode", "sysScreenshotDir"
         ]
 
         let appliedCount = 0
@@ -622,6 +627,7 @@ Singleton {
         adapter.hyprWorkspaceStyle = "slide"
         adapter.motionDisableHyprInGameMode = true
         adapter.motionReduceShellInGameMode = false
+        adapter.sysUiLanguage = "es"
         adapter.sysKbLayout = "latam"
         adapter.sysMouseSensitivity = 0.0
         adapter.sysMouseAccelProfile = "adaptive"
@@ -858,6 +864,7 @@ Singleton {
             property bool lockShowMedia: true
             property bool lockShowPowerButtons: true
 
+            property string sysUiLanguage: "es"
             property string sysKbLayout: "latam"
             property real sysMouseSensitivity: 0.0
             property string sysMouseAccelProfile: "adaptive"

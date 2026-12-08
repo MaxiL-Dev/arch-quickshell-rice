@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import "../components"
 import "../../controlcenter/ControlCenterCatalog.js" as Catalog
 
@@ -249,17 +250,19 @@ Item {
 
         SettingsHeroCard {
             icon: "󰕍"
-            title: "Centro de Control"
-            subtitle: "Personalizá los módulos para Modo Normal y Modo Juego arrastrando y soltando."
+            title: Core.I18n.tr("Centro de Control", "Control Center")
+            subtitle: Core.I18n.tr("Personalizá los módulos para Modo Normal y Modo Juego arrastrando y soltando.",
+                                   "Customize modules for Normal Mode and Game Mode via drag and drop.")
         }
 
         // Profile selector & quick layout actions
         SettingsGroup {
-            title: "Perfiles de diseño"
+            title: Core.I18n.tr("Perfiles de diseño", "Layout profiles")
 
             SettingsToggleRow {
-                label: "Usar diseño independiente en Modo Juego"
-                description: "Si está desactivado, el Modo Juego usará el mismo diseño que el Modo Normal."
+                label: Core.I18n.tr("Usar diseño independiente en Modo Juego", "Use separate layout in Game Mode")
+                description: Core.I18n.tr("Si está desactivado, el Modo Juego usará el mismo diseño que el Modo Normal.",
+                                          "When disabled, Game Mode uses the same layout as Normal Mode.")
                 checked: Config.ccSeparateGameMode
                 onToggled: (next) => {
                     Config.ccSeparateGameMode = next
@@ -304,8 +307,8 @@ Item {
 
                             Repeater {
                                 model: [
-                                    { id: "normal", label: "Modo Normal", enabled: true },
-                                    { id: "game", label: "Modo Juego", enabled: Config.ccSeparateGameMode }
+                                    { id: "normal", label: Core.I18n.tr("Modo Normal", "Normal Mode"), enabled: true },
+                                    { id: "game", label: Core.I18n.tr("Modo Juego", "Game Mode"), enabled: Config.ccSeparateGameMode }
                                 ]
 
                                 Rectangle {
@@ -984,11 +987,11 @@ Item {
 
         // General Control Center Settings
         SettingsGroup {
-            title: "Ajustes generales"
+            title: Core.I18n.tr("Ajustes generales", "General settings")
 
             SettingsSliderRow {
-                label: "Ancho del Centro de Control"
-                description: "Ancho del panel desplegable del satélite derecho."
+                label: Core.I18n.tr("Ancho del Centro de Control", "Control Center width")
+                description: Core.I18n.tr("Ancho del panel desplegable del satélite derecho.", "Width of the right satellite dropdown panel.")
                 value: Config.ccWidth
                 minVal: 350
                 maxVal: 460
@@ -1004,8 +1007,8 @@ Item {
             }
 
             SettingsSliderRow {
-                label: "Espaciado entre módulos"
-                description: "Separación vertical y horizontal entre tarjetas y píldoras."
+                label: Core.I18n.tr("Espaciado entre módulos", "Module spacing")
+                description: Core.I18n.tr("Separación vertical y horizontal entre tarjetas y píldoras.", "Vertical and horizontal spacing between cards and pills.")
                 value: Config.ccModuleSpacing
                 minVal: 6
                 maxVal: 16
@@ -1021,8 +1024,8 @@ Item {
             }
 
             SettingsToggleRow {
-                label: "Diseño compacto en Modo Juego"
-                description: "Reduce la altura y márgenes internos de los módulos cuando el Modo Juego está activo."
+                label: Core.I18n.tr("Diseño compacto en Modo Juego", "Compact layout in Game Mode")
+                description: Core.I18n.tr("Reduce la altura y márgenes internos de los módulos cuando el Modo Juego está activo.", "Reduces module height and padding while Game Mode is active.")
                 checked: Config.ccCompactInGameMode
                 onToggled: (next) => {
                     Config.ccCompactInGameMode = next
@@ -1031,8 +1034,8 @@ Item {
             }
 
             SettingsToggleRow {
-                label: "Mostrar porcentaje en sliders"
-                description: "Muestra el porcentaje actual en la cabecera de Sonido y Pantalla."
+                label: Core.I18n.tr("Mostrar porcentaje en sliders", "Show slider percentages")
+                description: Core.I18n.tr("Muestra el porcentaje actual en la cabecera de Sonido y Pantalla.", "Displays the current percentage on Sound and Display headers.")
                 checked: Config.ccShowSliderPercent
                 onToggled: (next) => {
                     Config.ccShowSliderPercent = next
@@ -1041,8 +1044,8 @@ Item {
             }
 
             SettingsToggleRow {
-                label: "Cerrar al ejecutar acción rápida"
-                description: "Cierra el Centro de Control automáticamente al tocar píldoras o botones rápidos."
+                label: Core.I18n.tr("Cerrar al ejecutar acción rápida", "Auto-close on quick action")
+                description: Core.I18n.tr("Cierra el Centro de Control automáticamente al tocar píldoras o botones rápidos.", "Automatically closes Control Center after triggering quick buttons.")
                 checked: Config.ccAutoCloseOnAction
                 onToggled: (next) => {
                     Config.ccAutoCloseOnAction = next
@@ -1051,8 +1054,8 @@ Item {
             }
 
             SettingsToggleRow {
-                label: "Volver a la vista principal al cerrar"
-                description: "Restablece el submenú abierto para volver siempre al inicio la próxima vez."
+                label: Core.I18n.tr("Volver a la vista principal al cerrar", "Reset submenu on close")
+                description: Core.I18n.tr("Restablece el submenú abierto para volver siempre al inicio la próxima vez.", "Resets open submenu so Control Center opens on the main view.")
                 checked: Config.ccResetSubmenuOnClose
                 onToggled: (next) => {
                     Config.ccResetSubmenuOnClose = next
@@ -1061,12 +1064,13 @@ Item {
             }
 
             SettingsChoiceRow {
-                label: "Posición de submenús"
-                description: "Dirección de la card paralela (Wi-Fi, Bluetooth, Sonido y Pantalla), con ajuste automático si no entra en pantalla."
+                label: Core.I18n.tr("Posición de submenús", "Submenu placement")
+                description: Core.I18n.tr("Dirección de la card paralela (Wi-Fi, Bluetooth, Sonido y Pantalla), con ajuste automático si no entra en pantalla.",
+                                          "Direction of the parallel submenu card (Wi-Fi, Bluetooth, Sound, Display), with automatic fallback.")
                 currentValue: Config.ccSubmenuPlacement
                 options: [
-                    { id: "right", label: "Derecha" },
-                    { id: "bottom", label: "Abajo" }
+                    { id: "right", label: Core.I18n.tr("Derecha", "Right") },
+                    { id: "bottom", label: Core.I18n.tr("Abajo", "Bottom") }
                 ]
                 onSelected: (optId) => {
                     if (Config.ccSubmenuPlacement !== optId) {
@@ -1077,9 +1081,10 @@ Item {
             }
 
             SettingsActionRow {
-                label: "Restablecer valores de Centro de Control"
-                description: "Devuelve ambos diseños, dimensiones y comportamiento a sus valores por defecto."
-                actionLabel: "Restablecer"
+                label: Core.I18n.tr("Restablecer valores de Centro de Control", "Reset Control Center defaults")
+                description: Core.I18n.tr("Devuelve ambos diseños, dimensiones y comportamiento a sus valores por defecto.",
+                                          "Restores both layouts, dimensions, and behavior to defaults.")
+                actionLabel: Core.I18n.tr("Restablecer", "Reset")
                 onTriggered: Config.resetControlCenterDefaults()
             }
         }

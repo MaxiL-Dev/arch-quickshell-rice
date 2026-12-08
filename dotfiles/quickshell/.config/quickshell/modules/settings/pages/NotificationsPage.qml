@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 import "../components"
 
@@ -42,23 +43,26 @@ ColumnLayout {
 
     SettingsHeroCard {
         icon: "󰂚"
-        title: "Notificaciones"
-        subtitle: "No molestar, avisos en la isla, privacidad e historial."
+        title: Core.I18n.tr("Notificaciones", "Notifications")
+        subtitle: Core.I18n.tr("No molestar, avisos en la isla, privacidad e historial.",
+                               "Do Not Disturb, island popups, privacy, and history.")
     }
 
     SettingsGroup {
-        title: "Silencio y comportamiento"
+        title: Core.I18n.tr("Silencio y comportamiento", "Silence & behavior")
 
         SettingsToggleRow {
-            label: "No molestar"
-            description: "Silencia los avisos emergentes (sincronizado en vivo con el Centro de Control)."
+            label: Core.I18n.tr("No molestar", "Do Not Disturb")
+            description: Core.I18n.tr("Silencia los avisos emergentes (sincronizado en vivo con el Centro de Control).",
+                                      "Mutes popup notifications (synced live with Control Center).")
             checked: Services.NotificationService.dnd
             onToggled: Services.NotificationService.toggleDnd()
         }
 
         SettingsToggleRow {
-            label: "Silenciar en Modo Juego"
-            description: "Activa el silencio automáticamente mientras el Modo Juego está activo."
+            label: Core.I18n.tr("Silenciar en Modo Juego", "Mute in Game Mode")
+            description: Core.I18n.tr("Activa el silencio automáticamente mientras el Modo Juego está activo.",
+                                      "Automatically enables Do Not Disturb while Game Mode is active.")
             checked: Config.notifAutoDndGameMode
             onToggled: (next) => {
                 Config.notifAutoDndGameMode = next
@@ -67,8 +71,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Permitir urgentes en silencio"
-            description: "Muestra igualmente las notificaciones críticas aunque No molestar esté activo."
+            label: Core.I18n.tr("Permitir urgentes en silencio", "Allow critical while muted")
+            description: Core.I18n.tr("Muestra igualmente las notificaciones críticas aunque No molestar esté activo.",
+                                      "Still displays critical notifications while Do Not Disturb is active.")
             checked: Config.notifAllowCriticalInDnd
             onToggled: (next) => {
                 Config.notifAllowCriticalInDnd = next
@@ -77,8 +82,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Pausar tiempo al pasar el mouse"
-            description: "Detiene el cierre automático y la barra de tiempo mientras el cursor está sobre el aviso."
+            label: Core.I18n.tr("Pausar tiempo al pasar el mouse", "Pause timeout on hover")
+            description: Core.I18n.tr("Detiene el cierre automático y la barra de tiempo mientras el cursor está sobre el aviso.",
+                                      "Pauses auto-dismiss and progress bar while hovering over the toast.")
             checked: Config.notifPauseOnHover
             onToggled: (next) => {
                 Config.notifPauseOnHover = next
@@ -87,8 +93,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Descartar al hacer clic"
-            description: "Cierra el aviso emergente al hacer clic izquierdo sobre él."
+            label: Core.I18n.tr("Descartar al hacer clic", "Click to dismiss")
+            description: Core.I18n.tr("Cierra el aviso emergente al hacer clic izquierdo sobre él.",
+                                      "Closes the popup toast when left-clicking on it.")
             checked: Config.notifClickToDismiss
             onToggled: (next) => {
                 Config.notifClickToDismiss = next
@@ -98,11 +105,12 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Avisos en la isla"
+        title: Core.I18n.tr("Avisos en la isla", "Island popups")
 
         SettingsToggleRow {
-            label: "Mostrar avisos emergentes"
-            description: "Despliega cápsulas de notificación en la isla superior cuando llegan avisos."
+            label: Core.I18n.tr("Mostrar avisos emergentes", "Show popup toasts")
+            description: Core.I18n.tr("Despliega cápsulas de notificación en la isla superior cuando llegan avisos.",
+                                      "Displays notification toasts in the top island when alerts arrive.")
             checked: Config.notifShowPopups
             onToggled: (next) => {
                 Config.notifShowPopups = next
@@ -111,10 +119,10 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Duración en pantalla"
+            label: Core.I18n.tr("Duración en pantalla", "Display duration")
             description: Config.notifShowPopups
-                ? "Tiempo predeterminado antes de ocultar automáticamente cada aviso."
-                : "Deshabilitado mientras los avisos emergentes están apagados."
+                ? Core.I18n.tr("Tiempo predeterminado antes de ocultar automáticamente cada aviso.", "Default time before automatically hiding each toast.")
+                : Core.I18n.tr("Deshabilitado mientras los avisos emergentes están apagados.", "Disabled while popup toasts are off.")
             value: Config.notifTimeoutSec
             minVal: 2
             maxVal: 15
@@ -131,10 +139,10 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Forzar duración configurada"
+            label: Core.I18n.tr("Forzar duración configurada", "Override app timeout")
             description: Config.notifShowPopups
-                ? "Ignora la duración enviada por las aplicaciones y aplica siempre el tiempo configurado."
-                : "Deshabilitado mientras los avisos emergentes están apagados."
+                ? Core.I18n.tr("Ignora la duración enviada por las aplicaciones y aplica siempre el tiempo configurado.", "Ignores app-requested timeout and always applies the configured duration.")
+                : Core.I18n.tr("Deshabilitado mientras los avisos emergentes están apagados.", "Disabled while popup toasts are off.")
             checked: Config.notifOverrideAppTimeout
             interactive: Config.notifShowPopups
             onToggled: (next) => {
@@ -144,8 +152,8 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Ancho del aviso"
-            description: "Ancho de la cápsula de notificación al aparecer en la isla."
+            label: Core.I18n.tr("Ancho del aviso", "Toast width")
+            description: Core.I18n.tr("Ancho de la cápsula de notificación al aparecer en la isla.", "Width of the notification capsule in the island.")
             value: Config.notifToastWidth
             minVal: 320
             maxVal: 500
@@ -162,8 +170,8 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Líneas máximas del texto"
-            description: "Cantidad máxima de líneas visibles para el cuerpo del mensaje."
+            label: Core.I18n.tr("Líneas máximas del texto", "Maximum body lines")
+            description: Core.I18n.tr("Cantidad máxima de líneas visibles para el cuerpo del mensaje.", "Maximum visible lines for the notification body.")
             value: Config.notifMaxBodyLines
             minVal: 1
             maxVal: 4
@@ -179,8 +187,8 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar ícono de la aplicación"
-            description: "Muestra el ícono o imagen de la aplicación en el lado izquierdo del aviso."
+            label: Core.I18n.tr("Mostrar ícono de la aplicación", "Show app icon")
+            description: Core.I18n.tr("Muestra el ícono o imagen de la aplicación en el lado izquierdo del aviso.", "Shows the app icon or image on the left of the toast.")
             checked: Config.notifShowIcons
             interactive: Config.notifShowPopups
             onToggled: (next) => {
@@ -190,8 +198,8 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Ocultar vista previa (Privacidad)"
-            description: "Esconde el contenido del mensaje en el aviso emergente."
+            label: Core.I18n.tr("Ocultar vista previa (Privacidad)", "Hide preview (Privacy)")
+            description: Core.I18n.tr("Esconde el contenido del mensaje en el aviso emergente.", "Hides message body content on popup toasts.")
             checked: Config.notifHidePreview
             interactive: Config.notifShowPopups
             onToggled: (next) => {
@@ -201,8 +209,8 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Barra de tiempo restante"
-            description: "Muestra una barra fina inferior que indica cuánto tiempo queda antes de ocultarse."
+            label: Core.I18n.tr("Barra de tiempo restante", "Remaining time bar")
+            description: Core.I18n.tr("Muestra una barra fina inferior que indica cuánto tiempo queda antes de ocultarse.", "Shows a thin bottom progress bar before auto-dismiss.")
             checked: Config.notifShowProgressBar
             interactive: Config.notifShowPopups
             onToggled: (next) => {
@@ -213,11 +221,11 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Aplicaciones silenciadas"
+        title: Core.I18n.tr("Aplicaciones silenciadas", "Muted applications")
 
         SettingsToggleRow {
-            label: "Omitir apps silenciadas del historial"
-            description: "Evita guardar las notificaciones de aplicaciones silenciadas en el Centro de Control."
+            label: Core.I18n.tr("Omitir apps silenciadas del historial", "Skip muted apps from history")
+            description: Core.I18n.tr("Evita guardar las notificaciones de aplicaciones silenciadas en el Centro de Control.", "Prevents muted app notifications from being saved in Control Center.")
             checked: Config.notifMutedSkipHistory
             onToggled: (next) => {
                 Config.notifMutedSkipHistory = next
@@ -540,11 +548,11 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Historial"
+        title: Core.I18n.tr("Historial", "History")
 
         SettingsToggleRow {
-            label: "Guardar historial en Centro de Control"
-            description: "Conserva los avisos recibidos para consultarlos luego desde el satélite derecho."
+            label: Core.I18n.tr("Guardar historial en Centro de Control", "Save history in Control Center")
+            description: Core.I18n.tr("Conserva los avisos recibidos para consultarlos luego desde el satélite derecho.", "Keeps received notifications accessible from the right satellite.")
             checked: Config.notifSaveHistory
             onToggled: (next) => {
                 Config.notifSaveHistory = next
@@ -553,10 +561,10 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Máximo de notificaciones guardadas"
+            label: Core.I18n.tr("Máximo de notificaciones guardadas", "Maximum saved notifications")
             description: Config.notifSaveHistory
-                ? "Cantidad máxima de notificaciones almacenadas en el historial."
-                : "Deshabilitado mientras el historial está desactivado."
+                ? Core.I18n.tr("Cantidad máxima de notificaciones almacenadas en el historial.", "Maximum number of notifications kept in history.")
+                : Core.I18n.tr("Deshabilitado mientras el historial está desactivado.", "Disabled while history saving is off.")
             value: Config.notifMaxHistory
             minVal: 5
             maxVal: 50
@@ -572,13 +580,13 @@ ColumnLayout {
         }
 
         SettingsActionRow {
-            label: "Vaciar historial de notificaciones"
+            label: Core.I18n.tr("Vaciar historial de notificaciones", "Clear notification history")
             description: {
                 const count = Services.NotificationService.count
-                if (count === 0) return "Historial vacío."
-                return count === 1 ? "1 guardada." : (count + " guardadas.")
+                if (count === 0) return Core.I18n.tr("Historial vacío.", "History is empty.")
+                return count === 1 ? Core.I18n.tr("1 guardada.", "1 saved.") : Core.I18n.tr(count + " guardadas.", count + " saved.")
             }
-            actionLabel: "Vaciar"
+            actionLabel: Core.I18n.tr("Vaciar", "Clear")
             destructive: Services.NotificationService.count > 0
             interactive: Services.NotificationService.count > 0
             onTriggered: Services.NotificationService.clearAll()
@@ -586,19 +594,21 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Pruebas y mantenimiento"
+        title: Core.I18n.tr("Pruebas y mantenimiento", "Testing & maintenance")
 
         SettingsActionRow {
-            label: "Enviar notificación de prueba"
-            description: "Lanza un aviso de ejemplo para comprobar ancho, duración, privacidad y barra."
-            actionLabel: "Probar"
+            label: Core.I18n.tr("Enviar notificación de prueba", "Send test notification")
+            description: Core.I18n.tr("Lanza un aviso de ejemplo para comprobar ancho, duración, privacidad y barra.",
+                                      "Sends a sample notification to preview width, duration, privacy, and progress bar.")
+            actionLabel: Core.I18n.tr("Probar", "Test")
             onTriggered: Services.NotificationService.sendTestNotification()
         }
 
         SettingsActionRow {
-            label: "Restablecer valores de Notificaciones"
-            description: "Devuelve el silencio, diseño del aviso e historial a sus valores por defecto."
-            actionLabel: "Restablecer"
+            label: Core.I18n.tr("Restablecer valores de Notificaciones", "Reset Notifications defaults")
+            description: Core.I18n.tr("Devuelve el silencio, diseño del aviso e historial a sus valores por defecto.",
+                                      "Restores DND, toast layout, and history settings to defaults.")
+            actionLabel: Core.I18n.tr("Restablecer", "Reset")
             onTriggered: Config.resetNotificationsDefaults()
         }
     }

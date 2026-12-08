@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import qs.config
+import qs.core as Core
 import qs.services as Services
 
 Singleton {
@@ -38,13 +39,13 @@ Singleton {
     readonly property string homeDir: Quickshell.env("HOME") || ""
 
     readonly property var keybindDefs: [
-        { id: "launcher",   label: "Lanzador",            defaultBind: "SUPER,R" },
-        { id: "settings",   label: "Ajustes",             defaultBind: "SUPER,comma" },
-        { id: "gameMode",   label: "Modo Juego",          defaultBind: "SUPER CTRL,G" },
-        { id: "theme",      label: "Selector de tema",    defaultBind: "SUPER,T" },
-        { id: "lock",       label: "Bloquear pantalla",   defaultBind: "SUPER,L" },
-        { id: "terminal",   label: "Terminal",            defaultBind: "SUPER,Return" },
-        { id: "screenshot", label: "Captura de pantalla", defaultBind: "SHIFT,Print" }
+        { id: "launcher",   label: Core.I18n.tr("Lanzador", "Launcher"),              defaultBind: "SUPER,R" },
+        { id: "settings",   label: Core.I18n.tr("Ajustes", "Settings"),               defaultBind: "SUPER,comma" },
+        { id: "gameMode",   label: Core.I18n.tr("Modo Juego", "Game Mode"),           defaultBind: "SUPER CTRL,G" },
+        { id: "theme",      label: Core.I18n.tr("Selector de tema", "Theme Picker"),  defaultBind: "SUPER,T" },
+        { id: "lock",       label: Core.I18n.tr("Bloquear pantalla", "Lock Screen"),  defaultBind: "SUPER,L" },
+        { id: "terminal",   label: Core.I18n.tr("Terminal", "Terminal"),              defaultBind: "SUPER,Return" },
+        { id: "screenshot", label: Core.I18n.tr("Captura de pantalla", "Screenshot"), defaultBind: "SHIFT,Print" }
     ]
 
     function _shellQuote(s) {

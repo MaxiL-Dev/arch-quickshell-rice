@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 
 FocusScope {
@@ -268,7 +269,7 @@ FocusScope {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Autenticación requerida"
+                    text: Core.I18n.tr("Autenticación requerida", "Authentication required")
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.family: Theme.fonts.ui
@@ -280,7 +281,7 @@ FocusScope {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Usuario: " + root.identityLabel
+                    text: Core.I18n.tr("Usuario: ", "User: ") + root.identityLabel
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.family: Theme.fonts.ui
@@ -465,7 +466,7 @@ FocusScope {
                 Text {
                     id: cancelTxt
                     anchors.centerIn: parent
-                    text: "Cancelar"
+                    text: Core.I18n.tr("Cancelar", "Cancel")
                     font.family: Theme.fonts.ui
                     font.pixelSize: 13
                     font.weight: Font.Medium
@@ -502,7 +503,7 @@ FocusScope {
                 Text {
                     id: authTxt
                     anchors.centerIn: parent
-                    text: root.verifying ? "Verificando..." : "Autenticar"
+                    text: root.verifying ? Core.I18n.tr("Verificando...", "Verifying...") : Core.I18n.tr("Autenticar", "Authenticate")
                     font.family: Theme.fonts.ui
                     font.pixelSize: 13
                     font.weight: Font.DemiBold

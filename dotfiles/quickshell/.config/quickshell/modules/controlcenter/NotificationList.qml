@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import qs.config
+import qs.core as Core
 import qs.services as Services
 
 ColumnLayout {
@@ -16,7 +17,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: "Notificaciones"
+            text: Core.I18n.tr("Notificaciones", "Notifications")
             font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -25,7 +26,7 @@ ColumnLayout {
 
         Text {
             visible: Config.notifSaveHistory && root.notifService.count > 0
-            text: "Limpiar todo"
+            text: Core.I18n.tr("Limpiar todo", "Clear all")
             font.family: Theme.fontFamily
             font.pixelSize: 12
             font.italic: false
@@ -51,7 +52,9 @@ ColumnLayout {
 
         Text {
             anchors.centerIn: parent
-            text: Config.notifSaveHistory ? "Sin notificaciones" : "Historial desactivado"
+            text: Config.notifSaveHistory
+                ? Core.I18n.tr("Sin notificaciones", "No notifications")
+                : Core.I18n.tr("Historial desactivado", "History disabled")
             font.family: Theme.fontFamily
             font.pixelSize: 12
             font.italic: false

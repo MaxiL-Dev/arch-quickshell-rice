@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.components
 import qs.services as Services
 
@@ -59,7 +60,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Sonido"
+                text: Core.I18n.tr("Sonido", "Sound")
                 font.family: Theme.fontFamily
                 font.pixelSize: root.sf(15)
                 font.weight: Font.DemiBold
@@ -88,7 +89,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Salida"
+                        text: Core.I18n.tr("Salida", "Output")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
@@ -102,7 +103,7 @@ Item {
 
                         Text {
                             visible: root.audio.sinks.length === 0
-                            text: "Sin dispositivos de salida"
+                            text: Core.I18n.tr("Sin dispositivos de salida", "No output devices")
                             font.family: Theme.fontFamily
                             font.pixelSize: root.sf(12)
                             font.italic: false
@@ -237,7 +238,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Entrada"
+                        text: Core.I18n.tr("Entrada", "Input")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
@@ -251,7 +252,7 @@ Item {
 
                         Text {
                             visible: root.audio.sources.length === 0
-                            text: "Sin dispositivos de entrada"
+                            text: Core.I18n.tr("Sin dispositivos de entrada", "No input devices")
                             font.family: Theme.fontFamily
                             font.pixelSize: root.sf(12)
                             font.italic: false
@@ -387,7 +388,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Aplicaciones"
+                        text: Core.I18n.tr("Aplicaciones", "Applications")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
@@ -405,7 +406,7 @@ Item {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Sin aplicaciones reproduciendo audio"
+                            text: Core.I18n.tr("Sin aplicaciones reproduciendo audio", "No applications playing audio")
                             font.family: Theme.fontFamily
                             font.pixelSize: root.sf(12)
                             font.italic: false

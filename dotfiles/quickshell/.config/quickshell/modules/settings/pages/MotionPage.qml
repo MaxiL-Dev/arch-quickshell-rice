@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 import "../components"
 
@@ -12,16 +13,18 @@ ColumnLayout {
 
     SettingsHeroCard {
         icon: "󰑐"
-        title: "Animaciones"
-        subtitle: "Velocidad, curvas de transición, hover de islas y animaciones de Hyprland."
+        title: Core.I18n.tr("Animaciones", "Motion")
+        subtitle: Core.I18n.tr("Velocidad, curvas de transición, hover de islas y animaciones de Hyprland.",
+                               "Speed, transition curves, island hover, and Hyprland animations.")
     }
 
     SettingsGroup {
-        title: "Global y accesibilidad"
+        title: Core.I18n.tr("Global y accesibilidad", "Global & accessibility")
 
         SettingsToggleRow {
-            label: "Reducir animaciones"
-            description: "Desactiva las transiciones del shell y el giro del vinilo."
+            label: Core.I18n.tr("Reducir animaciones", "Reduce motion")
+            description: Core.I18n.tr("Desactiva las transiciones del shell y el giro del vinilo.",
+                                      "Disables shell transitions and vinyl spinning.")
             checked: Config.reducedMotion
             onToggled: (next) => {
                 Config.reducedMotion = next
@@ -30,10 +33,12 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Velocidad de animaciones"
+            label: Core.I18n.tr("Velocidad de animaciones", "Animation speed")
             description: Config.reducedMotion
-                ? "Deshabilitado mientras Reducir animaciones está activo."
-                : "Escala la velocidad global de las transiciones de Quickshell (50% = más lento, 200% = más rápido)."
+                ? Core.I18n.tr("Deshabilitado mientras Reducir animaciones está activo.",
+                               "Disabled while Reduce motion is active.")
+                : Core.I18n.tr("Escala la velocidad global de las transiciones de Quickshell (50% = más lento, 200% = más rápido).",
+                               "Scales global Quickshell transition speed (50% = slower, 200% = faster).")
             value: Math.round(Config.motionSpeed * 100)
             minVal: 50
             maxVal: 200
@@ -51,13 +56,14 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Estilo de curva"
-            description: "Curva de aceleración aplicada a aperturas, cierres y respuestas del shell."
+            label: Core.I18n.tr("Estilo de curva", "Easing curve")
+            description: Core.I18n.tr("Curva de aceleración aplicada a aperturas, cierres y respuestas del shell.",
+                                      "Easing curve applied to shell openings, closings, and feedback.")
             options: [
-                { id: "smooth", label: "Suave" },
-                { id: "snappy", label: "Ágil" },
-                { id: "bouncy", label: "Elástico" },
-                { id: "linear", label: "Lineal" }
+                { id: "smooth", label: Core.I18n.tr("Suave", "Smooth") },
+                { id: "snappy", label: Core.I18n.tr("Ágil", "Snappy") },
+                { id: "bouncy", label: Core.I18n.tr("Elástico", "Bouncy") },
+                { id: "linear", label: Core.I18n.tr("Lineal", "Linear") }
             ]
             currentValue: Config.motionCurve
             interactive: !Config.reducedMotion
@@ -161,7 +167,7 @@ ColumnLayout {
 
                         Text {
                             Layout.fillWidth: true
-                            text: "Vista previa de curva y velocidad"
+                            text: Core.I18n.tr("Vista previa de curva y velocidad", "Curve & speed preview")
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Medium
@@ -172,8 +178,10 @@ ColumnLayout {
                         Text {
                             Layout.fillWidth: true
                             text: Config.effectiveReducedMotion
-                                ? "Movimiento reducido activo (transición instantánea)."
-                                : ("Duración efectiva: " + Config.animDuration(320) + " ms")
+                                ? Core.I18n.tr("Movimiento reducido activo (transición instantánea).",
+                                               "Reduced motion active (instant transition).")
+                                : Core.I18n.tr("Duración efectiva: " + Config.animDuration(320) + " ms",
+                                               "Effective duration: " + Config.animDuration(320) + " ms")
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.italic: false
@@ -194,7 +202,7 @@ ColumnLayout {
                         Text {
                             id: testLabel
                             anchors.centerIn: parent
-                            text: "Probar"
+                            text: Core.I18n.tr("Probar", "Test")
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
@@ -240,11 +248,12 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Isla, satélites y paneles"
+        title: Core.I18n.tr("Isla, satélites y paneles", "Island, satellites & panels")
 
         SettingsToggleRow {
-            label: "Efecto hover en las islas"
-            description: "Escala suavemente las islas colapsadas al pasar el puntero por encima."
+            label: Core.I18n.tr("Efecto hover en las islas", "Island hover effect")
+            description: Core.I18n.tr("Escala suavemente las islas colapsadas al pasar el puntero por encima.",
+                                      "Smoothly scales collapsed islands when hovering.")
             checked: Config.motionIslandHover
             onToggled: (next) => {
                 Config.motionIslandHover = next
@@ -253,8 +262,9 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Intensidad del hover"
-            description: "Porcentaje de ampliación aplicado en el hover de las islas (2% – 10%)."
+            label: Core.I18n.tr("Intensidad del hover", "Hover intensity")
+            description: Core.I18n.tr("Porcentaje de ampliación aplicado en el hover de las islas (2% – 10%).",
+                                      "Scale percentage applied when hovering islands (2% – 10%).")
             value: Math.round((Config.motionHoverScale - 1.0) * 100)
             minVal: 2
             maxVal: 10
@@ -272,8 +282,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Giro del vinilo al reproducir"
-            description: "Rota la carátula del satélite izquierdo mientras hay música reproduciéndose."
+            label: Core.I18n.tr("Giro del vinilo al reproducir", "Spin vinyl while playing")
+            description: Core.I18n.tr("Rota la carátula del satélite izquierdo mientras hay música reproduciéndose.",
+                                      "Rotates the left satellite album cover while music is playing.")
             checked: Config.motionVinylSpin
             interactive: !Config.reducedMotion
             onToggled: (next) => {
@@ -283,8 +294,9 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Duración por vuelta del vinilo"
-            description: "Tiempo que tarda el vinilo en completar una rotación de 360°."
+            label: Core.I18n.tr("Duración por vuelta del vinilo", "Vinyl rotation duration")
+            description: Core.I18n.tr("Tiempo que tarda el vinilo en completar una rotación de 360°.",
+                                      "Time for the vinyl cover to complete a full 360° spin.")
             value: Config.motionVinylDurationSec
             minVal: 6
             maxVal: 24
@@ -301,8 +313,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Fundido entre páginas y submenús"
-            description: "Anima la aparición de páginas en Ajustes y submenús del Centro de Control."
+            label: Core.I18n.tr("Fundido entre páginas y submenús", "Page & submenu fade")
+            description: Core.I18n.tr("Anima la aparición de páginas en Ajustes y submenús del Centro de Control.",
+                                      "Animates page transitions in Settings and Control Center submenus.")
             checked: Config.motionPageFade
             interactive: !Config.reducedMotion
             onToggled: (next) => {
@@ -312,8 +325,9 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Mantener presionado en Energía"
-            description: "Duración requerida del anillo radial para confirmar acciones de energía."
+            label: Core.I18n.tr("Mantener presionado en Energía", "Power hold-to-confirm duration")
+            description: Core.I18n.tr("Duración requerida del anillo radial para confirmar acciones de energía.",
+                                      "Required radial ring hold time to confirm power actions.")
             value: Config.motionPowerHoldMs
             minVal: 500
             maxVal: 2000
@@ -330,11 +344,12 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Compositor (Hyprland)"
+        title: Core.I18n.tr("Compositor (Hyprland)", "Compositor (Hyprland)")
 
         SettingsToggleRow {
-            label: "Animaciones de Hyprland"
-            description: "Activa o desactiva en tiempo real las animaciones nativas del compositor."
+            label: Core.I18n.tr("Animaciones de Hyprland", "Hyprland animations")
+            description: Core.I18n.tr("Activa o desactiva en tiempo real las animaciones nativas del compositor.",
+                                      "Toggles native compositor animations in real time.")
             checked: Config.hyprAnimationsEnabled
             onToggled: (next) => {
                 Config.hyprAnimationsEnabled = next
@@ -343,12 +358,13 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Ritmo de ventanas"
-            description: "Velocidad global de apertura, cierre y fundidos de ventanas en Hyprland."
+            label: Core.I18n.tr("Ritmo de ventanas", "Window pace")
+            description: Core.I18n.tr("Velocidad global de apertura, cierre y fundidos de ventanas en Hyprland.",
+                                      "Global speed for Hyprland window open, close, and fade animations.")
             options: [
-                { id: "fast", label: "Rápido" },
-                { id: "balanced", label: "Equilibrado" },
-                { id: "fluid", label: "Fluido" }
+                { id: "fast", label: Core.I18n.tr("Rápido", "Fast") },
+                { id: "balanced", label: Core.I18n.tr("Equilibrado", "Balanced") },
+                { id: "fluid", label: Core.I18n.tr("Fluido", "Fluid") }
             ]
             currentValue: Config.hyprAnimPreset
             interactive: Config.hyprAnimationsEnabled
@@ -361,12 +377,12 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Estilo de ventanas"
-            description: "Animación al abrir y cerrar ventanas."
+            label: Core.I18n.tr("Estilo de ventanas", "Window style")
+            description: Core.I18n.tr("Animación al abrir y cerrar ventanas.", "Animation when opening and closing windows.")
             options: [
                 { id: "popin", label: "Pop-in" },
-                { id: "slide", label: "Deslizar" },
-                { id: "none", label: "Instantáneo" }
+                { id: "slide", label: Core.I18n.tr("Deslizar", "Slide") },
+                { id: "none", label: Core.I18n.tr("Instantáneo", "Instant") }
             ]
             currentValue: Config.hyprWindowStyle
             interactive: Config.hyprAnimationsEnabled
@@ -379,12 +395,13 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Cambio de escritorios"
-            description: "Estilo de transición al cambiar entre workspaces en Hyprland."
+            label: Core.I18n.tr("Cambio de escritorios", "Workspace transitions")
+            description: Core.I18n.tr("Estilo de transición al cambiar entre workspaces en Hyprland.",
+                                      "Transition style when switching workspaces in Hyprland.")
             options: [
-                { id: "slide", label: "Deslizar" },
-                { id: "fade", label: "Fundido" },
-                { id: "none", label: "Instantáneo" }
+                { id: "slide", label: Core.I18n.tr("Deslizar", "Slide") },
+                { id: "fade", label: Core.I18n.tr("Fundido", "Fade") },
+                { id: "none", label: Core.I18n.tr("Instantáneo", "Instant") }
             ]
             currentValue: Config.hyprWorkspaceStyle
             interactive: Config.hyprAnimationsEnabled
@@ -398,11 +415,12 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Modo Juego"
+        title: Core.I18n.tr("Modo Juego", "Game Mode")
 
         SettingsToggleRow {
-            label: "Desactivar animaciones de Hyprland en Modo Juego"
-            description: "Apaga animations:enabled en Hyprland automáticamente al activar Modo Juego."
+            label: Core.I18n.tr("Desactivar animaciones de Hyprland en Modo Juego", "Disable Hyprland animations in Game Mode")
+            description: Core.I18n.tr("Apaga animations:enabled en Hyprland automáticamente al activar Modo Juego.",
+                                      "Automatically turns off Hyprland animations:enabled when Game Mode is active.")
             checked: Config.motionDisableHyprInGameMode
             onToggled: (next) => {
                 Config.motionDisableHyprInGameMode = next
@@ -411,8 +429,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Reducir animaciones del shell en Modo Juego"
-            description: "Fuerza transiciones instantáneas en Quickshell mientras Modo Juego está activo."
+            label: Core.I18n.tr("Reducir animaciones del shell en Modo Juego", "Reduce shell animations in Game Mode")
+            description: Core.I18n.tr("Fuerza transiciones instantáneas en Quickshell mientras Modo Juego está activo.",
+                                      "Forces instant transitions in Quickshell while Game Mode is active.")
             checked: Config.motionReduceShellInGameMode
             onToggled: (next) => {
                 Config.motionReduceShellInGameMode = next
@@ -422,12 +441,13 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Mantenimiento"
+        title: Core.I18n.tr("Mantenimiento", "Maintenance")
 
         SettingsActionRow {
-            label: "Restablecer valores de Animaciones"
-            description: "Restaura velocidad, curvas, hover, vinilo y animaciones de Hyprland a sus valores originales."
-            actionLabel: "Restablecer"
+            label: Core.I18n.tr("Restablecer valores de Animaciones", "Reset Motion defaults")
+            description: Core.I18n.tr("Restaura velocidad, curvas, hover, vinilo y animaciones de Hyprland a sus valores originales.",
+                                      "Restores speed, curves, hover, vinyl, and Hyprland animation defaults.")
+            actionLabel: Core.I18n.tr("Restablecer", "Reset")
             destructive: true
             onTriggered: {
                 Config.resetMotionDefaults()

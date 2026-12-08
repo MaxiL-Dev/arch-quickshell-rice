@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import "../components"
 
 ColumnLayout {
@@ -11,16 +12,18 @@ ColumnLayout {
 
     SettingsHeroCard {
         icon: "󰥔"
-        title: "Reloj y Fecha"
-        subtitle: "Formato horario, píldora del reloj y diseño del calendario."
+        title: Core.I18n.tr("Reloj y Fecha", "Clock & Date")
+        subtitle: Core.I18n.tr("Formato horario, píldora del reloj y diseño del calendario.",
+                               "Time format, clock pill, and calendar layout.")
     }
 
     SettingsGroup {
-        title: "Formato de hora"
+        title: Core.I18n.tr("Formato de hora", "Time format")
 
         SettingsToggleRow {
-            label: "Formato de 24 horas"
-            description: "Muestra la hora en ciclo 00–23 en lugar de 12 horas."
+            label: Core.I18n.tr("Formato de 24 horas", "24-hour format")
+            description: Core.I18n.tr("Muestra la hora en ciclo 00–23 en lugar de 12 horas.",
+                                      "Displays time in 00–23 format instead of 12-hour format.")
             checked: Config.clockUse24h
             onToggled: (next) => {
                 Config.clockUse24h = next
@@ -29,10 +32,10 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar AM/PM"
+            label: Core.I18n.tr("Mostrar AM/PM", "Show AM/PM")
             description: Config.clockUse24h
-                ? "Deshabilitado mientras el formato de 24 horas está activo."
-                : "Agrega el indicador AM o PM junto a la hora."
+                ? Core.I18n.tr("Deshabilitado mientras el formato de 24 horas está activo.", "Disabled while 24-hour format is active.")
+                : Core.I18n.tr("Agrega el indicador AM o PM junto a la hora.", "Appends AM or PM next to the time.")
             checked: Config.clockShowAmPm
             interactive: !Config.clockUse24h
             onToggled: (next) => {
@@ -42,8 +45,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar segundos"
-            description: "Actualiza la hora cada segundo (desactivado sincroniza al minuto con 0% CPU)."
+            label: Core.I18n.tr("Mostrar segundos", "Show seconds")
+            description: Core.I18n.tr("Actualiza la hora cada segundo (desactivado sincroniza al minuto con 0% CPU).",
+                                      "Updates every second (disabled syncs on the minute with 0% CPU).")
             checked: Config.clockShowSeconds
             onToggled: (next) => {
                 Config.clockShowSeconds = next
@@ -52,8 +56,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Cero inicial en horas"
-            description: "Agrega un cero delante de horas de un solo dígito (09:05 en lugar de 9:05)."
+            label: Core.I18n.tr("Cero inicial en horas", "Leading zero on hours")
+            description: Core.I18n.tr("Agrega un cero delante de horas de un solo dígito (09:05 en lugar de 9:05).",
+                                      "Adds a leading zero to single-digit hours (09:05 instead of 9:05).")
             checked: Config.clockLeadingZero
             onToggled: (next) => {
                 Config.clockLeadingZero = next
@@ -63,15 +68,16 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Píldora central"
+        title: Core.I18n.tr("Píldora central", "Center pill")
 
         SettingsChoiceRow {
-            label: "Fecha junto a la hora"
-            description: "Muestra la fecha compacta al lado del reloj en la píldora central."
+            label: Core.I18n.tr("Fecha junto a la hora", "Date next to clock")
+            description: Core.I18n.tr("Muestra la fecha compacta al lado del reloj en la píldora central.",
+                                      "Displays compact date beside the clock in the center pill.")
             options: [
-                { id: "none", label: "Oculta" },
-                { id: "short", label: "Corta" },
-                { id: "numeric", label: "Numérica" }
+                { id: "none", label: Core.I18n.tr("Oculta", "Hidden") },
+                { id: "short", label: Core.I18n.tr("Corta", "Short") },
+                { id: "numeric", label: Core.I18n.tr("Numérica", "Numeric") }
             ]
             currentValue: Config.clockPillDateMode
             onSelected: (optionId) => {
@@ -83,8 +89,8 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Tamaño del reloj"
-            description: "Tamaño tipográfico del reloj en la píldora central."
+            label: Core.I18n.tr("Tamaño del reloj", "Clock size")
+            description: Core.I18n.tr("Tamaño tipográfico del reloj en la píldora central.", "Font size of the center pill clock.")
             value: Config.clockFontSize
             minVal: 11
             maxVal: 16
@@ -100,12 +106,12 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Peso tipográfico"
-            description: "Grosor de la fuente del reloj en la píldora central."
+            label: Core.I18n.tr("Peso tipográfico", "Font weight")
+            description: Core.I18n.tr("Grosor de la fuente del reloj en la píldora central.", "Font weight of the center pill clock.")
             options: [
-                { id: "normal", label: "Normal" },
-                { id: "medium", label: "Medio" },
-                { id: "demibold", label: "Negrita" }
+                { id: "normal", label: Core.I18n.tr("Normal", "Normal") },
+                { id: "medium", label: Core.I18n.tr("Medio", "Medium") },
+                { id: "demibold", label: Core.I18n.tr("Negrita", "Semibold") }
             ]
             currentValue: Config.clockFontWeight
             onSelected: (optionId) => {
@@ -117,11 +123,12 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Al hacer clic en el reloj"
-            description: "Vista que se abre al hacer clic izquierdo sobre la píldora central."
+            label: Core.I18n.tr("Al hacer clic en el reloj", "On clock click")
+            description: Core.I18n.tr("Vista que se abre al hacer clic izquierdo sobre la píldora central.",
+                                      "View opened when left-clicking the center pill.")
             options: [
-                { id: "week", label: "Vista semanal" },
-                { id: "calendar", label: "Calendario mensual" }
+                { id: "week", label: Core.I18n.tr("Vista semanal", "Week view") },
+                { id: "calendar", label: Core.I18n.tr("Calendario mensual", "Monthly calendar") }
             ]
             currentValue: Config.clockClickAction
             onSelected: (optionId) => {
@@ -134,14 +141,15 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Calendario y vista semanal"
+        title: Core.I18n.tr("Calendario y vista semanal", "Calendar & week view")
 
         SettingsChoiceRow {
-            label: "Primer día de la semana"
-            description: "Día inicial de las columnas en la vista semanal y el calendario mensual."
+            label: Core.I18n.tr("Primer día de la semana", "First day of week")
+            description: Core.I18n.tr("Día inicial de las columnas en la vista semanal y el calendario mensual.",
+                                      "Starting column day in week view and monthly calendar.")
             options: [
-                { id: "1", label: "Lunes" },
-                { id: "0", label: "Domingo" }
+                { id: "1", label: Core.I18n.tr("Lunes", "Monday") },
+                { id: "0", label: Core.I18n.tr("Domingo", "Sunday") }
             ]
             currentValue: String(Config.calendarFirstDay)
             onSelected: (optionId) => {
@@ -154,11 +162,12 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Idioma de fechas"
-            description: "Idioma usado para meses, días de la semana y fecha en pantalla de bloqueo."
+            label: Core.I18n.tr("Idioma de fechas", "Date language")
+            description: Core.I18n.tr("Idioma usado para meses, días de la semana y fecha en pantalla de bloqueo.",
+                                      "Language used for months, weekdays, and lock screen date.")
             options: [
                 { id: "es", label: "Español" },
-                { id: "en", label: "Inglés" }
+                { id: "en", label: "English" }
             ]
             currentValue: Config.calendarLocale
             onSelected: (optionId) => {
@@ -170,8 +179,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Resaltar fines de semana"
-            description: "Destaca sábados y domingos en la vista semanal y en el calendario mensual."
+            label: Core.I18n.tr("Resaltar fines de semana", "Highlight weekends")
+            description: Core.I18n.tr("Destaca sábados y domingos en la vista semanal y en el calendario mensual.",
+                                      "Highlights Saturdays and Sundays in week view and monthly calendar.")
             checked: Config.calendarHighlightWeekends
             onToggled: (next) => {
                 Config.calendarHighlightWeekends = next
@@ -180,8 +190,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar días de otros meses"
-            description: "Muestra los números de días adyacentes fuera del mes actual en la grilla."
+            label: Core.I18n.tr("Mostrar días de otros meses", "Show adjacent month days")
+            description: Core.I18n.tr("Muestra los números de días adyacentes fuera del mes actual en la grilla.",
+                                      "Shows adjacent day numbers outside the current month in the grid.")
             checked: Config.calendarShowAdjacentDays
             onToggled: (next) => {
                 Config.calendarShowAdjacentDays = next
@@ -190,8 +201,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Reloj grande en vista semanal"
-            description: "Muestra la hora ampliada encima de la tira semanal al expandir el reloj."
+            label: Core.I18n.tr("Reloj grande en vista semanal", "Large clock in week view")
+            description: Core.I18n.tr("Muestra la hora ampliada encima de la tira semanal al expandir el reloj.",
+                                      "Shows the large clock above the week strip when expanding the clock.")
             checked: Config.clockWeekShowBigClock
             onToggled: (next) => {
                 Config.clockWeekShowBigClock = next
@@ -201,12 +213,13 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Restablecer"
+        title: Core.I18n.tr("Restablecer", "Reset")
 
         SettingsActionRow {
-            label: "Restablecer valores de Reloj y Fecha"
-            description: "Devuelve el formato horario, la píldora y el calendario a sus valores por defecto."
-            actionLabel: "Restablecer"
+            label: Core.I18n.tr("Restablecer valores de Reloj y Fecha", "Reset Clock & Date defaults")
+            description: Core.I18n.tr("Devuelve el formato horario, la píldora y el calendario a sus valores por defecto.",
+                                      "Restores time format, pill, and calendar settings to defaults.")
+            actionLabel: Core.I18n.tr("Restablecer", "Reset")
             onTriggered: Config.resetClockDateDefaults()
         }
     }

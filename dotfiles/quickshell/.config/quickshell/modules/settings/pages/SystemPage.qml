@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 import "../components"
 
@@ -161,30 +162,55 @@ ColumnLayout {
 
     SettingsHeroCard {
         icon: "󰒓"
-        title: "Sistema"
-        subtitle: "Información del equipo, entrada, atajos de Hyprland, respaldos y mantenimiento."
+        title: Core.I18n.tr("Sistema", "System")
+        subtitle: Core.I18n.tr("Idioma, información del equipo, entrada, atajos de Hyprland, respaldos y mantenimiento.",
+                               "Language, system info, input, Hyprland keybinds, backups, and maintenance.")
+    }
+
+    // Idioma de la interfaz (global en todo Quickshell)
+    SettingsGroup {
+        title: Core.I18n.tr("Idioma", "Language")
+
+        SettingsChoiceRow {
+            label: Core.I18n.tr("Idioma de la interfaz", "Interface language")
+            description: Core.I18n.tr("Cambia el idioma de todos los menús, diálogos y ajustes de Quickshell en tiempo real.",
+                                      "Changes the language of all Quickshell menus, dialogs, and settings in real time.")
+            options: [
+                { id: "es", label: "Español" },
+                { id: "en", label: "English" }
+            ]
+            currentValue: Config.sysUiLanguage
+            onSelected: (optionId) => {
+                if (Config.sysUiLanguage !== optionId) {
+                    Config.sysUiLanguage = optionId
+                    Config.calendarLocale = optionId
+                    Config.save()
+                }
+            }
+        }
     }
 
     // Grupo 1 — Información del equipo
     SettingsGroup {
-        title: "Información del equipo"
+        title: Core.I18n.tr("Información del equipo", "System information")
 
-        InfoRow { label: "Equipo"; value: Services.SystemService.hostUser }
-        InfoRow { label: "Sistema y Kernel"; value: Services.SystemService.osKernel }
+        InfoRow { label: Core.I18n.tr("Equipo", "Host"); value: Services.SystemService.hostUser }
+        InfoRow { label: Core.I18n.tr("Sistema y Kernel", "OS & Kernel"); value: Services.SystemService.osKernel }
         InfoRow { label: "Hyprland"; value: Services.SystemService.hyprVersion }
-        InfoRow { label: "Procesador"; value: Services.SystemService.cpuModel }
-        InfoRow { label: "Memoria RAM"; value: Services.SystemService.ramTotal }
-        InfoRow { label: "Tiempo activo"; value: Services.SystemService.uptimeText }
+        InfoRow { label: Core.I18n.tr("Procesador", "Processor"); value: Services.SystemService.cpuModel }
+        InfoRow { label: Core.I18n.tr("Memoria RAM", "Memory (RAM)"); value: Services.SystemService.ramTotal }
+        InfoRow { label: Core.I18n.tr("Tiempo activo", "Uptime"); value: Services.SystemService.uptimeText }
         InfoRow {
-            label: "Estado de Hyprland"
-            value: Services.SystemService.hyprErrors === "" ? "Sin errores" : Services.SystemService.hyprErrors
+            label: Core.I18n.tr("Estado de Hyprland", "Hyprland status")
+            value: Services.SystemService.hyprErrors === "" ? Core.I18n.tr("Sin errores", "No errors") : Services.SystemService.hyprErrors
             valueColor: Services.SystemService.hyprErrors === "" ? Theme.colors.accent : Theme.colors.urgent
         }
 
         SettingsActionRow {
-            label: "Copiar resumen del sistema"
-            description: "Copia los datos del equipo al portapapeles mediante wl-copy."
-            actionLabel: root.copiedFeedback ? "Copiado" : "Copiar"
+            label: Core.I18n.tr("Copiar resumen del sistema", "Copy system summary")
+            description: Core.I18n.tr("Copia los datos del equipo al portapapeles mediante wl-copy.",
+                                      "Copies system details to the clipboard via wl-copy.")
+            actionLabel: root.copiedFeedback ? Core.I18n.tr("Copiado", "Copied") : Core.I18n.tr("Copiar", "Copy")
             onTriggered: {
                 Services.SystemService.copySystemInfo()
                 root.copiedFeedback = true
@@ -195,11 +221,12 @@ ColumnLayout {
 
     // Grupo 2 — Entrada y dispositivos (Hyprland)
     SettingsGroup {
-        title: "Entrada y dispositivos (Hyprland)"
+        title: Core.I18n.tr("Entrada y dispositivos (Hyprland)", "Input & devices (Hyprland)")
 
         SettingsChoiceRow {
-            label: "Distribución de teclado"
-            description: "Aplica kb_layout en vivo en Hyprland (LatAm + US activa Alt+Shift para alternar)."
+            label: Core.I18n.tr("Distribución de teclado", "Keyboard layout")
+            description: Core.I18n.tr("Aplica kb_layout en vivo en Hyprland (LatAm + US activa Alt+Shift para alternar).",
+                                      "Applies kb_layout live in Hyprland (LatAm + US enables Alt+Shift toggle).")
             options: [
                 { id: "latam", label: "LatAm" },
                 { id: "es", label: "ES" },
@@ -216,8 +243,9 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Sensibilidad del mouse"
-            description: "Ajusta input:sensitivity en Hyprland (-0.8 a +1.0)."
+            label: Core.I18n.tr("Sensibilidad del mouse", "Mouse sensitivity")
+            description: Core.I18n.tr("Ajusta input:sensitivity en Hyprland (-0.8 a +1.0).",
+                                      "Adjusts input:sensitivity in Hyprland (-0.8 to +1.0).")
             value: Config.sysMouseSensitivity
             minVal: -0.8
             maxVal: 1.0
@@ -233,11 +261,12 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Aceleración del puntero"
-            description: "Adaptativa para uso general o plana (1:1) para precisión y juegos."
+            label: Core.I18n.tr("Aceleración del puntero", "Pointer acceleration")
+            description: Core.I18n.tr("Adaptativa para uso general o plana (1:1) para precisión y juegos.",
+                                      "Adaptive for general use or flat (1:1) for precision and gaming.")
             options: [
-                { id: "adaptive", label: "Adaptativa" },
-                { id: "flat", label: "Plana" }
+                { id: "adaptive", label: Core.I18n.tr("Adaptativa", "Adaptive") },
+                { id: "flat", label: Core.I18n.tr("Plana", "Flat") }
             ]
             currentValue: Config.sysMouseAccelProfile
             onSelected: (optionId) => {
@@ -249,8 +278,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Desplazamiento natural (Touchpad)"
-            description: "Invierte la dirección de desplazamiento con dos dedos en el touchpad."
+            label: Core.I18n.tr("Desplazamiento natural (Touchpad)", "Natural scrolling (Touchpad)")
+            description: Core.I18n.tr("Invierte la dirección de desplazamiento con dos dedos en el touchpad.",
+                                      "Inverts two-finger scroll direction on the touchpad.")
             checked: Config.sysTouchpadNaturalScroll
             onToggled: (next) => {
                 Config.sysTouchpadNaturalScroll = next
@@ -259,8 +289,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Tocar para hacer clic (Touchpad)"
-            description: "Permite hacer clic tocando suavemente la superficie del touchpad."
+            label: Core.I18n.tr("Tocar para hacer clic (Touchpad)", "Tap to click (Touchpad)")
+            description: Core.I18n.tr("Permite hacer clic tocando suavemente la superficie del touchpad.",
+                                      "Allows clicking by lightly tapping the touchpad surface.")
             checked: Config.sysTouchpadTapToClick
             onToggled: (next) => {
                 Config.sysTouchpadTapToClick = next
@@ -269,8 +300,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Enfoque al mover el mouse"
-            description: "Enfoca ventanas automáticamente al pasar el puntero (desactivado requiere clic)."
+            label: Core.I18n.tr("Enfoque al mover el mouse", "Focus follows mouse")
+            description: Core.I18n.tr("Enfoca ventanas automáticamente al pasar el puntero (desactivado requiere clic).",
+                                      "Automatically focuses windows on hover (disabled requires click).")
             checked: Config.sysFollowMouse
             onToggled: (next) => {
                 Config.sysFollowMouse = next
@@ -281,7 +313,7 @@ ColumnLayout {
 
     // Grupo 3 — Atajos de teclado
     SettingsGroup {
-        title: "Atajos de teclado"
+        title: Core.I18n.tr("Atajos de teclado", "Keyboard shortcuts")
 
         Repeater {
             model: Services.SystemService.keybindDefs
@@ -374,7 +406,7 @@ ColumnLayout {
                             id: bindLabel
                             anchors.centerIn: parent
                             text: kbRowItem.isCapturing
-                                ? "Presioná una combinación..."
+                                ? Core.I18n.tr("Presioná una combinación...", "Press a key combo...")
                                 : Services.SystemService.formatDisplayBind(kbRowItem.curBind)
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
@@ -425,9 +457,10 @@ ColumnLayout {
         }
 
         SettingsActionRow {
-            label: "Restablecer atajos predeterminados"
-            description: "Vuelve a los atajos originales definidos en hyprland.lua."
-            actionLabel: "Restablecer"
+            label: Core.I18n.tr("Restablecer atajos predeterminados", "Reset default shortcuts")
+            description: Core.I18n.tr("Vuelve a los atajos originales definidos en hyprland.lua.",
+                                      "Restores the original shortcuts defined in hyprland.lua.")
+            actionLabel: Core.I18n.tr("Restablecer", "Reset")
             onTriggered: {
                 root.capturingActionId = ""
                 Config.resetKeybindDefaults()
@@ -437,11 +470,12 @@ ColumnLayout {
 
     // Grupo 4 — Aplicaciones y capturas
     SettingsGroup {
-        title: "Aplicaciones y capturas"
+        title: Core.I18n.tr("Aplicaciones y capturas", "Applications & screenshots")
 
         SettingsChoiceRow {
-            label: "Terminal predeterminada"
-            description: "Usada por el lanzador (apps de terminal) y por el atajo de Terminal (fallback a foot)."
+            label: Core.I18n.tr("Terminal predeterminada", "Default terminal")
+            description: Core.I18n.tr("Usada por el lanzador (apps de terminal) y por el atajo de Terminal (fallback a foot).",
+                                      "Used by the launcher (terminal apps) and Terminal shortcut (falls back to foot).")
             options: [
                 { id: "foot", label: "foot" },
                 { id: "alacritty", label: "Alacritty" },
@@ -458,12 +492,13 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
-            label: "Modo de captura"
-            description: "Destino de las capturas ejecutadas desde el Centro de Control y el atajo."
+            label: Core.I18n.tr("Modo de captura", "Screenshot mode")
+            description: Core.I18n.tr("Destino de las capturas ejecutadas desde el Centro de Control y el atajo.",
+                                      "Output destination for screenshots triggered from Control Center and shortcut.")
             options: [
-                { id: "both", label: "Guardar y copiar" },
-                { id: "clipboard", label: "Portapapeles" },
-                { id: "save", label: "Solo guardar" }
+                { id: "both", label: Core.I18n.tr("Guardar y copiar", "Save & copy") },
+                { id: "clipboard", label: Core.I18n.tr("Portapapeles", "Clipboard") },
+                { id: "save", label: Core.I18n.tr("Solo guardar", "Save only") }
             ]
             currentValue: Config.sysScreenshotMode
             onSelected: (optionId) => {
@@ -525,7 +560,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Carpeta de capturas"
+                    text: Core.I18n.tr("Carpeta de capturas", "Screenshots folder")
                     font.family: Theme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.Medium
@@ -581,13 +616,14 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Retraso antes de capturar"
-            description: "Espera en segundos antes de disparar hyprshot."
+            label: Core.I18n.tr("Retraso antes de capturar", "Screenshot delay")
+            description: Core.I18n.tr("Espera en segundos antes de disparar hyprshot.",
+                                      "Wait time in seconds before triggering hyprshot.")
             value: Config.sysScreenshotDelaySec
             minVal: 0
             maxVal: 5
             stepSize: 1
-            valueText: Config.sysScreenshotDelaySec === 0 ? "Sin retraso" : (Config.sysScreenshotDelaySec + " s")
+            valueText: Config.sysScreenshotDelaySec === 0 ? Core.I18n.tr("Sin retraso", "No delay") : (Config.sysScreenshotDelaySec + " s")
             onMoved: (v) => {
                 const next = Math.max(0, Math.min(5, Math.round(v)))
                 if (Config.sysScreenshotDelaySec !== next) {
@@ -600,17 +636,18 @@ ColumnLayout {
 
     // Grupo 5 — Energía (condicional)
     SettingsGroup {
-        title: "Energía"
+        title: Core.I18n.tr("Energía", "Power")
 
         SettingsChoiceRow {
-            label: "Perfil de energía"
+            label: Core.I18n.tr("Perfil de energía", "Power profile")
             description: Services.SystemService.powerProfileAvailable
-                ? "Controla el perfil activo mediante power-profiles-daemon."
-                : "power-profiles-daemon no disponible"
+                ? Core.I18n.tr("Controla el perfil activo mediante power-profiles-daemon.",
+                               "Controls the active profile via power-profiles-daemon.")
+                : Core.I18n.tr("power-profiles-daemon no disponible", "power-profiles-daemon not available")
             options: [
-                { id: "power-saver", label: "Ahorro" },
-                { id: "balanced", label: "Equilibrado" },
-                { id: "performance", label: "Rendimiento" }
+                { id: "power-saver", label: Core.I18n.tr("Ahorro", "Power Saver") },
+                { id: "balanced", label: Core.I18n.tr("Equilibrado", "Balanced") },
+                { id: "performance", label: Core.I18n.tr("Rendimiento", "Performance") }
             ]
             currentValue: Services.SystemService.powerProfile
             interactive: Services.SystemService.powerProfileAvailable
@@ -620,14 +657,15 @@ ColumnLayout {
 
     // Grupo 6 — Respaldo y mantenimiento
     SettingsGroup {
-        title: "Respaldo y mantenimiento"
+        title: Core.I18n.tr("Respaldo y mantenimiento", "Backup & maintenance")
 
         SettingsActionRow {
-            label: "Exportar configuración"
+            label: Core.I18n.tr("Exportar configuración", "Export settings")
             description: Services.SystemService.exportFeedbackText !== ""
                 ? Services.SystemService.exportFeedbackText
-                : "Guarda una copia de ~/.config/quickshell/settings.json en tu carpeta personal."
-            actionLabel: "Exportar"
+                : Core.I18n.tr("Guarda una copia de ~/.config/quickshell/settings.json en tu carpeta personal.",
+                               "Saves a copy of ~/.config/quickshell/settings.json to your home folder.")
+            actionLabel: Core.I18n.tr("Exportar", "Export")
             onTriggered: Services.SystemService.exportSettings()
         }
 
@@ -659,7 +697,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Importar configuración (settings.json)"
+                    text: Core.I18n.tr("Importar configuración (settings.json)", "Import settings (settings.json)")
                     font.family: Theme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.Medium
@@ -717,7 +755,7 @@ ColumnLayout {
                         Text {
                             id: importBtnText
                             anchors.centerIn: parent
-                            text: "Importar"
+                            text: Core.I18n.tr("Importar", "Import")
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
@@ -796,39 +834,45 @@ ColumnLayout {
         }
 
         SettingsActionRow {
-            label: "Recargar Hyprland"
-            description: "Ejecuta hyprctl reload y reaplica animaciones, entrada y atajos de Quickshell."
-            actionLabel: "Recargar"
+            label: Core.I18n.tr("Recargar Hyprland", "Reload Hyprland")
+            description: Core.I18n.tr("Ejecuta hyprctl reload y reaplica animaciones, entrada y atajos de Quickshell.",
+                                      "Runs hyprctl reload and reapplies Quickshell animations, input, and keybinds.")
+            actionLabel: Core.I18n.tr("Recargar", "Reload")
             onTriggered: Services.SystemService.reloadHyprland()
         }
 
         SettingsActionRow {
-            label: "Reiniciar Quickshell"
-            description: "Relanza Quickshell limpiamente mediante scripts/start-shell.sh --restart."
-            actionLabel: "Reiniciar"
+            label: Core.I18n.tr("Reiniciar Quickshell", "Restart Quickshell")
+            description: Core.I18n.tr("Relanza Quickshell limpiamente mediante scripts/start-shell.sh --restart.",
+                                      "Cleanly restarts Quickshell via scripts/start-shell.sh --restart.")
+            actionLabel: Core.I18n.tr("Reiniciar", "Restart")
             onTriggered: Services.SystemService.restartQuickshell()
         }
 
         SettingsActionRow {
-            label: "Limpiar caché del shell"
-            description: "Elimina archivos temporales en ~/.cache/quickshell (tamaño actual: " + Services.SystemService.cacheSize + ")."
-            actionLabel: "Limpiar"
+            label: Core.I18n.tr("Limpiar caché del shell", "Clear shell cache")
+            description: Core.I18n.tr("Elimina archivos temporales en ~/.cache/quickshell (tamaño actual: " + Services.SystemService.cacheSize + ").",
+                                      "Removes temporary files in ~/.cache/quickshell (current size: " + Services.SystemService.cacheSize + ").")
+            actionLabel: Core.I18n.tr("Limpiar", "Clear")
             onTriggered: Services.SystemService.clearCache()
         }
 
         SettingsActionRow {
-            label: "Restablecer valores de Sistema"
-            description: "Restaura entrada, atajos, terminal y capturas a sus valores originales."
-            actionLabel: "Restablecer"
+            label: Core.I18n.tr("Restablecer valores de Sistema", "Reset System defaults")
+            description: Core.I18n.tr("Restaura idioma, entrada, atajos, terminal y capturas a sus valores originales.",
+                                      "Restores language, input, keybinds, terminal, and screenshot defaults.")
+            actionLabel: Core.I18n.tr("Restablecer", "Reset")
             onTriggered: Config.resetSystemDefaults()
         }
 
         SettingsActionRow {
-            label: "Restablecer todos los ajustes"
+            label: Core.I18n.tr("Restablecer todos los ajustes", "Reset all settings")
             description: root.confirmResetAll
-                ? "Volvé a hacer clic dentro de 4 s para restaurar TODAS las secciones a sus valores de fábrica."
-                : "Restaura absolutamente todas las categorías de Quickshell a sus valores por defecto."
-            actionLabel: root.confirmResetAll ? "¿Confirmar?" : "Restablecer todo"
+                ? Core.I18n.tr("Volvé a hacer clic dentro de 4 s para restaurar TODAS las secciones a sus valores de fábrica.",
+                               "Click again within 4 s to restore ALL sections to factory defaults.")
+                : Core.I18n.tr("Restaura absolutamente todas las categorías de Quickshell a sus valores por defecto.",
+                               "Restores every Quickshell settings category to its default values.")
+            actionLabel: root.confirmResetAll ? Core.I18n.tr("¿Confirmar?", "Confirm?") : Core.I18n.tr("Restablecer todo", "Reset all")
             destructive: true
             onTriggered: {
                 if (!root.confirmResetAll) {

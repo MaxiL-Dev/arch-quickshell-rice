@@ -26,36 +26,36 @@ FocusScope {
     readonly property var actions: [
         {
             id: "suspend",
-            label: "Suspender",
-            prompt: "Mantené presionado para suspender",
+            label: Core.I18n.tr("Suspender", "Suspend"),
+            prompt: Core.I18n.tr("Mantené presionado para suspender", "Hold to suspend"),
             icon: "󰤄",
             destructive: false
         },
         {
             id: "logout",
-            label: "Cerrar sesión",
-            prompt: "Mantené presionado para cerrar sesión",
+            label: Core.I18n.tr("Cerrar sesión", "Log out"),
+            prompt: Core.I18n.tr("Mantené presionado para cerrar sesión", "Hold to log out"),
             icon: "󰍃",
             destructive: true
         },
         {
             id: "lock",
-            label: "Bloquear",
-            prompt: "Mantené presionado para bloquear",
+            label: Core.I18n.tr("Bloquear", "Lock"),
+            prompt: Core.I18n.tr("Mantené presionado para bloquear", "Hold to lock"),
             icon: "󰌾",
             destructive: false
         },
         {
             id: "reboot",
-            label: "Reiniciar",
-            prompt: "Mantené presionado para reiniciar",
+            label: Core.I18n.tr("Reiniciar", "Reboot"),
+            prompt: Core.I18n.tr("Mantené presionado para reiniciar", "Hold to reboot"),
             icon: "󰜉",
             destructive: true
         },
         {
             id: "poweroff",
-            label: "Apagar",
-            prompt: "Mantené presionado para apagar",
+            label: Core.I18n.tr("Apagar", "Power off"),
+            prompt: Core.I18n.tr("Mantené presionado para apagar", "Hold to power off"),
             icon: "󰐥",
             destructive: true
         }
@@ -77,16 +77,17 @@ FocusScope {
         const days = Math.floor(sec / 86400)
         const hours = Math.floor((sec % 86400) / 3600)
         const mins = Math.floor((sec % 3600) / 60)
+        const prefix = Core.I18n.tr("Activo ", "Up ")
         if (days > 0) {
-            return hours > 0 ? `Activo ${days} d ${hours} h` : `Activo ${days} d`
+            return hours > 0 ? `${prefix}${days} d ${hours} h` : `${prefix}${days} d`
         }
         if (hours > 0) {
-            return mins > 0 ? `Activo ${hours} h ${mins} m` : `Activo ${hours} h`
+            return mins > 0 ? `${prefix}${hours} h ${mins} m` : `${prefix}${hours} h`
         }
         if (mins > 0) {
-            return `Activo ${mins} m`
+            return `${prefix}${mins} m`
         }
-        return "Activo < 1 m"
+        return `${prefix}< 1 m`
     }
 
     function refreshUptime() {

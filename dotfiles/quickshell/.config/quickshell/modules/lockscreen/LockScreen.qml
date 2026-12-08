@@ -29,7 +29,7 @@ Scope {
         if (net.isWifi && net.connectedSsid !== "") return net.connectedSsid
         if (net.isWired) return "Ethernet"
         if (net.connected) return net.activeName
-        return "Sin conexión"
+        return Core.I18n.tr("Sin conexión", "Disconnected")
     }
 
     function _formatLayoutCode(keymapName, rawLayout) {
@@ -121,7 +121,7 @@ Scope {
             if (Config.lockClearOnFail) {
                 passwordText = ""
             }
-            errorText = "No se pudo iniciar PAM"
+            errorText = Core.I18n.tr("No se pudo iniciar PAM", "Failed to start PAM")
             shakeTick++
         }
     }
@@ -230,7 +230,7 @@ Scope {
                 if (Config.lockClearOnFail) {
                     root.passwordText = ""
                 }
-                root.errorText = "Contraseña incorrecta"
+                root.errorText = Core.I18n.tr("Contraseña incorrecta", "Incorrect password")
                 root.shakeTick++
             }
         }
@@ -242,7 +242,7 @@ Scope {
             if (Config.lockClearOnFail) {
                 root.passwordText = ""
             }
-            root.errorText = "Error de autenticación"
+            root.errorText = Core.I18n.tr("Error de autenticación", "Authentication error")
             root.shakeTick++
         }
     }
@@ -284,9 +284,9 @@ Scope {
                 property real powerHoldProgress: 0.0
                 property string powerHoverLabel: ""
                 readonly property var powerActions: [
-                    { id: "suspend", label: "Mantené presionado para suspender", icon: "󰤄", destructive: false },
-                    { id: "reboot", label: "Mantené presionado para reiniciar", icon: "󰜉", destructive: true },
-                    { id: "poweroff", label: "Mantené presionado para apagar", icon: "󰐥", destructive: true }
+                    { id: "suspend", label: Core.I18n.tr("Mantené presionado para suspender", "Hold to suspend"), icon: "󰤄", destructive: false },
+                    { id: "reboot", label: Core.I18n.tr("Mantené presionado para reiniciar", "Hold to reboot"), icon: "󰜉", destructive: true },
+                    { id: "poweroff", label: Core.I18n.tr("Mantené presionado para apagar", "Hold to power off"), icon: "󰐥", destructive: true }
                 ]
 
                 function revealInput() {
@@ -700,7 +700,7 @@ Scope {
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: "Bloq Mayús activado"
+                                        text: Core.I18n.tr("Bloq Mayús activado", "Caps Lock is on")
                                         font.family: Theme.fonts.ui
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
@@ -840,7 +840,7 @@ Scope {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: pwInput.text.length === 0
-                                                text: "Contraseña..."
+                                                text: Core.I18n.tr("Contraseña...", "Password...")
                                                 font.family: Theme.fonts.ui
                                                 font.pixelSize: 14
                                                 font.italic: false
@@ -912,7 +912,7 @@ Scope {
                                 Text {
                                     anchors.centerIn: parent
                                     visible: root.authenticating || root.errorText !== ""
-                                    text: root.authenticating ? "Verificando..." : root.errorText
+                                    text: root.authenticating ? Core.I18n.tr("Verificando...", "Verifying...") : root.errorText
                                     font.family: Theme.fonts.ui
                                     font.pixelSize: 12
                                     font.weight: Font.Medium

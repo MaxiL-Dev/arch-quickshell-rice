@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.services as Services
 import "../components"
 
@@ -29,20 +30,22 @@ ColumnLayout {
 
     SettingsHeroCard {
         icon: ""
-        title: "Lanzador"
-        subtitle: "Orden de aplicaciones, búsqueda inteligente y dimensiones de la lista."
+        title: Core.I18n.tr("Lanzador", "Launcher")
+        subtitle: Core.I18n.tr("Orden de aplicaciones, búsqueda inteligente y dimensiones de la lista.",
+                               "App sorting, smart search, and list dimensions.")
     }
 
     SettingsGroup {
-        title: "Orden e historial"
+        title: Core.I18n.tr("Orden e historial", "Sorting & history")
 
         SettingsChoiceRow {
-            label: "Orden de aplicaciones"
-            description: "Criterio usado al abrir el lanzador y para desempatar resultados."
+            label: Core.I18n.tr("Orden de aplicaciones", "Application order")
+            description: Core.I18n.tr("Criterio usado al abrir el lanzador y para desempatar resultados.",
+                                      "Order used when opening the launcher and breaking ties.")
             options: [
-                { id: "frecency", label: "Más usadas" },
-                { id: "recent", label: "Recientes" },
-                { id: "alpha", label: "Alfabético" }
+                { id: "frecency", label: Core.I18n.tr("Más usadas", "Most used") },
+                { id: "recent", label: Core.I18n.tr("Recientes", "Recent") },
+                { id: "alpha", label: Core.I18n.tr("Alfabético", "Alphabetical") }
             ]
             currentValue: Config.launcherSortMode
             onSelected: (optionId) => {
@@ -54,8 +57,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Priorizar coincidencias por nombre"
-            description: "Coloca coincidencias exactas o de prefijo en el nombre por encima de descripciones."
+            label: Core.I18n.tr("Priorizar coincidencias por nombre", "Prioritize name matches")
+            description: Core.I18n.tr("Coloca coincidencias exactas o de prefijo en el nombre por encima de descripciones.",
+                                      "Ranks exact or prefix name matches above description matches.")
             checked: Config.launcherPrioritizeNameMatch
             onToggled: (next) => {
                 Config.launcherPrioritizeNameMatch = next
@@ -64,16 +68,16 @@ ColumnLayout {
         }
 
         SettingsActionRow {
-            label: "Limpiar historial de uso"
+            label: Core.I18n.tr("Limpiar historial de uso", "Clear usage history")
             description: {
-                if (root.historyClearedFeedback) return "Historial de uso limpiado."
+                if (root.historyClearedFeedback) return Core.I18n.tr("Historial de uso limpiado.", "Usage history cleared.")
                 const count = Services.LauncherService.usageCount
-                if (count === 0) return "No hay aplicaciones registradas en el historial."
+                if (count === 0) return Core.I18n.tr("No hay aplicaciones registradas en el historial.", "No applications recorded in history.")
                 return count === 1
-                    ? "1 aplicación registrada en el historial."
-                    : count + " aplicaciones registradas en el historial."
+                    ? Core.I18n.tr("1 aplicación registrada en el historial.", "1 application recorded in history.")
+                    : Core.I18n.tr(count + " aplicaciones registradas en el historial.", count + " applications recorded in history.")
             }
-            actionLabel: "Limpiar"
+            actionLabel: Core.I18n.tr("Limpiar", "Clear")
             destructive: Services.LauncherService.usageCount > 0
             interactive: Services.LauncherService.usageCount > 0
             onTriggered: {
@@ -85,11 +89,12 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Búsqueda y filtrado"
+        title: Core.I18n.tr("Búsqueda y filtrado", "Search & filtering")
 
         SettingsToggleRow {
-            label: "Búsqueda difusa (fuzzy)"
-            description: "Permite encontrar aplicaciones escribiendo letras en orden sin que sean contiguas."
+            label: Core.I18n.tr("Búsqueda difusa (fuzzy)", "Fuzzy search")
+            description: Core.I18n.tr("Permite encontrar aplicaciones escribiendo letras en orden sin que sean contiguas.",
+                                      "Finds apps by matching non-contiguous characters in order.")
             checked: Config.launcherFuzzySearch
             onToggled: (next) => {
                 Config.launcherFuzzySearch = next
@@ -98,8 +103,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Buscar en descripciones y etiquetas"
-            description: "Incluye nombre genérico, comentario y keywords del archivo .desktop."
+            label: Core.I18n.tr("Buscar en descripciones y etiquetas", "Search descriptions & keywords")
+            description: Core.I18n.tr("Incluye nombre genérico, comentario y keywords del archivo .desktop.",
+                                      "Includes generic name, comment, and .desktop keywords.")
             checked: Config.launcherSearchDescriptions
             onToggled: (next) => {
                 Config.launcherSearchDescriptions = next
@@ -108,8 +114,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar apps de terminal"
-            description: "Incluye aplicaciones con Terminal=true y las ejecuta en foot -e."
+            label: Core.I18n.tr("Mostrar apps de terminal", "Show terminal apps")
+            description: Core.I18n.tr("Incluye aplicaciones con Terminal=true y las ejecuta en la terminal predeterminada.",
+                                      "Includes Terminal=true apps and runs them in the default terminal.")
             checked: Config.launcherShowTerminalApps
             onToggled: (next) => {
                 Config.launcherShowTerminalApps = next
@@ -118,8 +125,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Limpiar búsqueda al cerrar"
-            description: "Reinicia el texto de búsqueda cada vez que cerrás el lanzador."
+            label: Core.I18n.tr("Limpiar búsqueda al cerrar", "Clear search on close")
+            description: Core.I18n.tr("Reinicia el texto de búsqueda cada vez que cerrás el lanzador.",
+                                      "Resets search query whenever the launcher closes.")
             checked: Config.launcherClearOnClose
             onToggled: (next) => {
                 Config.launcherClearOnClose = next
@@ -129,11 +137,11 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Diseño y dimensiones"
+        title: Core.I18n.tr("Diseño y dimensiones", "Layout & dimensions")
 
         SettingsSliderRow {
-            label: "Ancho del lanzador"
-            description: "Ancho del panel desplegado al abrir el lanzador."
+            label: Core.I18n.tr("Ancho del lanzador", "Launcher width")
+            description: Core.I18n.tr("Ancho del panel desplegado al abrir el lanzador.", "Width of the expanded launcher panel.")
             value: Config.launcherWidth
             minVal: 380
             maxVal: 580
@@ -149,8 +157,9 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Resultados visibles"
-            description: "Cantidad máxima de aplicaciones visibles antes de hacer scroll."
+            label: Core.I18n.tr("Resultados visibles", "Visible results")
+            description: Core.I18n.tr("Cantidad máxima de aplicaciones visibles antes de hacer scroll.",
+                                      "Maximum visible applications before scrolling.")
             value: Config.launcherMaxVisible
             minVal: 4
             maxVal: 9
@@ -165,8 +174,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar íconos"
-            description: "Muestra el ícono de cada aplicación al comienzo de la fila."
+            label: Core.I18n.tr("Mostrar íconos", "Show icons")
+            description: Core.I18n.tr("Muestra el ícono de cada aplicación al comienzo de la fila.",
+                                      "Shows each application's icon at the start of the row.")
             checked: Config.launcherShowIcons
             onToggled: (next) => {
                 Config.launcherShowIcons = next
@@ -175,10 +185,10 @@ ColumnLayout {
         }
 
         SettingsSliderRow {
-            label: "Tamaño de íconos"
+            label: Core.I18n.tr("Tamaño de íconos", "Icon size")
             description: Config.launcherShowIcons
-                ? "Tamaño de los íconos en la lista de aplicaciones."
-                : "Deshabilitado mientras los íconos están ocultos."
+                ? Core.I18n.tr("Tamaño de los íconos en la lista de aplicaciones.", "Size of icons in the application list.")
+                : Core.I18n.tr("Deshabilitado mientras los íconos están ocultos.", "Disabled while icons are hidden.")
             value: Config.launcherIconSize
             minVal: 20
             maxVal: 36
@@ -195,8 +205,9 @@ ColumnLayout {
         }
 
         SettingsToggleRow {
-            label: "Mostrar descripción de cada app"
-            description: "Muestra la descripción secundaria debajo del nombre y compacta las filas al ocultarla."
+            label: Core.I18n.tr("Mostrar descripción de cada app", "Show app descriptions")
+            description: Core.I18n.tr("Muestra la descripción secundaria debajo del nombre y compacta las filas al ocultarla.",
+                                      "Shows the secondary description under the app name and compacts rows when hidden.")
             checked: Config.launcherShowDescriptions
             onToggled: (next) => {
                 Config.launcherShowDescriptions = next
@@ -206,14 +217,14 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        title: "Índice y mantenimiento"
+        title: Core.I18n.tr("Índice y mantenimiento", "Index & maintenance")
 
         SettingsActionRow {
-            label: "Recargar aplicaciones instaladas"
+            label: Core.I18n.tr("Recargar aplicaciones instaladas", "Reload installed apps")
             description: root.reloadFeedback
-                ? "Índice de aplicaciones actualizado."
-                : "Vuelve a explorar y refrescar la lista de entradas .desktop."
-            actionLabel: "Recargar"
+                ? Core.I18n.tr("Índice de aplicaciones actualizado.", "Application index refreshed.")
+                : Core.I18n.tr("Vuelve a explorar y refrescar la lista de entradas .desktop.", "Rescans and refreshes .desktop entries.")
+            actionLabel: Core.I18n.tr("Recargar", "Reload")
             onTriggered: {
                 Services.LauncherService.reloadApps()
                 root.reloadFeedback = true
@@ -222,9 +233,10 @@ ColumnLayout {
         }
 
         SettingsActionRow {
-            label: "Restablecer valores de Lanzador"
-            description: "Devuelve el orden, búsqueda y dimensiones del lanzador a sus valores por defecto sin borrar el historial."
-            actionLabel: "Restablecer"
+            label: Core.I18n.tr("Restablecer valores de Lanzador", "Reset Launcher defaults")
+            description: Core.I18n.tr("Devuelve el orden, búsqueda y dimensiones del lanzador a sus valores por defecto sin borrar el historial.",
+                                      "Restores launcher sorting, search, and dimensions without clearing usage history.")
+            actionLabel: Core.I18n.tr("Restablecer", "Reset")
             onTriggered: Config.resetLauncherDefaults()
         }
     }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import "../components"
 
 ColumnLayout {
@@ -9,12 +10,13 @@ ColumnLayout {
 
     SettingsHeroCard {
         icon: "󰏘"
-        title: "Apariencia"
-        subtitle: "Personalizá la paleta OLED dinámica, temas activos, radios de bordes y fondos de pantalla."
+        title: Core.I18n.tr("Apariencia", "Appearance")
+        subtitle: Core.I18n.tr("Personalizá la paleta OLED dinámica, temas activos, radios de bordes y fondos de pantalla.",
+                               "Customize the dynamic OLED palette, active themes, corner radii, and wallpapers.")
     }
 
     SettingsGroup {
-        title: "Próximamente"
+        title: Core.I18n.tr("Próximamente", "Coming soon")
 
         Item {
             Layout.fillWidth: true
@@ -22,7 +24,7 @@ ColumnLayout {
 
             Text {
                 anchors.centerIn: parent
-                text: "Opciones en preparación"
+                text: Core.I18n.tr("Opciones en preparación", "Options coming soon")
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.italic: false

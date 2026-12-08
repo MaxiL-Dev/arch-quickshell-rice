@@ -9,7 +9,7 @@ FloatingWindow {
 
     signal lockRequested()
 
-    title: "Ajustes de Quickshell"
+    title: Core.I18n.tr("Ajustes de Quickshell", "Quickshell Settings")
     visible: true
     implicitWidth: 920
     implicitHeight: 640
@@ -21,10 +21,10 @@ FloatingWindow {
     readonly property var categories: [
         {
             id: "barIsland",
-            title: "Barra e Isla",
+            title: Core.I18n.tr("Barra e Isla", "Bar & Island"),
             icon: "󰍹",
             page: "pages/BarIslandPage.qml",
-            keywords: "barra isla notch escala altura ancho borde superior separacion satelite izquierdo derecho multimedia vinilo juego radio esquinas restablecer",
+            keywords: "barra isla bar island notch escala scale altura height ancho width borde superior separacion satelite izquierdo derecho multimedia vinilo juego radio esquinas restablecer",
             optionLabels: [
                 "Modo Notch",
                 "Escala general",
@@ -46,10 +46,10 @@ FloatingWindow {
         },
         {
             id: "clockDate",
-            title: "Reloj y Fecha",
+            title: Core.I18n.tr("Reloj y Fecha", "Clock & Date"),
             icon: "󰥔",
             page: "pages/ClockDatePage.qml",
-            keywords: "reloj fecha hora semana calendario 24 horas am/pm am pm segundos cero inicial pildora oculta corta numerica tamaño peso negrita clic vista semanal mensual primer dia lunes domingo idioma español ingles fines de semana otros meses restablecer",
+            keywords: "reloj clock fecha date hora time semana week calendario calendar 24 horas am/pm am pm segundos seconds cero inicial pildora oculta corta numerica tamaño peso negrita clic vista semanal mensual primer dia lunes domingo idioma español ingles fines de semana otros meses restablecer",
             optionLabels: [
                 "Formato de 24 horas",
                 "Mostrar AM/PM",
@@ -69,18 +69,18 @@ FloatingWindow {
         },
         {
             id: "appearance",
-            title: "Apariencia",
+            title: Core.I18n.tr("Apariencia", "Appearance"),
             icon: "󰏘",
             page: "pages/AppearancePage.qml",
-            keywords: "apariencia tema paleta oled color radio borde fondo",
+            keywords: "apariencia appearance tema theme paleta oled color radio borde fondo",
             optionLabels: []
         },
         {
             id: "motion",
-            title: "Animaciones",
+            title: Core.I18n.tr("Animaciones", "Motion"),
             icon: "󰑐",
             page: "pages/MotionPage.qml",
-            keywords: "animaciones motion velocidad curva suave agil elastico lineal reducir accesibilidad hover intensidad vinilo giro vuelta fundido energia hold mantener hyprland compositor escritorios workspaces ventanas estilo de ventanas popin pop-in slide abrir ventanas cerrar ventanas deslizar modo juego restablecer",
+            keywords: "animaciones animations motion velocidad speed curva curve suave agil elastico lineal reducir accesibilidad hover intensidad vinilo giro vuelta fundido energia hold mantener hyprland compositor escritorios workspaces ventanas estilo de ventanas popin pop-in slide abrir ventanas cerrar ventanas deslizar modo juego game mode restablecer",
             optionLabels: [
                 "Reducir animaciones",
                 "Velocidad de animaciones",
@@ -103,10 +103,10 @@ FloatingWindow {
         },
         {
             id: "launcher",
-            title: "Lanzador",
+            title: Core.I18n.tr("Lanzador", "Launcher"),
             icon: "",
             page: "pages/LauncherPage.qml",
-            keywords: "lanzador launcher aplicaciones orden alfabetico recientes mas usadas frecency historial fuzzy difusa busqueda descripciones etiquetas terminal iconos tamaño ancho resultados visibles recargar restablecer",
+            keywords: "lanzador launcher aplicaciones apps orden alfabetico recientes mas usadas frecency historial fuzzy difusa busqueda search descripciones etiquetas terminal iconos tamaño ancho resultados visibles recargar restablecer",
             optionLabels: [
                 "Orden de aplicaciones",
                 "Priorizar coincidencias por nombre",
@@ -126,10 +126,10 @@ FloatingWindow {
         },
         {
             id: "notifications",
-            title: "Notificaciones",
+            title: Core.I18n.tr("Notificaciones", "Notifications"),
             icon: "󰂚",
             page: "pages/NotificationsPage.qml",
-            keywords: "notificaciones toast no molestar dnd silencio modo juego urgentes criticas hover pausar clic duracion timeout ancho lineas privacidad vista previa icono barra progreso aplicaciones silenciadas apps silenciadas bloquear app mutear historial vaciar probar restablecer",
+            keywords: "notificaciones notifications toast no molestar dnd silencio modo juego urgentes criticas hover pausar clic duracion timeout ancho lineas privacidad vista previa icono barra progreso aplicaciones silenciadas apps silenciadas bloquear app mutear historial vaciar probar restablecer",
             optionLabels: [
                 "No molestar",
                 "Silenciar en Modo Juego",
@@ -155,10 +155,10 @@ FloatingWindow {
         },
         {
             id: "controlCenter",
-            title: "Centro de Control",
+            title: Core.I18n.tr("Centro de Control", "Control Center"),
             icon: "󰀻",
             page: "pages/ControlCenterPage.qml",
-            keywords: "centro control modo juego modulos arrastrar soltar docker rendimiento cpu ram captura screenshot compacto ancho espaciado wifi bluetooth no molestar sonido pantalla multimedia notificaciones porcentaje submenus posicion derecha abajo card paralela restablecer",
+            keywords: "centro control center modo juego modulos arrastrar soltar docker rendimiento cpu ram captura screenshot compacto ancho espaciado wifi bluetooth no molestar sonido pantalla multimedia notificaciones porcentaje submenus posicion derecha abajo card paralela restablecer",
             optionLabels: [
                 "Usar diseño independiente en Modo Juego",
                 "Submódulos (15)",
@@ -174,10 +174,10 @@ FloatingWindow {
         },
         {
             id: "lockScreen",
-            title: "Pantalla de Bloqueo",
+            title: Core.I18n.tr("Pantalla de Bloqueo", "Lock Screen"),
             icon: "󰌾",
             page: "pages/LockScreenPage.qml",
-            keywords: "bloqueo lock pam contraseña desenfoque blur oscurecimiento oled wallpaper reloj fecha segundos posicion saludo usuario bloq mayus caps lock gracia teclado layout reproductor multimedia energia suspender reiniciar apagar seguridad probar restablecer",
+            keywords: "bloqueo lock screen pam contraseña password desenfoque blur oscurecimiento oled wallpaper reloj fecha segundos posicion saludo usuario bloq mayus caps lock gracia teclado layout reproductor multimedia energia suspender reiniciar apagar seguridad probar restablecer",
             optionLabels: [
                 "Estilo de fondo",
                 "Intensidad de desenfoque",
@@ -205,11 +205,13 @@ FloatingWindow {
         },
         {
             id: "system",
-            title: "Sistema",
+            title: Core.I18n.tr("Sistema", "System"),
             icon: "󰒓",
             page: "pages/SystemPage.qml",
-            keywords: "sistema kernel cpu ram equipo hyprland teclado layout atajos keybinds shortcuts mouse sensibilidad aceleracion touchpad desplazamiento natural tap enfoque terminal foot alacritty ghostty kitty capturas hyprshot carpeta retraso energia perfil cache exportar importar backup respaldo reiniciar recargar restablecer todo",
+            keywords: "sistema system idioma language english español interfaz ui kernel cpu ram equipo hyprland teclado layout atajos keybinds shortcuts mouse sensibilidad aceleracion touchpad desplazamiento natural tap enfoque terminal foot alacritty ghostty kitty capturas hyprshot carpeta retraso energia perfil cache exportar importar backup respaldo reiniciar recargar restablecer todo",
             optionLabels: [
+                "Idioma de la interfaz",
+                "Interface language",
                 "Información del equipo",
                 "Copiar resumen del sistema",
                 "Distribución de teclado",
@@ -470,7 +472,7 @@ FloatingWindow {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         visible: searchInput.text.length === 0
-                                        text: "Buscar ajustes..."
+                                        text: Core.I18n.tr("Buscar ajustes...", "Search settings...")
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12

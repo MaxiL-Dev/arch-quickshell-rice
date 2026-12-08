@@ -517,7 +517,9 @@ FocusScope {
                 id: topTitle
                 Layout.fillWidth: true
                 Layout.leftMargin: root.s(4)
-                text: root.compactMode ? "Centro de Control · Juego" : "Centro de Control"
+                text: root.compactMode
+                    ? Core.I18n.tr("Centro de Control · Juego", "Control Center · Game")
+                    : Core.I18n.tr("Centro de Control", "Control Center")
                 font.family: Theme.fontFamily
                 font.pixelSize: root.sf(12)
                 font.weight: Font.DemiBold
@@ -564,8 +566,8 @@ FocusScope {
                                 return Services.NetworkService.connectedSsid
                             }
                             if (Services.NetworkService.isWired) return "Ethernet"
-                            if (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled) return "Activado"
-                            return "Desactivado"
+                            if (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled) return Core.I18n.tr("Activado", "On")
+                            return Core.I18n.tr("Desactivado", "Off")
                         }
                         active: Services.NetworkService.connected || (Services.NetworkService.hasWifiDevice && Services.NetworkService.wifiEnabled)
                         submenuOpen: root.currentSubmenu === "wifi"
@@ -577,7 +579,13 @@ FocusScope {
                         visible: false
                         icon: Services.BluetoothService.icon
                         title: "Bluetooth"
-                        subtitle: Services.BluetoothService.statusLabel
+                        subtitle: {
+                            const raw = Services.BluetoothService.statusLabel
+                            if (raw === "Desactivado") return Core.I18n.tr("Desactivado", "Off")
+                            if (raw === "Activado") return Core.I18n.tr("Activado", "On")
+                            if (raw === "Sin adaptador") return Core.I18n.tr("Sin adaptador", "No adapter")
+                            return raw
+                        }
                         active: Services.BluetoothService.powered
                         submenuOpen: root.currentSubmenu === "bluetooth"
                         onClicked: root.openSubmenu("bluetooth")
@@ -587,8 +595,8 @@ FocusScope {
                         id: modDnd
                         visible: false
                         icon: "󰍷"
-                        title: "No molestar"
-                        subtitle: Services.NotificationService.dnd ? "Activado" : "Desactivado"
+                        title: Core.I18n.tr("No molestar", "Do Not Disturb")
+                        subtitle: Services.NotificationService.dnd ? Core.I18n.tr("Activado", "On") : Core.I18n.tr("Desactivado", "Off")
                         active: Services.NotificationService.dnd
                         onClicked: {
                             Services.NotificationService.toggleDnd()
@@ -600,8 +608,8 @@ FocusScope {
                         id: modGameMode
                         visible: false
                         icon: "󰊗"
-                        title: "Modo Juego"
-                        subtitle: Config.gameMode ? "Activado" : "Desactivado"
+                        title: Core.I18n.tr("Modo Juego", "Game Mode")
+                        subtitle: Config.gameMode ? Core.I18n.tr("Activado", "On") : Core.I18n.tr("Desactivado", "Off")
                         active: Config.gameMode
                         onClicked: {
                             Services.SystemInfo.toggleGameMode()
@@ -710,7 +718,7 @@ FocusScope {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: "Sonido"
+                                    text: Core.I18n.tr("Sonido", "Sound")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(12)
                                     font.weight: Font.DemiBold
@@ -811,7 +819,7 @@ FocusScope {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: "Pantalla"
+                                    text: Core.I18n.tr("Pantalla", "Display")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(12)
                                     font.weight: Font.DemiBold
@@ -1174,7 +1182,7 @@ FocusScope {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: "Rendimiento"
+                                text: Core.I18n.tr("Rendimiento", "Performance")
                                 font.family: Theme.fontFamily
                                 font.pixelSize: root.sf(12)
                                 font.weight: Font.DemiBold

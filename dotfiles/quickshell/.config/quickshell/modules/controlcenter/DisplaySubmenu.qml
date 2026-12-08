@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.core as Core
 import qs.components
 import qs.services as Services
 
@@ -116,7 +117,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Pantalla"
+                text: Core.I18n.tr("Pantalla", "Display")
                 font.family: Theme.fontFamily
                 font.pixelSize: root.sf(15)
                 font.weight: Font.DemiBold
@@ -221,7 +222,7 @@ Item {
 
                                 Text {
                                     visible: !!monitorCard.modelData.focused
-                                    text: "enfocada"
+                                    text: Core.I18n.tr("enfocada", "focused")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(11)
                                     font.weight: Font.Medium
@@ -342,7 +343,7 @@ Item {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "Resolución"
+                                        text: Core.I18n.tr("Resolución", "Resolution")
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.sf(11)
                                         font.italic: false
@@ -522,7 +523,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: "Luz Nocturna"
+                                    text: Core.I18n.tr("Luz Nocturna", "Night Light")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(13)
                                     font.weight: Font.DemiBold

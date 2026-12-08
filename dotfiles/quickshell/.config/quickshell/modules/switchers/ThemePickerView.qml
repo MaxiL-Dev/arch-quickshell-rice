@@ -143,7 +143,7 @@ FocusScope {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     visible: searchInput.text.length === 0
-                    text: "Buscar temas..."
+                    text: Core.I18n.tr("Buscar temas...", "Search themes...")
                     elide: Text.ElideRight
                     font.family: Theme.fontFamily
                     font.pixelSize: 14

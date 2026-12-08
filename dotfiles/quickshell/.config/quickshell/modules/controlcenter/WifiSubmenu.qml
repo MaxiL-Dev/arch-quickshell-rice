@@ -239,7 +239,7 @@ FocusScope {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Conectado · "
+                        text: Core.I18n.tr("Conectado · ", "Connected · ")
                             + (root.net.connectedSecurity !== "" ? root.net.connectedSecurity : "Segura")
                             + " · " + root.net.connectedSignal + "% señal"
                         elide: Text.ElideRight
@@ -266,7 +266,7 @@ FocusScope {
                     Text {
                         id: discTxt
                         anchors.centerIn: parent
-                        text: "Desconectar"
+                        text: Core.I18n.tr("Desconectar", "Disconnect")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
@@ -341,7 +341,7 @@ FocusScope {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Conectado · Cableado"
+                        text: Core.I18n.tr("Conectado · Cableado", "Connected · Wired")
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(11)
@@ -385,7 +385,7 @@ FocusScope {
 
             Text {
                 Layout.fillWidth: true
-                text: "Redes"
+                text: Core.I18n.tr("Redes", "Networks")
                 font.family: Theme.fontFamily
                 font.pixelSize: root.sf(12)
                 font.weight: Font.Medium
@@ -417,7 +417,7 @@ FocusScope {
                 }
 
                 Text {
-                    text: "Escaneando"
+                    text: Core.I18n.tr("Escaneando", "Scanning")
                     font.family: Theme.fontFamily
                     font.pixelSize: root.sf(11)
                     font.italic: false
@@ -454,7 +454,7 @@ FocusScope {
                     }
 
                     Text {
-                        text: "Actualizar"
+                        text: Core.I18n.tr("Actualizar", "Refresh")
                         font.family: Theme.fontFamily
                         font.pixelSize: root.sf(11)
                         font.italic: false
@@ -767,7 +767,7 @@ FocusScope {
                                     anchors.leftMargin: root.s(10)
                                     anchors.rightMargin: root.s(10)
                                     visible: pwInput.text.length === 0
-                                    text: "Contraseña..."
+                                    text: Core.I18n.tr("Contraseña...", "Password...")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: root.sf(12)
                                     font.italic: false
@@ -829,7 +829,7 @@ FocusScope {
                                     Text {
                                         id: cancelTxt
                                         anchors.centerIn: parent
-                                        text: "Cancelar"
+                                        text: Core.I18n.tr("Cancelar", "Cancel")
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.sf(11)
                                         font.weight: Font.Medium
@@ -867,7 +867,7 @@ FocusScope {
                                     Text {
                                         id: submitTxt
                                         anchors.centerIn: parent
-                                        text: "Conectar"
+                                        text: Core.I18n.tr("Conectar", "Connect")
                                         font.family: Theme.fontFamily
                                         font.pixelSize: root.sf(11)
                                         font.weight: Font.DemiBold

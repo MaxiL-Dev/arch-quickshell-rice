@@ -14,6 +14,7 @@ Scope {
     // Retain core & system singletons at startup
     readonly property var _config: Config
     readonly property var _theme: Theme
+    readonly property string _uiLang: Core.I18n.lang
     readonly property bool _sysReady: Services.SystemInfo.isLaptop || true
     readonly property bool _audioReady: Services.AudioService.ready
     readonly property bool _mediaReady: Services.MediaService.hasPlayer
