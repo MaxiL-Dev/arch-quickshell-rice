@@ -12,7 +12,9 @@ Item {
     readonly property int satDiameter: Math.round(Config.islandHeight * uiScale)
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
     readonly property int activeSatDiameter: (Config.gameMode && !isActive) ? gameBarH : satDiameter
-    readonly property int vinylSize: Math.max(8, Math.floor(satDiameter * 0.64))
+    readonly property int satSize: satDiameter
+    readonly property int imgSize: Math.max(8, Math.floor(satSize * 0.66))
+    readonly property int vinylRadius: Math.max(3, Math.floor(imgSize / 2) - 1)
 
     property int maxPopupWidth: Math.round(396 * uiScale)
     property int maxPopupHeight: Math.round(206 * uiScale)
@@ -107,11 +109,6 @@ Item {
     IslandSurface {
         id: surface
 
-        readonly property int effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * root.uiScale), Math.round(height / 2))
-        readonly property int collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
-            ? Math.round(height / 2)
-            : Math.min(Math.round(height / 2), effectiveCollapsedRadius + (root.isHovered ? Math.round(3 * root.uiScale) : 0))
-
         // Anchored to parent's right edge so morphing expands smoothly leftward
         anchors.right: parent.right
         anchors.rightMargin: -(root.hoverExpand / 2 + root.hoverShiftX)
@@ -119,7 +116,7 @@ Item {
         width: Math.max(root.activeSatDiameter, root.width + root.hoverExpand)
         height: Math.max(root.activeSatDiameter, root.height + root.hoverExpand)
         swellMode: !root.isActive
-        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : collapsedRadius
+        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : Math.round(Math.min(width, height) / 2)
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
@@ -133,6 +130,7 @@ Item {
             width: Math.max(18, root.gameBarH - Math.round(4 * root.uiScale))
             height: width
             radius: width / 2
+            antialiasing: true
             color: Theme.colors.surface
             opacity: (Config.gameMode && !root.isActive && satMouse.containsMouse) ? 1.0 : 0.0
             visible: opacity > 0.01
@@ -146,10 +144,10 @@ Item {
         Item {
             id: contentGroup
             anchors.centerIn: parent
-            width: root.satDiameter
-            height: root.satDiameter
+            width: root.satSize
+            height: root.satSize
             scale: (Config.gameMode && !root.isActive)
-                ? ((root.gameBarH / Math.max(1, root.satDiameter)) * Config.gameModeIconScale)
+                ? ((root.gameBarH / Math.max(1, root.satSize)) * Config.gameModeIconScale)
                 : (root.isHovered ? 1.14 : 1.0)
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
@@ -173,14 +171,14 @@ Item {
                 }
             }
 
-            // Proportional spinning vinyl cover art (diagonal ~0.905 * satDiameter < satDiameter)
+            // Proportional spinning vinyl cover art (diagonal ~0.933 * satSize < satSize)
             Image {
                 id: satVinylImg
                 anchors.centerIn: parent
-                width: root.vinylSize
-                height: root.vinylSize
+                width: root.imgSize
+                height: root.imgSize
                 source: (Config.showVinylCover && root.hasValidArt) ? root.artUrl : ""
-                sourceSize: Qt.size(Math.max(44, root.vinylSize * 2), Math.max(44, root.vinylSize * 2))
+                sourceSize: Qt.size(Math.max(44, root.imgSize * 2), Math.max(44, root.imgSize * 2))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
@@ -206,7 +204,7 @@ Item {
                 }
             }
 
-            // Dynamic evenodd OLED black mask cutting a clean circular vinyl window at any satellite size
+            // Circular annulus mask (#000000 ring + center spindle dot, 100% transparent outside circle)
             Canvas {
                 id: vinylMask
                 anchors.fill: parent
@@ -214,12 +212,14 @@ Item {
                 visible: satVinylImg.visible
                 opacity: satVinylImg.opacity
 
-                readonly property int cutSize: root.vinylSize
+                readonly property int satDim: root.satSize
+                readonly property int holeRadius: root.vinylRadius
 
                 Component.onCompleted: requestPaint()
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
-                onCutSizeChanged: requestPaint()
+                onSatDimChanged: requestPaint()
+                onHoleRadiusChanged: requestPaint()
                 onVisibleChanged: if (visible) requestPaint()
 
                 onPaint: {
@@ -229,28 +229,25 @@ Item {
 
                     const cx = width / 2
                     const cy = height / 2
-                    const holeR = Math.max(4, Math.min(Math.min(width, height) / 2 - 1, cutSize / 2))
+                    const outerR = Math.min(width, height) / 2
+                    const innerR = Math.max(3, Math.min(outerR - 1, holeRadius))
+                    const ringW = Math.max(1, outerR - innerR)
+                    const midR = innerR + ringW / 2
 
+                    // Circular annulus ring (transparent center window + transparent exterior)
                     ctx.beginPath()
-                    ctx.rect(0, 0, width, height)
-                    ctx.moveTo(cx + holeR, cy)
-                    ctx.arc(cx, cy, holeR, 0, Math.PI * 2, true)
-                    ctx.fillStyle = "#000000"
-                    ctx.fill("evenodd")
-                }
-            }
+                    ctx.arc(cx, cy, midR, 0, Math.PI * 2, false)
+                    ctx.lineWidth = ringW
+                    ctx.strokeStyle = "#000000"
+                    ctx.stroke()
 
-            // Center vinyl spindle hole dot
-            Rectangle {
-                anchors.centerIn: parent
-                width: Math.max(4, Math.round(root.vinylSize * 0.22))
-                height: width
-                radius: width / 2
-                color: "#000000"
-                border.width: 1
-                border.color: "#33FFFFFF"
-                visible: satVinylImg.visible
-                opacity: satVinylImg.opacity
+                    // Center vinyl spindle dot
+                    const dotR = Math.max(2.5, satDim * 0.08)
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, dotR, 0, Math.PI * 2, false)
+                    ctx.fillStyle = "#000000"
+                    ctx.fill()
+                }
             }
 
             // Discreet music glyph when idle, vinyl disabled, no cover art, or loading failed

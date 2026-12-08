@@ -16,6 +16,7 @@ Rectangle {
     border.width: elevated ? 1 : 0
 
     radius: cornerRadius
+    antialiasing: true
     topLeftRadius: topFlat ? 0 : radius
     topRightRadius: topFlat ? 0 : radius
     bottomLeftRadius: radius

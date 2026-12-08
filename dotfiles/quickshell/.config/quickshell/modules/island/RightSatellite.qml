@@ -440,10 +440,6 @@ FocusScope {
         id: surface
         readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? (root.satDiameter + Math.round(8 * root.uiScale)) : root.activeSatDiameter)
         readonly property int targetH: root.isActive ? root.maxPopupHeight : (root.isHovered ? (root.satDiameter + Math.round(8 * root.uiScale)) : root.activeSatDiameter)
-        readonly property int effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * root.uiScale), Math.round(height / 2))
-        readonly property int collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
-            ? Math.round(height / 2)
-            : Math.min(Math.round(height / 2), effectiveCollapsedRadius + (root.isHovered ? Math.round(3 * root.uiScale) : 0))
 
         z: 2
         x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
@@ -454,7 +450,7 @@ FocusScope {
         animDuration: root.isActive
             ? (Config.reducedMotion ? 100 : 260)
             : (Config.reducedMotion ? 80 : 220)
-        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : collapsedRadius
+        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : Math.round(Math.min(width, height) / 2)
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
@@ -468,6 +464,7 @@ FocusScope {
             width: Math.max(18, root.gameBarH - Math.round(4 * root.uiScale))
             height: width
             radius: width / 2
+            antialiasing: true
             color: Theme.colors.surface
             opacity: (Config.gameMode && !root.isActive && satMouse.containsMouse) ? 1.0 : 0.0
             visible: opacity > 0.01
