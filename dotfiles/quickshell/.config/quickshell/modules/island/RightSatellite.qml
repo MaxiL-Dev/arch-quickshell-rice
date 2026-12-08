@@ -12,9 +12,12 @@ FocusScope {
     signal lockRequested()
 
     readonly property real uiScale: Config.islandScale
-    readonly property int satDiameter: Math.round(Config.islandHeight * uiScale)
+    readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
-    readonly property int activeSatDiameter: (Config.gameMode && !isActive) ? gameBarH : satDiameter
+    readonly property int satSize: (Config.gameMode && !isActive) ? gameBarH : effectiveHeight
+    readonly property int visualDiam: (Config.gameMode && !isActive)
+        ? Math.max(14, Math.floor((gameBarH - 2) * Config.gameModeIconScale))
+        : effectiveHeight
 
     property int screenWidth: 1280
     property int screenHeight: 900
@@ -71,10 +74,10 @@ FocusScope {
     opacity: shouldShow ? 1.0 : 0.0
     visible: opacity > 0.01
     enabled: shouldShow
-    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : activeSatDiameter) : 0
+    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : satSize) : 0
     implicitHeight: isActive
         ? maxPopupHeight
-        : (Config.gameMode ? gameBarH : Math.max(Math.round(49 * uiScale), satDiameter + (Config.notchMode ? Math.round(10 * uiScale) : Math.round(15 * uiScale))))
+        : (Config.gameMode ? gameBarH : Math.max(Math.round(49 * uiScale), effectiveHeight + (Config.notchMode ? Math.round(10 * uiScale) : Math.round(15 * uiScale))))
     clip: false
 
     Connections {
@@ -438,8 +441,8 @@ FocusScope {
 
     IslandSurface {
         id: surface
-        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? (root.satDiameter + Math.round(8 * root.uiScale)) : root.activeSatDiameter)
-        readonly property int targetH: root.isActive ? root.maxPopupHeight : (root.isHovered ? (root.satDiameter + Math.round(8 * root.uiScale)) : root.activeSatDiameter)
+        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? (root.effectiveHeight + Math.round(8 * root.uiScale)) : root.satSize)
+        readonly property int targetH: root.isActive ? root.maxPopupHeight : (root.isHovered ? (root.effectiveHeight + Math.round(8 * root.uiScale)) : root.satSize)
 
         z: 2
         x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
@@ -450,20 +453,20 @@ FocusScope {
         animDuration: root.isActive
             ? (Config.reducedMotion ? 100 : 260)
             : (Config.reducedMotion ? 80 : 220)
-        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : Math.round(Math.min(width, height) / 2)
+        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : (Math.min(width, height) / 2.0)
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
         border.color: "transparent"
         color: (Config.gameMode && !root.isActive) ? "transparent" : Theme.bgAlpha
-        clip: true
+        clip: root.isActive || width > (root.effectiveHeight + Math.round(10 * root.uiScale))
 
         // Subtle circular hover indicator when integrated inside the Game Mode bar
         Rectangle {
             anchors.centerIn: parent
-            width: Math.max(18, root.gameBarH - Math.round(4 * root.uiScale))
+            width: Math.max(16, root.gameBarH - Math.round(4 * root.uiScale))
             height: width
-            radius: width / 2
+            radius: width / 2.0
             antialiasing: true
             color: Theme.colors.surface
             opacity: (Config.gameMode && !root.isActive && satMouse.containsMouse) ? 1.0 : 0.0
@@ -485,15 +488,13 @@ FocusScope {
             }
         }
 
-        // Fixed-size group scaled smoothly without triggering Canvas repaints on hover or resize
+        // Proportional status group scaled cleanly to visualDiam (no fractional Canvas blur)
         Item {
             id: contentGroup
             anchors.centerIn: parent
-            width: 34
-            height: 34
-            scale: (Config.gameMode && !root.isActive)
-                ? ((root.gameBarH / 34.0) * Config.gameModeIconScale)
-                : ((root.satDiameter / 34.0) * (root.isHovered ? 1.18 : 1.0))
+            width: root.visualDiam
+            height: root.visualDiam
+            scale: (!Config.gameMode && root.isHovered) ? 1.16 : 1.0
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -506,12 +507,8 @@ FocusScope {
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: Config.gameMode
-                        ? (Config.reducedMotion ? 120 : 420)
-                        : (Config.reducedMotion ? 100 : 360)
-                    easing.type: Config.gameMode
-                        ? Easing.OutQuint
-                        : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
+                    duration: Config.reducedMotion ? 100 : 360
+                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
                     easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                 }
             }
@@ -520,12 +517,17 @@ FocusScope {
             Canvas {
                 id: ringCanvas
                 anchors.centerIn: parent
-                width: 34
-                height: 34
+                width: root.visualDiam + 4
+                height: root.visualDiam + 4
                 antialiasing: true
                 visible: Config.showStatusIcons
 
+                readonly property int ringDiam: root.visualDiam
+
                 Component.onCompleted: requestPaint()
+                onRingDiamChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
                 onVisibleChanged: if (visible) requestPaint()
 
                 Connections {
@@ -543,10 +545,13 @@ FocusScope {
                     const ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
 
-                    const lw = 2
-                    const cx = width / 2
-                    const cy = height / 2
-                    const radius = Math.min(width, height) / 2 - 3 - lw / 2
+                    const d = ringDiam
+                    if (d <= 4) return
+                    const lw = Math.max(1.5, d * 0.065)
+                    const cx = width / 2.0
+                    const cy = height / 2.0
+                    const maxSafeR = (d / 2.0) - 2.0 - (lw / 2.0)
+                    const radius = Math.min(d * 0.36, maxSafeR)
                     if (radius <= 0) return
 
                     ctx.lineWidth = lw
@@ -602,12 +607,12 @@ FocusScope {
                 }
             }
 
-            // Centered 3-arc Wi-Fi icon reflecting signal strength (software-safe Canvas)
+            // Centered 3-arc Wi-Fi icon reflecting signal strength (proportional to visualDiam)
             WifiArcIcon {
                 id: wifiCanvas
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                width: Math.max(9, Math.round(root.visualDiam * 0.36))
+                height: width
                 visible: Config.showStatusIcons
                 bars: root.wifiBars
                 activeColor: Theme.fg
@@ -621,7 +626,7 @@ FocusScope {
                 visible: !Config.showStatusIcons
                 text: "󰀻"
                 font.family: Theme.iconFontFamily
-                font.pixelSize: 13
+                font.pixelSize: Math.max(10, Math.round(root.visualDiam * 0.38))
                 font.italic: false
                 color: root.isHovered ? Theme.fg : Theme.fgMuted
             }
@@ -676,8 +681,8 @@ FocusScope {
         id: satMouse
         x: (parent.width - width) / 2
         y: 0
-        width: Config.gameMode ? Math.max(24, root.gameBarH + 6) : Math.max(44, root.satDiameter + Math.round(10 * root.uiScale))
-        height: Config.gameMode ? root.gameBarH : Math.max(49, root.satDiameter + (Config.notchMode ? Math.round(10 * root.uiScale) : Math.round(15 * root.uiScale)))
+        width: Config.gameMode ? Math.max(24, root.gameBarH + 6) : Math.max(44, root.effectiveHeight + Math.round(10 * root.uiScale))
+        height: Config.gameMode ? root.gameBarH : Math.max(49, root.effectiveHeight + (Config.notchMode ? Math.round(10 * root.uiScale) : Math.round(15 * root.uiScale)))
         z: 10
         hoverEnabled: true
         visible: !root.isActive && root.shouldShow

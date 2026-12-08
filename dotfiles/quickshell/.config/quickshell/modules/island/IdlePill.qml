@@ -42,7 +42,8 @@ Item {
         anchors.centerIn: parent
         width: Math.max(48, Math.round(clockText.implicitWidth * Config.gameModeIconScale + 18 * root.uiScale))
         height: Math.max(16, root.gameBarH - Math.round(4 * root.uiScale))
-        radius: Math.round(height / 2)
+        radius: height / 2.0
+        antialiasing: true
         color: Theme.colors.surface
         opacity: (Config.gameMode && root.isGameBarHovered) ? 1.0 : 0.0
         visible: opacity > 0.01

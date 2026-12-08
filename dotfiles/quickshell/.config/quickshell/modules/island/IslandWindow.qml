@@ -400,7 +400,7 @@ Scope {
                             ? 0
                             : (Config.gameMode && screenScope.isExpandedHere
                                 ? Math.max(0, maxBottom - (screenScope.gameBarH + 2) + 12)
-                                : Math.max(maxBottom, screenScope.effectiveHeight + Math.round(22 * screenScope.uiScale)))
+                                : Math.max(maxBottom + 8, screenScope.effectiveHeight + Math.round(22 * screenScope.uiScale)))
                     }
 
                     Item {
@@ -522,10 +522,10 @@ Scope {
 
                                 readonly property int targetW: screenScope.targetWidthFor(screenScope.stageModeHere)
                                 readonly property int targetH: screenScope.targetHeightFor(screenScope.stageModeHere)
-                                readonly property int effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * screenScope.uiScale), Math.round(targetH / 2))
-                                readonly property int collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
-                                    ? Math.round(targetH / 2)
-                                    : Math.min(Math.round(targetH / 2), effectiveCollapsedRadius + (screenScope.isIdleHovered ? Math.round(3 * screenScope.uiScale) : 0))
+                                readonly property real effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * screenScope.uiScale), targetH / 2.0)
+                                readonly property real collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
+                                    ? (targetH / 2.0)
+                                    : Math.min(targetH / 2.0, effectiveCollapsedRadius + (screenScope.isIdleHovered ? Math.round(3 * screenScope.uiScale) : 0))
 
                                 x: 0
                                 y: (screenScope.isIdleHovered && !Config.notchMode) ? Math.round(5 * screenScope.uiScale) : 0
@@ -553,7 +553,7 @@ Scope {
                                     && screenScope.stageModeHere !== "themePicker"
                                     && screenScope.stageModeHere !== "toast"
                                     && screenScope.stageModeHere !== "polkit"
-                                clip: true
+                                clip: screenScope.isStageExpandedHere || width > (screenScope.effectiveCollapsedWidth + Math.round(24 * screenScope.uiScale))
 
                                 Behavior on y {
                                     NumberAnimation {

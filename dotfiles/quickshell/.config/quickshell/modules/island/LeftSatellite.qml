@@ -9,12 +9,12 @@ Item {
     id: root
 
     readonly property real uiScale: Config.islandScale
-    readonly property int satDiameter: Math.round(Config.islandHeight * uiScale)
+    readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
-    readonly property int activeSatDiameter: (Config.gameMode && !isActive) ? gameBarH : satDiameter
-    readonly property int satSize: satDiameter
-    readonly property int imgSize: Math.max(8, Math.floor(satSize * 0.66))
-    readonly property int vinylRadius: Math.max(3, Math.floor(imgSize / 2) - 1)
+    readonly property int satSize: (Config.gameMode && !isActive) ? gameBarH : effectiveHeight
+    readonly property int visualDiam: (Config.gameMode && !isActive)
+        ? Math.max(12, Math.floor((gameBarH - 2) * Config.gameModeIconScale))
+        : effectiveHeight
 
     property int maxPopupWidth: Math.round(396 * uiScale)
     property int maxPopupHeight: Math.round(206 * uiScale)
@@ -24,14 +24,14 @@ Item {
     readonly property bool isPlaying: Services.MediaService.isPlaying
     readonly property string artUrl: Services.MediaService.artUrl
     readonly property bool hasValidArt: Services.MediaService.hasActivePlayer && artUrl !== ""
-    readonly property bool vinylReady: Config.showVinylCover && hasValidArt && satVinylImg.status === Image.Ready
+    readonly property bool vinylReady: Config.showVinylCover && hasValidArt && satVinylImg.status === Image.Ready && vinylCanvas.artDrawn
 
     readonly property bool isActive: activeOnScreen
     readonly property bool isHovered: Config.stageLiftOnHover
         && !isActive
         && !Config.gameMode
         && root.shouldShow
-        && root.width <= (satDiameter + Math.round(10 * uiScale))
+        && root.width <= (effectiveHeight + Math.round(10 * uiScale))
         && satMouse.containsMouse
     readonly property bool shouldShow: Config.showLeftSatellite || isActive
 
@@ -42,8 +42,8 @@ Item {
     opacity: shouldShow ? 1.0 : 0.0
     visible: opacity > 0.01
     enabled: shouldShow
-    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : activeSatDiameter) : 0
-    implicitHeight: isActive ? maxPopupHeight : activeSatDiameter
+    implicitWidth: shouldShow ? (isActive ? maxPopupWidth : satSize) : 0
+    implicitHeight: isActive ? maxPopupHeight : satSize
     clip: false
 
     Connections {
@@ -113,23 +113,23 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: -(root.hoverExpand / 2 + root.hoverShiftX)
         y: root.isActive ? 0 : root.hoverDropY
-        width: Math.max(root.activeSatDiameter, root.width + root.hoverExpand)
-        height: Math.max(root.activeSatDiameter, root.height + root.hoverExpand)
+        width: Math.max(root.satSize, root.width + root.hoverExpand)
+        height: Math.max(root.satSize, root.height + root.hoverExpand)
         swellMode: !root.isActive
-        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : Math.round(Math.min(width, height) / 2)
+        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : (Math.min(width, height) / 2.0)
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
         border.color: "transparent"
         color: (Config.gameMode && !root.isActive) ? "transparent" : Theme.bgAlpha
-        clip: true
+        clip: root.isActive || width > (root.effectiveHeight + Math.round(10 * root.uiScale))
 
         // Subtle circular hover indicator when integrated inside the Game Mode bar
         Rectangle {
             anchors.centerIn: parent
-            width: Math.max(18, root.gameBarH - Math.round(4 * root.uiScale))
+            width: Math.max(16, root.gameBarH - Math.round(4 * root.uiScale))
             height: width
-            radius: width / 2
+            radius: width / 2.0
             antialiasing: true
             color: Theme.colors.surface
             opacity: (Config.gameMode && !root.isActive && satMouse.containsMouse) ? 1.0 : 0.0
@@ -144,11 +144,9 @@ Item {
         Item {
             id: contentGroup
             anchors.centerIn: parent
-            width: root.satSize
-            height: root.satSize
-            scale: (Config.gameMode && !root.isActive)
-                ? ((root.gameBarH / Math.max(1, root.satSize)) * Config.gameModeIconScale)
-                : (root.isHovered ? 1.14 : 1.0)
+            width: root.visualDiam
+            height: root.visualDiam
+            scale: (!Config.gameMode && root.isHovered) ? 1.14 : 1.0
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -161,30 +159,134 @@ Item {
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: Config.gameMode
-                        ? (Config.reducedMotion ? 120 : 420)
-                        : (Config.reducedMotion ? 100 : 360)
-                    easing.type: Config.gameMode
-                        ? Easing.OutQuint
-                        : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
+                    duration: Config.reducedMotion ? 100 : 360
+                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
                     easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                 }
             }
 
-            // Proportional spinning vinyl cover art (diagonal ~0.933 * satSize < satSize)
+            // Auxiliary hidden image loader for HTTP/HTTPS & local album art
             Image {
                 id: satVinylImg
-                anchors.centerIn: parent
-                width: root.imgSize
-                height: root.imgSize
+                visible: false
                 source: (Config.showVinylCover && root.hasValidArt) ? root.artUrl : ""
-                sourceSize: Qt.size(Math.max(44, root.imgSize * 2), Math.max(44, root.imgSize * 2))
-                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(Math.max(48, Math.ceil(root.visualDiam * 2)), Math.max(48, Math.ceil(root.visualDiam * 2)))
                 asynchronous: true
-                smooth: true
                 cache: false
+                onStatusChanged: {
+                    if (status === Image.Ready) {
+                        vinylCanvas.syncCover()
+                    } else if (status === Image.Error || status === Image.Null) {
+                        vinylCanvas.clearCover()
+                    }
+                }
+                onSourceChanged: vinylCanvas.syncCover()
+            }
+
+            // Pre-rendered circular vinyl Canvas (~82% cover diameter, 4px transparent safety padding, rotated whole)
+            Canvas {
+                id: vinylCanvas
+                anchors.centerIn: parent
+                width: root.visualDiam + 8
+                height: root.visualDiam + 8
+                antialiasing: true
+                smooth: true
                 opacity: root.vinylReady ? 1.0 : 0.0
                 visible: opacity > 0.01
+
+                readonly property int satDim: root.visualDiam
+                property bool artDrawn: false
+                property string _loadedArtUrl: ""
+
+                function clearCover() {
+                    if (_loadedArtUrl !== "") {
+                        unloadImage(_loadedArtUrl)
+                        _loadedArtUrl = ""
+                    }
+                    artDrawn = false
+                    requestPaint()
+                }
+
+                function syncCover() {
+                    const targetUrl = (Config.showVinylCover && root.hasValidArt) ? root.artUrl : ""
+                    if (_loadedArtUrl !== "" && _loadedArtUrl !== targetUrl) {
+                        unloadImage(_loadedArtUrl)
+                        _loadedArtUrl = ""
+                    }
+                    if (targetUrl === "") {
+                        artDrawn = false
+                        requestPaint()
+                        return
+                    }
+                    if (isImageLoaded(targetUrl)) {
+                        _loadedArtUrl = targetUrl
+                        requestPaint()
+                    } else {
+                        artDrawn = false
+                        _loadedArtUrl = targetUrl
+                        loadImage(targetUrl)
+                    }
+                }
+
+                Component.onCompleted: syncCover()
+                Component.onDestruction: {
+                    if (_loadedArtUrl !== "") {
+                        unloadImage(_loadedArtUrl)
+                        _loadedArtUrl = ""
+                    }
+                }
+                onImageLoaded: requestPaint()
+                onSatDimChanged: requestPaint()
+                onVisibleChanged: if (visible && !artDrawn) syncCover()
+
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+
+                    const targetUrl = (Config.showVinylCover && root.hasValidArt) ? root.artUrl : ""
+                    if (targetUrl === "" || satVinylImg.status !== Image.Ready || !isImageLoaded(targetUrl) || satDim <= 0) {
+                        artDrawn = false
+                        return
+                    }
+
+                    const cx = width / 2.0
+                    const cy = height / 2.0
+                    const coverRadius = (satDim * 0.82) / 2.0
+                    if (coverRadius <= 1) {
+                        artDrawn = false
+                        return
+                    }
+
+                    ctx.save()
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, coverRadius, 0, Math.PI * 2, false)
+                    ctx.clip()
+
+                    const d = coverRadius * 2.0
+                    const iw = satVinylImg.implicitWidth > 0 ? satVinylImg.implicitWidth : d
+                    const ih = satVinylImg.implicitHeight > 0 ? satVinylImg.implicitHeight : d
+                    const scale = Math.max(d / iw, d / ih)
+                    const dw = iw * scale
+                    const dh = ih * scale
+                    ctx.drawImage(targetUrl, cx - dw / 2.0, cy - dh / 2.0, dw, dh)
+                    ctx.restore()
+
+                    // Smooth anti-aliased vinyl rim over the ctx.clip() edge
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, coverRadius, 0, Math.PI * 2, false)
+                    ctx.lineWidth = 1.6
+                    ctx.strokeStyle = "#000000"
+                    ctx.stroke()
+
+                    // Discrete center vinyl spindle hole
+                    const holeR = Math.max(2.5, satDim * 0.11)
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, holeR, 0, Math.PI * 2, false)
+                    ctx.fillStyle = "#000000"
+                    ctx.fill()
+
+                    artDrawn = true
+                }
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -204,52 +306,6 @@ Item {
                 }
             }
 
-            // Circular annulus mask (#000000 ring + center spindle dot, 100% transparent outside circle)
-            Canvas {
-                id: vinylMask
-                anchors.fill: parent
-                antialiasing: true
-                visible: satVinylImg.visible
-                opacity: satVinylImg.opacity
-
-                readonly property int satDim: root.satSize
-                readonly property int holeRadius: root.vinylRadius
-
-                Component.onCompleted: requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-                onSatDimChanged: requestPaint()
-                onHoleRadiusChanged: requestPaint()
-                onVisibleChanged: if (visible) requestPaint()
-
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    if (width <= 0 || height <= 0) return
-
-                    const cx = width / 2
-                    const cy = height / 2
-                    const outerR = Math.min(width, height) / 2
-                    const innerR = Math.max(3, Math.min(outerR - 1, holeRadius))
-                    const ringW = Math.max(1, outerR - innerR)
-                    const midR = innerR + ringW / 2
-
-                    // Circular annulus ring (transparent center window + transparent exterior)
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, midR, 0, Math.PI * 2, false)
-                    ctx.lineWidth = ringW
-                    ctx.strokeStyle = "#000000"
-                    ctx.stroke()
-
-                    // Center vinyl spindle dot
-                    const dotR = Math.max(2.5, satDim * 0.08)
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, dotR, 0, Math.PI * 2, false)
-                    ctx.fillStyle = "#000000"
-                    ctx.fill()
-                }
-            }
-
             // Discreet music glyph when idle, vinyl disabled, no cover art, or loading failed
             Text {
                 anchors.centerIn: parent
@@ -258,7 +314,7 @@ Item {
                 text: "󰎈"
                 font.family: Theme.iconFontFamily
                 font.italic: false
-                font.pixelSize: Math.max(10, Math.round(root.satDiameter * 0.38))
+                font.pixelSize: Math.max(10, Math.round(root.visualDiam * 0.38))
                 color: root.hasMedia ? Theme.fg : Theme.fgMuted
 
                 Behavior on opacity {
@@ -301,8 +357,8 @@ Item {
         id: satMouse
         x: (parent.width - width) / 2
         y: 0
-        width: Config.gameMode ? Math.max(24, root.gameBarH + 6) : Math.max(44, root.satDiameter + Math.round(10 * root.uiScale))
-        height: Config.gameMode ? root.gameBarH : Math.max(49, root.satDiameter + (Config.notchMode ? Math.round(10 * root.uiScale) : Math.round(15 * root.uiScale)))
+        width: Config.gameMode ? Math.max(24, root.gameBarH + 6) : Math.max(44, root.effectiveHeight + Math.round(10 * root.uiScale))
+        height: Config.gameMode ? root.gameBarH : Math.max(49, root.effectiveHeight + (Config.notchMode ? Math.round(10 * root.uiScale) : Math.round(15 * root.uiScale)))
         z: 10
         hoverEnabled: true
         visible: !root.isActive && root.shouldShow

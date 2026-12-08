@@ -7,7 +7,7 @@ Rectangle {
     property bool topFlat: false
     property bool elevated: false
     property bool swellMode: false
-    property int cornerRadius: Theme.radiusLg
+    property real cornerRadius: Theme.radiusLg
     property int animDuration: -1
 
     color: Theme.bgAlpha
