@@ -30,12 +30,8 @@ Item {
         Math.ceil(clockText.implicitWidth * Config.gameModeIconScale) + Math.round(24 * uiScale)
     )
 
-    implicitWidth: Config.gameMode
-        ? gameClockWidth
-        : (isIdleHovered ? (effectiveWidth + Math.round(20 * uiScale)) : effectiveWidth)
-    implicitHeight: Config.gameMode
-        ? gameBarH
-        : (isIdleHovered ? (effectiveHeight + Math.round(10 * uiScale)) : effectiveHeight)
+    implicitWidth: Config.gameMode ? gameClockWidth : effectiveWidth
+    implicitHeight: Config.gameMode ? gameBarH : effectiveHeight
 
     // Subtle hover pill when integrated inside the Game Mode bar
     Rectangle {
@@ -50,7 +46,7 @@ Item {
 
         Behavior on opacity {
             enabled: !Config.reducedMotion
-            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
         }
     }
 
@@ -68,14 +64,6 @@ Item {
             : Math.round(Config.clockFontSize * root.uiScale)
         font.weight: root.fontWeightValue
         color: Theme.fg
-        scale: Config.gameMode ? Config.gameModeIconScale : (root.isIdleHovered ? 1.12 : 1.0)
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Config.reducedMotion ? 100 : 360
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-            }
-        }
+        scale: Config.gameMode ? Config.gameModeIconScale : 1.0
     }
 }

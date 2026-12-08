@@ -186,9 +186,7 @@ Scope {
                 case "toast":
                     return Math.round(Config.notifToastWidth * uiScale)
                 default:
-                    return Config.gameMode
-                        ? gameClockW
-                        : (isIdleHovered ? (effectiveCollapsedWidth + Math.round(20 * uiScale)) : effectiveCollapsedWidth)
+                    return Config.gameMode ? gameClockW : effectiveCollapsedWidth
                 }
             }
 
@@ -222,9 +220,7 @@ Scope {
                 case "toast":
                     return Math.round(toastView.desiredHeight * uiScale)
                 default:
-                    return Config.gameMode
-                        ? gameBarH
-                        : (isIdleHovered ? (effectiveHeight + Math.round(10 * uiScale)) : effectiveHeight)
+                    return Config.gameMode ? gameBarH : effectiveHeight
                 }
             }
 
@@ -411,9 +407,7 @@ Scope {
                         readonly property int topOffset: Math.round((Config.notchMode ? 0 : Config.islandTopGap) * (1.0 - screenScope.gameProgress))
                         readonly property real centerClockX: (islandCluster.width - screenScope.animatedGameClockW) / 2
                         readonly property real gameSatGap: Math.round(Config.gameModeClusterGap * screenScope.uiScale)
-                        property real satGap: screenScope.isIdleHovered
-                            ? Math.round((Config.islandSatelliteGap + 4) * screenScope.uiScale)
-                            : Math.round(Config.islandSatelliteGap * screenScope.uiScale)
+                        property real satGap: Math.round(Config.islandSatelliteGap * screenScope.uiScale)
 
                         readonly property real baseStageX: (islandCluster.width - stageSlot.width) / 2
                         readonly property real baseRightNormalX: baseStageX + stageSlot.width + satGap
@@ -522,13 +516,23 @@ Scope {
 
                                 readonly property int targetW: screenScope.targetWidthFor(screenScope.stageModeHere)
                                 readonly property int targetH: screenScope.targetHeightFor(screenScope.stageModeHere)
-                                readonly property real effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * screenScope.uiScale), targetH / 2.0)
-                                readonly property real collapsedRadius: Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
-                                    ? (targetH / 2.0)
-                                    : Math.min(targetH / 2.0, effectiveCollapsedRadius + (screenScope.isIdleHovered ? Math.round(3 * screenScope.uiScale) : 0))
+                                readonly property real effectiveCollapsedRadius: Math.min(Math.round(Config.islandCollapsedRadius * screenScope.uiScale), screenScope.effectiveHeight / 2.0)
+                                readonly property real collapsedRadius: Config.gameMode
+                                    ? 0
+                                    : (Config.islandCollapsedRadius >= Math.floor(Config.islandHeight / 2)
+                                        ? (screenScope.effectiveHeight / 2.0)
+                                        : effectiveCollapsedRadius)
+                                readonly property real expandedRadius: Math.round(Config.islandExpandedRadius * screenScope.uiScale)
+                                readonly property real collapsedMinDim: Config.gameMode ? screenScope.gameBarH : screenScope.effectiveHeight
+                                readonly property real morphT: Math.max(0.0, Math.min(1.0, (Math.min(width, height) - collapsedMinDim) / Math.max(1.0, 12.0 * screenScope.uiScale)))
+                                readonly property bool hoverScaleActive: Config.stageLiftOnHover
+                                    && !screenScope.isExpandedHere
+                                    && Core.ShellState.activeMode === "idle"
+                                    && idleHoverArea.containsMouse
+                                    && (Config.gameMode || width <= (screenScope.effectiveCollapsedWidth + Math.round(10 * screenScope.uiScale)))
 
                                 x: 0
-                                y: (screenScope.isIdleHovered && !Config.notchMode) ? Math.round(5 * screenScope.uiScale) : 0
+                                y: 0
                                 width: implicitWidth
                                 height: implicitHeight
                                 implicitWidth: Math.min(targetW, Math.max(Math.round(76 * screenScope.uiScale), (screenScope.modelData.width || 1280) - 120))
@@ -538,11 +542,10 @@ Scope {
                                 swellMode: !screenScope.isStageExpandedHere
                                 cornerRadius: {
                                     if (screenScope.stageModeHere === "toast") {
-                                        return Math.min(Math.round(Config.islandExpandedRadius * screenScope.uiScale), Math.round(targetH / 2))
+                                        return Math.min(expandedRadius, height / 2.0)
                                     }
-                                    if (screenScope.isStageExpandedHere) return Math.round(Config.islandExpandedRadius * screenScope.uiScale)
-                                    if (Config.gameMode) return 0
-                                    return collapsedRadius
+                                    if (Config.gameMode && !screenScope.isStageExpandedHere) return 0
+                                    return collapsedRadius + (expandedRadius - collapsedRadius) * morphT
                                 }
                                 elevated: screenScope.isStageExpandedHere
                                     && screenScope.stageModeHere !== "clockWeek"
@@ -554,14 +557,15 @@ Scope {
                                     && screenScope.stageModeHere !== "toast"
                                     && screenScope.stageModeHere !== "polkit"
                                 clip: screenScope.isStageExpandedHere || width > (screenScope.effectiveCollapsedWidth + Math.round(24 * screenScope.uiScale))
+                                transformOrigin: (Config.gameMode && !screenScope.isStageExpandedHere)
+                                    ? Item.Center
+                                    : ((Config.notchMode || Config.islandTopGap < 2) ? Item.Top : Item.Center)
+                                scale: hoverScaleActive ? 1.06 : 1.0
 
-                                Behavior on y {
+                                Behavior on scale {
                                     NumberAnimation {
-                                        duration: !screenScope.isStageExpandedHere
-                                            ? (Config.reducedMotion ? 100 : 360)
-                                            : (Config.reducedMotion ? 120 : 420)
-                                        easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                        duration: Config.reducedMotion ? 80 : 160
+                                        easing.type: Easing.OutCubic
                                     }
                                 }
 
@@ -589,7 +593,7 @@ Scope {
                                     id: idlePill
                                     anchors.fill: parent
                                     isIdleHovered: screenScope.isIdleHovered
-                                    isGameBarHovered: Config.gameMode && idleHoverArea.containsMouse
+                                    isGameBarHovered: Config.gameMode && !screenScope.isExpandedHere && Core.ShellState.activeMode === "idle" && idleHoverArea.containsMouse
                                     opacity: !screenScope.isStageExpandedHere ? 1.0 : 0.0
                                     visible: opacity > 0.01
                                     enabled: !screenScope.isStageExpandedHere

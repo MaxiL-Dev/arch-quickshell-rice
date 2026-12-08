@@ -55,7 +55,11 @@ FocusScope {
         : height
 
     readonly property bool isActive: activeOnScreen
-    readonly property bool isHovered: Config.stageLiftOnHover && !isActive && !Config.gameMode && shouldShow && satMouse.containsMouse
+    readonly property bool isHovered: Config.stageLiftOnHover
+        && !isActive
+        && shouldShow
+        && satMouse.containsMouse
+        && (Config.gameMode || width <= (effectiveHeight + Math.round(10 * uiScale)))
     readonly property bool isLaptop: Services.SystemInfo.isLaptop
     readonly property int batteryPercent: Services.SystemInfo.batteryPercent
     property real animatedBatteryPercent: batteryPercent
@@ -65,7 +69,6 @@ FocusScope {
     property var visibleWorkspaces: []
     property bool _wsInitialized: false
     property string _wsSignature: ""
-    property real hoverOffsetX: isHovered ? Math.round(3 * uiScale) : 0
 
     function focusInput() {
         subCard.focusInput()
@@ -75,9 +78,7 @@ FocusScope {
     visible: opacity > 0.01
     enabled: shouldShow
     implicitWidth: shouldShow ? (isActive ? maxPopupWidth : satSize) : 0
-    implicitHeight: isActive
-        ? maxPopupHeight
-        : (Config.gameMode ? gameBarH : Math.max(Math.round(49 * uiScale), effectiveHeight + (Config.notchMode ? Math.round(10 * uiScale) : Math.round(15 * uiScale))))
+    implicitHeight: isActive ? maxPopupHeight : satSize
     clip: false
 
     Connections {
@@ -431,35 +432,40 @@ FocusScope {
         }
     }
 
-    Behavior on hoverOffsetX {
-        NumberAnimation {
-            duration: Config.reducedMotion ? 100 : 360
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-        }
-    }
-
     IslandSurface {
         id: surface
-        readonly property int targetW: root.isActive ? root.maxPopupWidth : (root.isHovered ? (root.effectiveHeight + Math.round(8 * root.uiScale)) : root.satSize)
-        readonly property int targetH: root.isActive ? root.maxPopupHeight : (root.isHovered ? (root.effectiveHeight + Math.round(8 * root.uiScale)) : root.satSize)
+
+        readonly property real collapsedR: root.satSize / 2.0
+        readonly property real expandedR: Math.round(Config.islandExpandedRadius * root.uiScale)
+        readonly property real morphT: Math.max(0.0, Math.min(1.0, (Math.min(width, height) - root.satSize) / Math.max(1.0, 12.0 * root.uiScale)))
 
         z: 2
-        x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
-        y: (root.isActive || Config.notchMode) ? 0 : (root.isHovered ? Math.round(5 * root.uiScale) : 0)
-        width: root.isActive ? parent.width : targetW
-        height: root.isActive ? parent.height : targetH
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
         swellMode: !root.isActive
         animDuration: root.isActive
             ? (Config.reducedMotion ? 100 : 260)
             : (Config.reducedMotion ? 80 : 220)
-        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : (Math.min(width, height) / 2.0)
+        cornerRadius: collapsedR + (expandedR - collapsedR) * morphT
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
         border.color: "transparent"
         color: (Config.gameMode && !root.isActive) ? "transparent" : Theme.bgAlpha
         clip: root.isActive || width > (root.effectiveHeight + Math.round(10 * root.uiScale))
+        transformOrigin: (Config.gameMode && !root.isActive)
+            ? Item.Center
+            : ((Config.notchMode || Config.islandTopGap < 2) ? Item.Top : Item.Center)
+        scale: root.isHovered ? 1.06 : 1.0
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Config.reducedMotion ? 80 : 160
+                easing.type: Easing.OutCubic
+            }
+        }
 
         // Subtle circular hover indicator when integrated inside the Game Mode bar
         Rectangle {
@@ -474,17 +480,7 @@ FocusScope {
 
             Behavior on opacity {
                 enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
-            }
-        }
-
-        Behavior on y {
-            NumberAnimation {
-                duration: root.isActive
-                    ? (Config.reducedMotion ? 100 : 260)
-                    : (Config.reducedMotion ? 80 : 220)
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
             }
         }
 
@@ -494,7 +490,6 @@ FocusScope {
             anchors.centerIn: parent
             width: root.visualDiam
             height: root.visualDiam
-            scale: (!Config.gameMode && root.isHovered) ? 1.16 : 1.0
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -502,14 +497,6 @@ FocusScope {
                 NumberAnimation {
                     duration: Config.reducedMotion ? 80 : 220
                     easing.type: Easing.OutCubic
-                }
-            }
-
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Config.reducedMotion ? 100 : 360
-                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                 }
             }
 

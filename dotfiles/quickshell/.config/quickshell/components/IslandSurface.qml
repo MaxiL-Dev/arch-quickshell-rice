@@ -31,16 +31,4 @@ Rectangle {
         enabled: !Config.reducedMotion
         ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
     }
-
-    Behavior on radius {
-        NumberAnimation {
-            duration: root.animDuration >= 0
-                ? root.animDuration
-                : (root.swellMode
-                    ? (Config.reducedMotion ? 100 : 360)
-                    : (Config.reducedMotion ? 120 : 420))
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-        }
-    }
 }

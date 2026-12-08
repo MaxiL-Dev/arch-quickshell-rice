@@ -29,15 +29,10 @@ Item {
     readonly property bool isActive: activeOnScreen
     readonly property bool isHovered: Config.stageLiftOnHover
         && !isActive
-        && !Config.gameMode
         && root.shouldShow
-        && root.width <= (effectiveHeight + Math.round(10 * uiScale))
         && satMouse.containsMouse
+        && (Config.gameMode || root.width <= (effectiveHeight + Math.round(10 * uiScale)))
     readonly property bool shouldShow: Config.showLeftSatellite || isActive
-
-    property real hoverExpand: isHovered ? Math.round(8 * uiScale) : 0
-    property real hoverDropY: (isHovered && !Config.notchMode) ? Math.round(5 * uiScale) : 0
-    property real hoverShiftX: isHovered ? -Math.round(3 * uiScale) : 0
 
     opacity: shouldShow ? 1.0 : 0.0
     visible: opacity > 0.01
@@ -82,47 +77,37 @@ Item {
         }
     }
 
-    Behavior on hoverExpand {
-        NumberAnimation {
-            duration: Config.reducedMotion ? 100 : 360
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-        }
-    }
-
-    Behavior on hoverDropY {
-        NumberAnimation {
-            duration: Config.reducedMotion ? 100 : 360
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-        }
-    }
-
-    Behavior on hoverShiftX {
-        NumberAnimation {
-            duration: Config.reducedMotion ? 100 : 360
-            easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-        }
-    }
-
     IslandSurface {
         id: surface
 
+        readonly property real collapsedR: root.satSize / 2.0
+        readonly property real expandedR: Math.round(Config.islandExpandedRadius * root.uiScale)
+        readonly property real morphT: Math.max(0.0, Math.min(1.0, (Math.min(width, height) - root.satSize) / Math.max(1.0, 12.0 * root.uiScale)))
+
         // Anchored to parent's right edge so morphing expands smoothly leftward
         anchors.right: parent.right
-        anchors.rightMargin: -(root.hoverExpand / 2 + root.hoverShiftX)
-        y: root.isActive ? 0 : root.hoverDropY
-        width: Math.max(root.satSize, root.width + root.hoverExpand)
-        height: Math.max(root.satSize, root.height + root.hoverExpand)
+        y: 0
+        width: root.width
+        height: root.height
         swellMode: !root.isActive
-        cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : (Math.min(width, height) / 2.0)
+        cornerRadius: collapsedR + (expandedR - collapsedR) * morphT
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
         border.width: 0
         border.color: "transparent"
         color: (Config.gameMode && !root.isActive) ? "transparent" : Theme.bgAlpha
         clip: root.isActive || width > (root.effectiveHeight + Math.round(10 * root.uiScale))
+        transformOrigin: (Config.gameMode && !root.isActive)
+            ? Item.Center
+            : ((Config.notchMode || Config.islandTopGap < 2) ? Item.Top : Item.Center)
+        scale: root.isHovered ? 1.06 : 1.0
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Config.reducedMotion ? 80 : 160
+                easing.type: Easing.OutCubic
+            }
+        }
 
         // Subtle circular hover indicator when integrated inside the Game Mode bar
         Rectangle {
@@ -137,7 +122,7 @@ Item {
 
             Behavior on opacity {
                 enabled: !Config.reducedMotion
-                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
             }
         }
 
@@ -146,7 +131,6 @@ Item {
             anchors.centerIn: parent
             width: root.visualDiam
             height: root.visualDiam
-            scale: (!Config.gameMode && root.isHovered) ? 1.14 : 1.0
             opacity: root.isActive ? 0.0 : 1.0
             visible: opacity > 0.01
 
@@ -157,20 +141,12 @@ Item {
                 }
             }
 
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Config.reducedMotion ? 100 : 360
-                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-                }
-            }
-
-            // Auxiliary hidden image loader for HTTP/HTTPS & local album art
+            // Auxiliary hidden image loader for HTTP/HTTPS & local album art dimensions
             Image {
                 id: satVinylImg
                 visible: false
                 source: (Config.showVinylCover && root.hasValidArt) ? root.artUrl : ""
-                sourceSize: Qt.size(Math.max(48, Math.ceil(root.visualDiam * 2)), Math.max(48, Math.ceil(root.visualDiam * 2)))
+                sourceSize: Qt.size(Math.max(128, Math.ceil(root.visualDiam * 4)), Math.max(128, Math.ceil(root.visualDiam * 4)))
                 asynchronous: true
                 cache: false
                 onStatusChanged: {
@@ -183,12 +159,13 @@ Item {
                 onSourceChanged: vinylCanvas.syncCover()
             }
 
-            // Pre-rendered circular vinyl Canvas (~82% cover diameter, 4px transparent safety padding, rotated whole)
+            // Pre-rendered circular vinyl Canvas (~82% cover diameter, strictly centered spin axis)
             Canvas {
                 id: vinylCanvas
                 anchors.centerIn: parent
-                width: root.visualDiam + 8
-                height: root.visualDiam + 8
+                width: root.visualDiam
+                height: root.visualDiam
+                transformOrigin: Item.Center
                 antialiasing: true
                 smooth: true
                 opacity: root.vinylReady ? 1.0 : 0.0
@@ -237,6 +214,8 @@ Item {
                 }
                 onImageLoaded: requestPaint()
                 onSatDimChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
                 onVisibleChanged: if (visible && !artDrawn) syncCover()
 
                 onPaint: {
@@ -252,23 +231,30 @@ Item {
                     const cx = width / 2.0
                     const cy = height / 2.0
                     const coverRadius = (satDim * 0.82) / 2.0
+                    const coverDia = coverRadius * 2.0
                     if (coverRadius <= 1) {
                         artDrawn = false
                         return
                     }
 
+                    const iw = satVinylImg.implicitWidth || satVinylImg.sourceSize.width
+                    const ih = satVinylImg.implicitHeight || satVinylImg.sourceSize.height
+                    if (iw <= 0 || ih <= 0) {
+                        artDrawn = false
+                        return
+                    }
+
+                    const scale = Math.max(coverDia / iw, coverDia / ih)
+                    const dw = iw * scale
+                    const dh = ih * scale
+                    const dx = cx - dw / 2.0
+                    const dy = cy - dh / 2.0
+
                     ctx.save()
                     ctx.beginPath()
                     ctx.arc(cx, cy, coverRadius, 0, Math.PI * 2, false)
                     ctx.clip()
-
-                    const d = coverRadius * 2.0
-                    const iw = satVinylImg.implicitWidth > 0 ? satVinylImg.implicitWidth : d
-                    const ih = satVinylImg.implicitHeight > 0 ? satVinylImg.implicitHeight : d
-                    const scale = Math.max(d / iw, d / ih)
-                    const dw = iw * scale
-                    const dh = ih * scale
-                    ctx.drawImage(targetUrl, cx - dw / 2.0, cy - dh / 2.0, dw, dh)
+                    ctx.drawImage(targetUrl, dx, dy, dw, dh)
                     ctx.restore()
 
                     // Smooth anti-aliased vinyl rim over the ctx.clip() edge
