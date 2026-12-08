@@ -15,9 +15,13 @@ FocusScope {
     readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
     readonly property int satSize: (Config.gameMode && !isActive) ? gameBarH : effectiveHeight
-    readonly property int visualDiam: (Config.gameMode && !isActive)
-        ? Math.max(14, Math.floor((gameBarH - 2) * Config.gameModeIconScale))
-        : effectiveHeight
+    readonly property int visualDiam: {
+        if (Config.gameMode && !isActive) {
+            const raw = Math.max(14, Math.floor((gameBarH - 2) * Config.gameModeIconScale))
+            return (raw % 2 !== gameBarH % 2) ? Math.max(14, raw - 1) : raw
+        }
+        return effectiveHeight
+    }
 
     property int screenWidth: 1280
     property int screenHeight: 900
@@ -441,7 +445,7 @@ FocusScope {
 
         z: 2
         x: 0
-        y: 0
+        y: (root.isHovered && !Config.notchMode && !Config.gameMode) ? Math.round(5 * root.uiScale) : 0
         width: root.width
         height: root.height
         swellMode: !root.isActive
@@ -457,12 +461,19 @@ FocusScope {
         clip: root.isActive || width > (root.effectiveHeight + Math.round(10 * root.uiScale))
         transformOrigin: (Config.gameMode && !root.isActive)
             ? Item.Center
-            : ((Config.notchMode || Config.islandTopGap < 2) ? Item.Top : Item.Center)
-        scale: root.isHovered ? 1.06 : 1.0
+            : (Config.notchMode ? Item.Top : Item.Center)
+        scale: root.isHovered ? (Config.gameMode ? 1.08 : 1.16) : 1.0
+
+        Behavior on y {
+            NumberAnimation {
+                duration: Config.reducedMotion ? 90 : 200
+                easing.type: Easing.OutCubic
+            }
+        }
 
         Behavior on scale {
             NumberAnimation {
-                duration: Config.reducedMotion ? 80 : 160
+                duration: Config.reducedMotion ? 90 : 200
                 easing.type: Easing.OutCubic
             }
         }

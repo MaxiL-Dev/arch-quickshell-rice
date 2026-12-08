@@ -405,11 +405,11 @@ Scope {
                         clip: false
 
                         readonly property int topOffset: Math.round((Config.notchMode ? 0 : Config.islandTopGap) * (1.0 - screenScope.gameProgress))
-                        readonly property real centerClockX: (islandCluster.width - screenScope.animatedGameClockW) / 2
+                        readonly property real centerClockX: Math.round((islandCluster.width - screenScope.animatedGameClockW) / 2)
                         readonly property real gameSatGap: Math.round(Config.gameModeClusterGap * screenScope.uiScale)
                         property real satGap: Math.round(Config.islandSatelliteGap * screenScope.uiScale)
 
-                        readonly property real baseStageX: (islandCluster.width - stageSlot.width) / 2
+                        readonly property real baseStageX: Math.round((islandCluster.width - stageSlot.width) / 2)
                         readonly property real baseRightNormalX: baseStageX + stageSlot.width + satGap
                         readonly property real maxClusterShiftLeft: Math.max(
                             0,
@@ -476,7 +476,7 @@ Scope {
                             id: leftSat
                             readonly property real normalX: stageSlot.x - islandCluster.satGap - width
                             readonly property real gameX: Math.max(10, islandCluster.centerClockX - islandCluster.gameSatGap - width)
-                            x: normalX + (gameX - normalX) * screenScope.gameProgress
+                            x: Math.round(normalX + (gameX - normalX) * screenScope.gameProgress)
                             y: (Config.gameMode && leftSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: leftSat.implicitWidth
                             height: leftSat.implicitHeight
@@ -497,10 +497,10 @@ Scope {
 
                         Item {
                             id: stageSlot
-                            x: islandCluster.baseStageX - islandCluster.animatedClusterShiftX
+                            x: Math.round(islandCluster.baseStageX - islandCluster.animatedClusterShiftX)
                             y: (Config.gameMode && screenScope.isStageExpandedHere) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: stageContainer.implicitWidth
-                            height: stageContainer.y + stageContainer.implicitHeight
+                            height: stageContainer.implicitHeight
                             z: screenScope.isStageExpandedHere ? 3 : 2
 
                             Behavior on y {
@@ -532,7 +532,7 @@ Scope {
                                     && (Config.gameMode || width <= (screenScope.effectiveCollapsedWidth + Math.round(10 * screenScope.uiScale)))
 
                                 x: 0
-                                y: 0
+                                y: (hoverScaleActive && !Config.notchMode && !Config.gameMode) ? Math.round(5 * screenScope.uiScale) : 0
                                 width: implicitWidth
                                 height: implicitHeight
                                 implicitWidth: Math.min(targetW, Math.max(Math.round(76 * screenScope.uiScale), (screenScope.modelData.width || 1280) - 120))
@@ -559,12 +559,19 @@ Scope {
                                 clip: screenScope.isStageExpandedHere || width > (screenScope.effectiveCollapsedWidth + Math.round(24 * screenScope.uiScale))
                                 transformOrigin: (Config.gameMode && !screenScope.isStageExpandedHere)
                                     ? Item.Center
-                                    : ((Config.notchMode || Config.islandTopGap < 2) ? Item.Top : Item.Center)
-                                scale: hoverScaleActive ? 1.06 : 1.0
+                                    : (Config.notchMode ? Item.Top : Item.Center)
+                                scale: hoverScaleActive ? (Config.gameMode ? 1.08 : 1.16) : 1.0
+
+                                Behavior on y {
+                                    NumberAnimation {
+                                        duration: Config.reducedMotion ? 90 : 200
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
 
                                 Behavior on scale {
                                     NumberAnimation {
-                                        duration: Config.reducedMotion ? 80 : 160
+                                        duration: Config.reducedMotion ? 90 : 200
                                         easing.type: Easing.OutCubic
                                     }
                                 }
@@ -859,7 +866,7 @@ Scope {
                                 }
                             }
 
-                            x: normalX + (gameX - normalX) * screenScope.gameProgress
+                            x: Math.round(normalX + (gameX - normalX) * screenScope.gameProgress)
                             y: (Config.gameMode && rightSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: rightSat.implicitWidth
                             height: rightSat.implicitHeight

@@ -12,9 +12,13 @@ Item {
     readonly property int effectiveHeight: Math.round(Config.islandHeight * uiScale)
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
     readonly property int satSize: (Config.gameMode && !isActive) ? gameBarH : effectiveHeight
-    readonly property int visualDiam: (Config.gameMode && !isActive)
-        ? Math.max(12, Math.floor((gameBarH - 2) * Config.gameModeIconScale))
-        : effectiveHeight
+    readonly property int visualDiam: {
+        if (Config.gameMode && !isActive) {
+            const raw = Math.max(12, Math.floor((gameBarH - 2) * Config.gameModeIconScale))
+            return (raw % 2 !== gameBarH % 2) ? Math.max(12, raw - 1) : raw
+        }
+        return effectiveHeight
+    }
 
     property int maxPopupWidth: Math.round(396 * uiScale)
     property int maxPopupHeight: Math.round(206 * uiScale)
@@ -86,7 +90,7 @@ Item {
 
         // Anchored to parent's right edge so morphing expands smoothly leftward
         anchors.right: parent.right
-        y: 0
+        y: (root.isHovered && !Config.notchMode && !Config.gameMode) ? Math.round(5 * root.uiScale) : 0
         width: root.width
         height: root.height
         swellMode: !root.isActive
@@ -99,12 +103,19 @@ Item {
         clip: root.isActive || width > (root.effectiveHeight + Math.round(10 * root.uiScale))
         transformOrigin: (Config.gameMode && !root.isActive)
             ? Item.Center
-            : ((Config.notchMode || Config.islandTopGap < 2) ? Item.Top : Item.Center)
-        scale: root.isHovered ? 1.06 : 1.0
+            : (Config.notchMode ? Item.Top : Item.Center)
+        scale: root.isHovered ? (Config.gameMode ? 1.08 : 1.16) : 1.0
+
+        Behavior on y {
+            NumberAnimation {
+                duration: Config.reducedMotion ? 90 : 200
+                easing.type: Easing.OutCubic
+            }
+        }
 
         Behavior on scale {
             NumberAnimation {
-                duration: Config.reducedMotion ? 80 : 160
+                duration: Config.reducedMotion ? 90 : 200
                 easing.type: Easing.OutCubic
             }
         }
