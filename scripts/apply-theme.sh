@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 THEMES_DIR="$REPO_DIR/themes"
+USER_THEMES_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/themes"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
 HYPR_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 GTK4_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
@@ -457,9 +458,12 @@ case "$1" in
       mv "$tmp_json" "$COLORS_FILE"
     else
       theme_file="$THEMES_DIR/${theme_id}.json"
+      if [[ ! -f "$theme_file" && -f "$USER_THEMES_DIR/${theme_id}.json" ]]; then
+        theme_file="$USER_THEMES_DIR/${theme_id}.json"
+      fi
       [[ -f "$theme_file" ]] || { echo "Tema no encontrado: $theme_file"; exit 1; }
       tmp_json="$(mktemp "${COLORS_FILE}.XXXXXX")"
-      jq 'del(.id, .name)' "$theme_file" > "$tmp_json"
+      jq 'del(.id, .name, .custom, .wallpaper, .preview)' "$theme_file" > "$tmp_json"
       mv "$tmp_json" "$COLORS_FILE"
     fi
     sync_targets_from_colors

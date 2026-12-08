@@ -568,6 +568,7 @@ Singleton {
             // Reset tracked keybinds to defaults since Hyprland reloaded hyprland.lua
             root._appliedKeybinds = ({})
             Services.MotionService.applyHyprlandMotion()
+            Services.AppearanceService.applyHyprlandAppearance()
             root.applyHyprlandInput()
             root.applyHyprlandKeybinds()
             root.refreshSystemInfo()

@@ -9,6 +9,7 @@ Singleton {
 
     property var themes: []
     property var wallpapers: []
+    property var wallpaperItems: []
     property string currentWallpaper: ""
     property bool matugenAvailable: false
     property bool applying: false
@@ -24,6 +25,8 @@ Singleton {
     readonly property string homeDir: Quickshell.env("HOME") || ""
     property string repoDir: homeDir + "/arch-quickshell-rice"
     readonly property string wallpapersDir: homeDir + "/Pictures/Wallpapers"
+    readonly property string userThemesDir: homeDir + "/.config/quickshell/themes"
+    readonly property string userWallpapersDir: homeDir + "/.local/share/quickshell/wallpapers"
     readonly property string lockWallpaperPath: homeDir + "/.cache/quickshell/lock-wallpaper.jpg"
     readonly property string currentWallpaperUrl: currentWallpaper !== "" ? ("file://" + currentWallpaper) : ""
     readonly property string lockWallpaperUrl: lockWallpaperReady
@@ -42,6 +45,7 @@ Singleton {
         if (!themeId || applying) return
         applying = true
         Config.activeTheme = themeId
+        Config.appearanceActiveTheme = themeId
         Config.save()
         applyProc.command = ["bash", applyScriptPath, "--theme", themeId]
         applyProc.running = true
@@ -71,6 +75,8 @@ Singleton {
     function applyWallpaper(wallpaperPath) {
         if (!wallpaperPath) return
         currentWallpaper = wallpaperPath
+        Config.appearanceActiveWallpaper = wallpaperPath
+        Config.save()
         generateLockWallpaper(wallpaperPath)
         if (applying) {
             _pendingWallpaperPath = wallpaperPath
@@ -88,7 +94,7 @@ Singleton {
         id: scanProc
         command: [
             "sh", "-c",
-            `mkdir -p "${root.wallpapersDir}"
+            `mkdir -p "${root.wallpapersDir}" "${root.userThemesDir}" "${root.userWallpapersDir}"
             shell_real="$(readlink -f "${root.homeDir}/.config/quickshell/shell.qml" 2>/dev/null || true)"
             if [ -n "$shell_real" ]; then
               detected_repo="$(cd "$(dirname "$shell_real")/../../../.." && pwd)"
@@ -109,12 +115,52 @@ Singleton {
                 jq -c '{
                   id: (.id // ""),
                   name: (.name // ""),
+                  custom: false,
+                  background: (.background // "#000000"),
+                  surface: (.surface // "#141416"),
+                  surfaceAlt: (.surfaceAlt // "#1F1F23"),
                   cardBg: (.cardBg // .background // .surface // "#141416"),
                   fg: (.fg // .foreground // "#EAE3D2"),
+                  fgMuted: (.fgMuted // .subtext // "#9C968B"),
+                  accent: (.accent // "#4FD1A5"),
+                  accentFg: (.accentFg // ""),
+                  success: (.success // "#4FD1A5"),
+                  warning: (.warning // "#D8B979"),
+                  urgent: (.urgent // "#D96B6B"),
+                  border: (.border // "#262626"),
+                  wallpaper: (.wallpaper // ""),
                   preview: (if (.preview | type) == "array" and (.preview | length) >= 6 then .preview[0:6] else [(.urgent // "#D96B6B"), (.success // "#4FD1A5"), (.warning // "#D8B979"), (.accent // "#4FD1A5"), (.border // "#585b70"), (.subtext // "#9C968B")] end),
                   colors: [(.background // "#000000"), (.surface // "#141416"), (.fg // .foreground // "#EAE3D2"), (.accent // "#4FD1A5"), (.warning // "#D8B979"), (.urgent // "#D96B6B")]
                 }' "$f" 2>/dev/null | sed 's/^/THEME:/'
               done
+            fi
+            if [ -d "${root.userThemesDir}" ]; then
+              for f in "${root.userThemesDir}"/*.json; do
+                [ -f "$f" ] || continue
+                jq -c '{
+                  id: (.id // ""),
+                  name: (.name // ""),
+                  custom: true,
+                  background: (.background // "#000000"),
+                  surface: (.surface // "#141416"),
+                  surfaceAlt: (.surfaceAlt // "#1F1F23"),
+                  cardBg: (.cardBg // .background // .surface // "#141416"),
+                  fg: (.fg // .foreground // "#EAE3D2"),
+                  fgMuted: (.fgMuted // .subtext // "#9C968B"),
+                  accent: (.accent // "#4FD1A5"),
+                  accentFg: (.accentFg // ""),
+                  success: (.success // "#4FD1A5"),
+                  warning: (.warning // "#D8B979"),
+                  urgent: (.urgent // "#D96B6B"),
+                  border: (.border // "#262626"),
+                  wallpaper: (.wallpaper // ""),
+                  preview: (if (.preview | type) == "array" and (.preview | length) >= 6 then .preview[0:6] else [(.urgent // "#D96B6B"), (.success // "#4FD1A5"), (.warning // "#D8B979"), (.accent // "#4FD1A5"), (.border // "#585b70"), (.subtext // "#9C968B")] end),
+                  colors: [(.background // "#000000"), (.surface // "#141416"), (.fg // .foreground // "#EAE3D2"), (.accent // "#4FD1A5"), (.warning // "#D8B979"), (.urgent // "#D96B6B")]
+                }' "$f" 2>/dev/null | sed 's/^/THEME:/'
+              done
+            fi
+            if [ -d "${root.userWallpapersDir}" ]; then
+              find "${root.userWallpapersDir}" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) | LC_ALL=C sort | sed 's/^/UWALL:/'
             fi
             if [ -d "${root.wallpapersDir}" ]; then
               find "${root.wallpapersDir}" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) | LC_ALL=C sort | sed 's/^/WALL:/'
@@ -124,7 +170,10 @@ Singleton {
             onStreamFinished: {
                 const lines = text.trim().split("\n")
                 const nextThemes = []
+                const seenThemeIds = {}
                 const nextWalls = []
+                const nextWallItems = []
+                const seenWalls = {}
                 let hasMatugen = false
                 let hasLockWall = false
                 let hasHyprpaper = false
@@ -149,10 +198,27 @@ Singleton {
                     } else if (line.startsWith("THEME:")) {
                         try {
                             const obj = JSON.parse(line.slice(6))
-                            if (obj && obj.id) nextThemes.push(obj)
+                            if (obj && obj.id && !seenThemeIds[obj.id]) {
+                                seenThemeIds[obj.id] = true
+                                nextThemes.push(obj)
+                            }
                         } catch (e) {}
+                    } else if (line.startsWith("UWALL:")) {
+                        const wpPath = line.slice(6)
+                        if (wpPath !== "" && !seenWalls[wpPath]) {
+                            seenWalls[wpPath] = true
+                            const parts = wpPath.split("/")
+                            nextWalls.push(wpPath)
+                            nextWallItems.push({ path: wpPath, name: parts[parts.length - 1], userImported: true })
+                        }
                     } else if (line.startsWith("WALL:")) {
-                        nextWalls.push(line.slice(5))
+                        const wpPath = line.slice(5)
+                        if (wpPath !== "" && !seenWalls[wpPath]) {
+                            seenWalls[wpPath] = true
+                            const parts = wpPath.split("/")
+                            nextWalls.push(wpPath)
+                            nextWallItems.push({ path: wpPath, name: parts[parts.length - 1], userImported: false })
+                        }
                     }
                 }
 
@@ -160,8 +226,20 @@ Singleton {
                     nextThemes.push({
                         id: "material-you",
                         name: "Material You (Auto)",
+                        custom: false,
+                        background: "#000000",
+                        surface: Theme.surface,
+                        surfaceAlt: Theme.surfaceHover,
                         cardBg: Theme.surface,
                         fg: Theme.fg,
+                        fgMuted: Theme.fgMuted,
+                        accent: Theme.accent,
+                        accentFg: Theme.accentFg,
+                        success: Theme.success,
+                        warning: Theme.warning,
+                        urgent: Theme.urgent,
+                        border: Theme.border,
+                        wallpaper: "",
                         preview: [Theme.urgent, Theme.success, Theme.warning, Theme.accent, Theme.border, Theme.fgMuted],
                         colors: [Theme.bg, Theme.surface, Theme.fg, Theme.accent, Theme.warning, Theme.urgent]
                     })
@@ -170,6 +248,7 @@ Singleton {
                 root.matugenAvailable = hasMatugen
                 root.themes = nextThemes
                 root.wallpapers = nextWalls
+                root.wallpaperItems = nextWallItems
                 if (cachedWall !== "" && nextWalls.indexOf(cachedWall) !== -1) {
                     root.currentWallpaper = cachedWall
                 } else if (root.currentWallpaper === "" && nextWalls.length > 0) {

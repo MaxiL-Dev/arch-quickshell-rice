@@ -8,11 +8,28 @@ Singleton {
 
     // Legacy compatibility tokens
     readonly property int barHeight: Config.collapsedHeight
-    readonly property int radius: Config.cornerRadius
+    readonly property int radius: Config.appearancePanelRadius
+    readonly property int panelRadius: Config.appearancePanelRadius
     readonly property int padding: Config.innerPadding
-    readonly property string fontFamily: Qt.fontFamilies().indexOf("Inter") !== -1
+    readonly property real fontScale: Config.appearanceFontScale
+    readonly property string _systemFontFamily: Qt.fontFamilies().indexOf("Inter") !== -1
         ? "Inter"
         : (Qt.fontFamilies().indexOf("Adwaita Sans") !== -1 ? "Adwaita Sans" : "Liberation Sans")
+    readonly property string fontFamily: {
+        const pref = Config.appearanceFontFamily
+        if (pref === "Inter") {
+            return Qt.fontFamilies().indexOf("Inter") !== -1 ? "Inter" : _systemFontFamily
+        }
+        if (pref === "JetBrains Mono") {
+            if (Qt.fontFamilies().indexOf("JetBrains Mono") !== -1) return "JetBrains Mono"
+            if (Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") !== -1) return "JetBrainsMono Nerd Font"
+            return _systemFontFamily
+        }
+        if (pref === "Noto Sans") {
+            return Qt.fontFamilies().indexOf("Noto Sans") !== -1 ? "Noto Sans" : _systemFontFamily
+        }
+        return _systemFontFamily
+    }
     readonly property string iconFontFamily: "JetBrainsMono Nerd Font"
     readonly property var fonts: ({
         ui: fontFamily,
@@ -40,10 +57,20 @@ Singleton {
     // Pure OLED outer surfaces & theme-reactive inner tokens
     readonly property color bg: "#000000"
     readonly property color bgAlpha: "#000000"
-    readonly property color surface: colorAdapter.surface !== "" ? colorAdapter.surface : "#141416"
-    readonly property color surfaceHover: colorAdapter.surfaceHover !== ""
+    readonly property color _baseSurface: colorAdapter.surface !== "" ? colorAdapter.surface : "#141416"
+    readonly property color _baseSurfaceHover: colorAdapter.surfaceHover !== ""
         ? colorAdapter.surfaceHover
         : (colorAdapter.surfaceAlt !== "" ? colorAdapter.surfaceAlt : "#1F1F23")
+    readonly property color surface: {
+        if (Config.appearanceSurfaceTone === "pure") return "#0A0A0C"
+        if (Config.appearanceSurfaceTone === "elevated") return Qt.lighter(_baseSurface, 1.38)
+        return _baseSurface
+    }
+    readonly property color surfaceHover: {
+        if (Config.appearanceSurfaceTone === "pure") return "#141418"
+        if (Config.appearanceSurfaceTone === "elevated") return Qt.lighter(_baseSurfaceHover, 1.24)
+        return _baseSurfaceHover
+    }
     readonly property color border: colorAdapter.border !== "" ? colorAdapter.border : "#262626"
     readonly property color fg: colorAdapter.fg !== ""
         ? colorAdapter.fg
@@ -56,22 +83,32 @@ Singleton {
     readonly property color trackBg: Qt.darker(surface, 1.9)
     readonly property color weekdayMuted: Qt.rgba(fgMuted.r, fgMuted.g, fgMuted.b, 0.78)
     readonly property color dayOutOfMonth: Qt.rgba(fgMuted.r, fgMuted.g, fgMuted.b, 0.45)
-    readonly property color accent: colorAdapter.accent !== "" ? colorAdapter.accent : "#4FD1A5"
-    readonly property color accentFg: colorAdapter.accentFg !== "" ? colorAdapter.accentFg : bg
+    readonly property bool hasAccentOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceAccentOverride || "")
+    readonly property color accent: hasAccentOverride
+        ? Config.appearanceAccentOverride
+        : (colorAdapter.accent !== "" ? colorAdapter.accent : "#4FD1A5")
+    readonly property color accentFg: {
+        if (!hasAccentOverride && colorAdapter.accentFg !== "") {
+            return colorAdapter.accentFg
+        }
+        const c = accent
+        const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+        return lum > 0.42 ? "#000000" : "#FFFFFF"
+    }
     readonly property color success: colorAdapter.success !== "" ? colorAdapter.success : "#4FD1A5"
     readonly property color warning: colorAdapter.warning !== "" ? colorAdapter.warning : "#D8B979"
     readonly property color urgent: colorAdapter.urgent !== "" ? colorAdapter.urgent : "#D96B6B"
 
     // Typography & geometry tokens
-    readonly property int fontSizeXs: 10
-    readonly property int fontSizeSm: 11
-    readonly property int fontSizeMd: 13
-    readonly property int fontSizeLg: 15
-    readonly property int fontSizeXl: 20
+    readonly property int fontSizeXs: Math.round(10 * fontScale)
+    readonly property int fontSizeSm: Math.round(11 * fontScale)
+    readonly property int fontSizeMd: Math.round(13 * fontScale)
+    readonly property int fontSizeLg: Math.round(15 * fontScale)
+    readonly property int fontSizeXl: Math.round(20 * fontScale)
 
-    readonly property int radiusSm: 10
-    readonly property int radiusMd: 14
-    readonly property int radiusLg: Config.cornerRadius
+    readonly property int radiusSm: Math.max(6, Math.round(Config.appearancePanelRadius * 0.5))
+    readonly property int radiusMd: Math.max(8, Math.round(Config.appearancePanelRadius * 0.7))
+    readonly property int radiusLg: Config.appearancePanelRadius
     readonly property int radiusXl: Config.expandedRadius
 
     // Motion durations respecting Config.reducedMotion

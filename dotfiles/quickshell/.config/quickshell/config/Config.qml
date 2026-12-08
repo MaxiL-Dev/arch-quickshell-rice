@@ -110,6 +110,21 @@ Singleton {
 
     // Theme & Control Center layout
     property alias activeTheme: adapter.activeTheme
+    property alias appearanceActiveTheme: adapter.appearanceActiveTheme
+    property alias appearanceActiveWallpaper: adapter.appearanceActiveWallpaper
+    property alias appearanceAccentOverride: adapter.appearanceAccentOverride
+    property alias appearanceSurfaceTone: adapter.appearanceSurfaceTone
+    property alias appearanceFontFamily: adapter.appearanceFontFamily
+    property alias appearanceFontScale: adapter.appearanceFontScale
+    property alias appearancePanelRadius: adapter.appearancePanelRadius
+    property alias hyprGapsIn: adapter.hyprGapsIn
+    property alias hyprGapsOut: adapter.hyprGapsOut
+    property alias hyprBorderSize: adapter.hyprBorderSize
+    property alias hyprRounding: adapter.hyprRounding
+    property alias hyprInactiveOpacity: adapter.hyprInactiveOpacity
+    property alias hyprBlurEnabled: adapter.hyprBlurEnabled
+    property alias hyprShadowEnabled: adapter.hyprShadowEnabled
+    property alias appearanceDisableEffectsInGameMode: adapter.appearanceDisableEffectsInGameMode
     property alias controlCenterLayout: adapter.controlCenterLayout
     property alias ccSeparateGameMode: adapter.ccSeparateGameMode
     property alias ccNormalModules: adapter.ccNormalModules
@@ -294,6 +309,37 @@ Singleton {
         const rawDelay = Number(adapter.sysScreenshotDelaySec)
         adapter.sysScreenshotDelaySec = isNaN(rawDelay) ? 0 : Math.max(0, Math.min(5, Math.round(rawDelay)))
         adapter.sysKeybinds = _sanitizeKeybinds(adapter.sysKeybinds)
+
+        // Appearance validation
+        if (typeof adapter.appearanceActiveTheme !== "string") adapter.appearanceActiveTheme = ""
+        if (adapter.appearanceActiveTheme === "" && typeof adapter.activeTheme === "string" && adapter.activeTheme !== "") {
+            adapter.appearanceActiveTheme = adapter.activeTheme
+        } else if (adapter.appearanceActiveTheme !== "" && adapter.activeTheme !== adapter.appearanceActiveTheme) {
+            adapter.activeTheme = adapter.appearanceActiveTheme
+        }
+        if (typeof adapter.appearanceActiveWallpaper !== "string") adapter.appearanceActiveWallpaper = ""
+        const rawAccent = String(adapter.appearanceAccentOverride || "").trim()
+        adapter.appearanceAccentOverride = /^#[0-9A-Fa-f]{6}$/.test(rawAccent) ? rawAccent.toUpperCase() : ""
+        if (adapter.appearanceSurfaceTone !== "pure" && adapter.appearanceSurfaceTone !== "soft" && adapter.appearanceSurfaceTone !== "elevated") {
+            adapter.appearanceSurfaceTone = "soft"
+        }
+        if (adapter.appearanceFontFamily !== "system" && adapter.appearanceFontFamily !== "Inter"
+                && adapter.appearanceFontFamily !== "JetBrains Mono" && adapter.appearanceFontFamily !== "Noto Sans") {
+            adapter.appearanceFontFamily = "system"
+        }
+        const rawFontScale = Number(adapter.appearanceFontScale)
+        adapter.appearanceFontScale = isNaN(rawFontScale) ? 1.0 : Math.max(0.90, Math.min(1.15, Math.round(rawFontScale * 20) / 20))
+        adapter.appearancePanelRadius = Math.max(10, Math.min(26, Math.round(Number(adapter.appearancePanelRadius) || 20)))
+        const rawGapsIn = Number(adapter.hyprGapsIn)
+        adapter.hyprGapsIn = isNaN(rawGapsIn) ? 5 : Math.max(0, Math.min(20, Math.round(rawGapsIn)))
+        const rawGapsOut = Number(adapter.hyprGapsOut)
+        adapter.hyprGapsOut = isNaN(rawGapsOut) ? 10 : Math.max(0, Math.min(30, Math.round(rawGapsOut)))
+        const rawBorder = Number(adapter.hyprBorderSize)
+        adapter.hyprBorderSize = isNaN(rawBorder) ? 2 : Math.max(0, Math.min(4, Math.round(rawBorder)))
+        const rawRounding = Number(adapter.hyprRounding)
+        adapter.hyprRounding = isNaN(rawRounding) ? 12 : Math.max(0, Math.min(24, Math.round(rawRounding)))
+        const rawInactiveOp = Number(adapter.hyprInactiveOpacity)
+        adapter.hyprInactiveOpacity = isNaN(rawInactiveOp) ? 1.0 : Math.max(0.75, Math.min(1.00, Math.round(rawInactiveOp * 20) / 20))
     }
 
     readonly property var _knownKeybindIds: ["launcher", "settings", "gameMode", "theme", "lock", "terminal", "screenshot"]
@@ -490,6 +536,23 @@ Singleton {
         saveNow()
     }
 
+    function resetAppearanceDefaults() {
+        adapter.appearanceAccentOverride = ""
+        adapter.appearanceSurfaceTone = "soft"
+        adapter.appearanceFontFamily = "system"
+        adapter.appearanceFontScale = 1.0
+        adapter.appearancePanelRadius = 20
+        adapter.hyprGapsIn = 5
+        adapter.hyprGapsOut = 10
+        adapter.hyprBorderSize = 2
+        adapter.hyprRounding = 12
+        adapter.hyprInactiveOpacity = 1.0
+        adapter.hyprBlurEnabled = true
+        adapter.hyprShadowEnabled = true
+        adapter.appearanceDisableEffectsInGameMode = true
+        saveNow()
+    }
+
     function resetAllDefaults() {
         resetDefaults()
         settingsImported()
@@ -521,7 +584,8 @@ Singleton {
             "lockShowStatus", "lockShowKeyboardLayout", "lockShowMedia", "lockShowPowerButtons",
             "motionIslandHover", "motionVinylSpin", "motionPageFade",
             "hyprAnimationsEnabled", "motionDisableHyprInGameMode", "motionReduceShellInGameMode",
-            "sysTouchpadNaturalScroll", "sysTouchpadTapToClick", "sysFollowMouse"
+            "sysTouchpadNaturalScroll", "sysTouchpadTapToClick", "sysFollowMouse",
+            "hyprBlurEnabled", "hyprShadowEnabled", "appearanceDisableEffectsInGameMode"
         ]
         const numKeys = [
             "islandScale", "islandHeight", "islandCollapsedWidth", "islandTopGap",
@@ -534,14 +598,18 @@ Singleton {
             "ccWidth", "ccModuleSpacing",
             "lockBlurRadius", "lockDimOpacity", "lockClockSize", "lockInputWidth", "lockGraceSeconds",
             "motionSpeed", "motionHoverScale", "motionVinylDurationSec", "motionPowerHoldMs",
-            "sysMouseSensitivity", "sysScreenshotDelaySec"
+            "sysMouseSensitivity", "sysScreenshotDelaySec",
+            "appearanceFontScale", "appearancePanelRadius",
+            "hyprGapsIn", "hyprGapsOut", "hyprBorderSize", "hyprRounding", "hyprInactiveOpacity"
         ]
         const strKeys = [
             "launcherSortMode", "activeTheme", "clockPillDateMode", "clockFontWeight",
             "clockClickAction", "calendarLocale", "ccSubmenuPlacement",
             "lockBgMode", "lockClockPosition", "lockCustomGreeting",
             "motionCurve", "hyprAnimPreset", "hyprWindowStyle", "hyprWorkspaceStyle",
-            "sysUiLanguage", "sysKbLayout", "sysMouseAccelProfile", "sysTerminalApp", "sysScreenshotMode", "sysScreenshotDir"
+            "sysUiLanguage", "sysKbLayout", "sysMouseAccelProfile", "sysTerminalApp", "sysScreenshotMode", "sysScreenshotDir",
+            "appearanceActiveTheme", "appearanceActiveWallpaper", "appearanceAccentOverride",
+            "appearanceSurfaceTone", "appearanceFontFamily"
         ]
 
         let appliedCount = 0
@@ -662,6 +730,20 @@ Singleton {
         adapter.launcherShowDescriptions = true
         adapter.launcherRowHeight = 54
         adapter.activeTheme = "oled"
+        adapter.appearanceActiveTheme = "oled"
+        adapter.appearanceAccentOverride = ""
+        adapter.appearanceSurfaceTone = "soft"
+        adapter.appearanceFontFamily = "system"
+        adapter.appearanceFontScale = 1.0
+        adapter.appearancePanelRadius = 20
+        adapter.hyprGapsIn = 5
+        adapter.hyprGapsOut = 10
+        adapter.hyprBorderSize = 2
+        adapter.hyprRounding = 12
+        adapter.hyprInactiveOpacity = 1.0
+        adapter.hyprBlurEnabled = true
+        adapter.hyprShadowEnabled = true
+        adapter.appearanceDisableEffectsInGameMode = true
         adapter.clockUse24h = true
         adapter.clockShowAmPm = true
         adapter.clockShowSeconds = false
@@ -886,6 +968,22 @@ Singleton {
             property string sysScreenshotDir: "~/Imágenes/Capturas"
             property int sysScreenshotDelaySec: 0
             property var sysKeybinds: ({})
+
+            property string appearanceActiveTheme: ""
+            property string appearanceActiveWallpaper: ""
+            property string appearanceAccentOverride: ""
+            property string appearanceSurfaceTone: "soft"
+            property string appearanceFontFamily: "system"
+            property real appearanceFontScale: 1.0
+            property int appearancePanelRadius: 20
+            property int hyprGapsIn: 5
+            property int hyprGapsOut: 10
+            property int hyprBorderSize: 2
+            property int hyprRounding: 12
+            property real hyprInactiveOpacity: 1.0
+            property bool hyprBlurEnabled: true
+            property bool hyprShadowEnabled: true
+            property bool appearanceDisableEffectsInGameMode: true
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

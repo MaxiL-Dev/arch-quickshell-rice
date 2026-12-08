@@ -72,8 +72,28 @@ FloatingWindow {
             title: Core.I18n.tr("Apariencia", "Appearance"),
             icon: "󰏘",
             page: "pages/AppearancePage.qml",
-            keywords: "apariencia appearance tema theme paleta oled color radio borde fondo",
-            optionLabels: []
+            keywords: "apariencia appearance tema temas crear tema theme custom colores colors acento accent override wallpaper fondo fondos arrastrar drag drop imagen fuente font tipografia typography escala redondeo radius gaps espaciado bordes border opacidad opacity blur desenfoque sombras shadow shadows oled modo juego hyprland",
+            optionLabels: [
+                "Crear tema nuevo",
+                "Extraer del wallpaper",
+                "Acento personalizado",
+                "Fondos de pantalla",
+                "Abrir carpeta",
+                "Importar desde portapapeles",
+                "Fuente de interfaz",
+                "Escala de texto",
+                "Contraste de tarjetas OLED",
+                "Redondeo de paneles",
+                "Espaciado entre ventanas",
+                "Margen de pantalla",
+                "Grosor de borde",
+                "Redondeo de ventanas",
+                "Opacidad de ventanas inactivas",
+                "Desenfoque en ventanas (Blur)",
+                "Sombras de ventanas",
+                "Desactivar blur y sombras en Modo Juego",
+                "Restablecer valores de Apariencia"
+            ]
         },
         {
             id: "motion",
