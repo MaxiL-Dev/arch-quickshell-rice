@@ -17,12 +17,15 @@ Singleton {
     property bool lockWallpaperReady: false
     property bool fallbackWallpaperActive: Quickshell.env("QT_QUICK_BACKEND") === "software"
     property string _pendingBlurPath: ""
+    property int _pendingBlurRadius: -1
     property string _pendingWallpaperPath: ""
+    readonly property bool regeneratingLockBlur: blurProc.running || blurDebounceTimer.running
 
     readonly property string homeDir: Quickshell.env("HOME") || ""
     property string repoDir: homeDir + "/arch-quickshell-rice"
     readonly property string wallpapersDir: homeDir + "/Pictures/Wallpapers"
     readonly property string lockWallpaperPath: homeDir + "/.cache/quickshell/lock-wallpaper.jpg"
+    readonly property string currentWallpaperUrl: currentWallpaper !== "" ? ("file://" + currentWallpaper) : ""
     readonly property string lockWallpaperUrl: lockWallpaperReady
         ? ("file://" + lockWallpaperPath + (lockWallpaperRevision > 0 ? ("?v=" + lockWallpaperRevision) : ""))
         : ""
@@ -44,15 +47,25 @@ Singleton {
         applyProc.running = true
     }
 
-    function generateLockWallpaper(wallpaperPath) {
+    function generateLockWallpaper(wallpaperPath, radiusOverride) {
         if (!wallpaperPath) return
+        const targetRadius = (radiusOverride !== undefined && radiusOverride !== null && radiusOverride > 0)
+            ? Math.max(2, Math.min(24, Math.round(radiusOverride)))
+            : Math.max(2, Math.min(24, Math.round(Config.lockBlurRadius || 12)))
         if (blurProc.running) {
             _pendingBlurPath = wallpaperPath
+            _pendingBlurRadius = targetRadius
             return
         }
         _pendingBlurPath = ""
-        blurProc.command = ["bash", applyScriptPath, "--lock-blur", wallpaperPath]
+        _pendingBlurRadius = -1
+        blurProc.command = ["bash", applyScriptPath, "--lock-blur", wallpaperPath, String(targetRadius)]
         blurProc.running = true
+    }
+
+    function scheduleLockBlurRegen() {
+        if (currentWallpaper === "") return
+        blurDebounceTimer.restart()
     }
 
     function applyWallpaper(wallpaperPath) {
@@ -207,6 +220,26 @@ Singleton {
         }
     }
 
+    property Timer _blurDebounceTimer: Timer {
+        id: blurDebounceTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            if (root.currentWallpaper !== "") {
+                root.generateLockWallpaper(root.currentWallpaper, Config.lockBlurRadius)
+            }
+        }
+    }
+
+    property Connections _blurConfigConn: Connections {
+        target: Config
+        function onLockBlurRadiusChanged() {
+            if (Config.loaded && root.currentWallpaper !== "") {
+                root.scheduleLockBlurRegen()
+            }
+        }
+    }
+
     property Process _blurProc: Process {
         id: blurProc
         onExited: (exitCode) => {
@@ -216,8 +249,10 @@ Singleton {
             }
             if (root._pendingBlurPath !== "") {
                 const nextBlur = root._pendingBlurPath
+                const nextRadius = root._pendingBlurRadius
                 root._pendingBlurPath = ""
-                root.generateLockWallpaper(nextBlur)
+                root._pendingBlurRadius = -1
+                root.generateLockWallpaper(nextBlur, nextRadius > 0 ? nextRadius : Config.lockBlurRadius)
             }
         }
     }

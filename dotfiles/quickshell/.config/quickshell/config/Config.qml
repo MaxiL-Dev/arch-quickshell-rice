@@ -102,6 +102,28 @@ Singleton {
     property alias notifMutedApps: adapter.notifMutedApps
     property alias notifMutedSkipHistory: adapter.notifMutedSkipHistory
 
+    // Lock Screen
+    property alias lockBgMode: adapter.lockBgMode
+    property alias lockBlurRadius: adapter.lockBlurRadius
+    property alias lockDimOpacity: adapter.lockDimOpacity
+    property alias lockShowClock: adapter.lockShowClock
+    property alias lockClockSize: adapter.lockClockSize
+    property alias lockShowDate: adapter.lockShowDate
+    property alias lockShowSeconds: adapter.lockShowSeconds
+    property alias lockClockPosition: adapter.lockClockPosition
+    property alias lockShowGreeting: adapter.lockShowGreeting
+    property alias lockCustomGreeting: adapter.lockCustomGreeting
+    property alias lockInputWidth: adapter.lockInputWidth
+    property alias lockShowSubmitButton: adapter.lockShowSubmitButton
+    property alias lockHideInputUntilTyping: adapter.lockHideInputUntilTyping
+    property alias lockShowCapsLock: adapter.lockShowCapsLock
+    property alias lockClearOnFail: adapter.lockClearOnFail
+    property alias lockGraceSeconds: adapter.lockGraceSeconds
+    property alias lockShowStatus: adapter.lockShowStatus
+    property alias lockShowKeyboardLayout: adapter.lockShowKeyboardLayout
+    property alias lockShowMedia: adapter.lockShowMedia
+    property alias lockShowPowerButtons: adapter.lockShowPowerButtons
+
     readonly property var _defaultCcNormalModules: ["wifi", "dnd", "lock", "bluetooth", "gameMode", "nightLight", "audio", "display", "notifications"]
     readonly property var _defaultCcGameModeModules: ["gameMode", "dnd", "nightLight", "audio", "sysmon", "media"]
     readonly property var _knownCcModuleIds: [
@@ -159,6 +181,20 @@ Singleton {
         if (adapter.ccSubmenuPlacement !== "right" && adapter.ccSubmenuPlacement !== "bottom") {
             adapter.ccSubmenuPlacement = "right"
         }
+
+        if (adapter.lockBgMode !== "blurred" && adapter.lockBgMode !== "wallpaper" && adapter.lockBgMode !== "oled") {
+            adapter.lockBgMode = "blurred"
+        }
+        adapter.lockBlurRadius = Math.max(2, Math.min(24, Math.round(Number(adapter.lockBlurRadius) || 12)))
+        const rawDim = Number(adapter.lockDimOpacity)
+        adapter.lockDimOpacity = isNaN(rawDim) ? 0.35 : Math.max(0.0, Math.min(0.80, Math.round(rawDim * 20) / 20))
+        adapter.lockClockSize = Math.max(56, Math.min(120, Math.round(Number(adapter.lockClockSize) || 84)))
+        if (adapter.lockClockPosition !== "top" && adapter.lockClockPosition !== "center") {
+            adapter.lockClockPosition = "top"
+        }
+        adapter.lockInputWidth = Math.max(220, Math.min(360, Math.round(Number(adapter.lockInputWidth) || 280)))
+        const rawGrace = Number(adapter.lockGraceSeconds)
+        adapter.lockGraceSeconds = isNaN(rawGrace) ? 0 : Math.max(0, Math.min(15, Math.round(rawGrace)))
     }
 
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
@@ -271,6 +307,30 @@ Singleton {
         saveNow()
     }
 
+    function resetLockScreenDefaults() {
+        adapter.lockBgMode = "blurred"
+        adapter.lockBlurRadius = 12
+        adapter.lockDimOpacity = 0.35
+        adapter.lockShowClock = true
+        adapter.lockClockSize = 84
+        adapter.lockShowDate = true
+        adapter.lockShowSeconds = false
+        adapter.lockClockPosition = "top"
+        adapter.lockShowGreeting = true
+        adapter.lockCustomGreeting = ""
+        adapter.lockInputWidth = 280
+        adapter.lockShowSubmitButton = true
+        adapter.lockHideInputUntilTyping = false
+        adapter.lockShowCapsLock = true
+        adapter.lockClearOnFail = true
+        adapter.lockGraceSeconds = 0
+        adapter.lockShowStatus = true
+        adapter.lockShowKeyboardLayout = true
+        adapter.lockShowMedia = true
+        adapter.lockShowPowerButtons = true
+        saveNow()
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
         adapter.islandScale = 1.0
@@ -345,6 +405,26 @@ Singleton {
         adapter.ccAutoCloseOnAction = true
         adapter.ccResetSubmenuOnClose = true
         adapter.ccSubmenuPlacement = "right"
+        adapter.lockBgMode = "blurred"
+        adapter.lockBlurRadius = 12
+        adapter.lockDimOpacity = 0.35
+        adapter.lockShowClock = true
+        adapter.lockClockSize = 84
+        adapter.lockShowDate = true
+        adapter.lockShowSeconds = false
+        adapter.lockClockPosition = "top"
+        adapter.lockShowGreeting = true
+        adapter.lockCustomGreeting = ""
+        adapter.lockInputWidth = 280
+        adapter.lockShowSubmitButton = true
+        adapter.lockHideInputUntilTyping = false
+        adapter.lockShowCapsLock = true
+        adapter.lockClearOnFail = true
+        adapter.lockGraceSeconds = 0
+        adapter.lockShowStatus = true
+        adapter.lockShowKeyboardLayout = true
+        adapter.lockShowMedia = true
+        adapter.lockShowPowerButtons = true
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -462,6 +542,27 @@ Singleton {
             property bool ccAutoCloseOnAction: true
             property bool ccResetSubmenuOnClose: true
             property string ccSubmenuPlacement: "right"
+
+            property string lockBgMode: "blurred"
+            property int lockBlurRadius: 12
+            property real lockDimOpacity: 0.35
+            property bool lockShowClock: true
+            property int lockClockSize: 84
+            property bool lockShowDate: true
+            property bool lockShowSeconds: false
+            property string lockClockPosition: "top"
+            property bool lockShowGreeting: true
+            property string lockCustomGreeting: ""
+            property int lockInputWidth: 280
+            property bool lockShowSubmitButton: true
+            property bool lockHideInputUntilTyping: false
+            property bool lockShowCapsLock: true
+            property bool lockClearOnFail: true
+            property int lockGraceSeconds: 0
+            property bool lockShowStatus: true
+            property bool lockShowKeyboardLayout: true
+            property bool lockShowMedia: true
+            property bool lockShowPowerButtons: true
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

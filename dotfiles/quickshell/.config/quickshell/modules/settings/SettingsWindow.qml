@@ -159,8 +159,31 @@ FloatingWindow {
             title: "Pantalla de Bloqueo",
             icon: "󰌾",
             page: "pages/LockScreenPage.qml",
-            keywords: "bloqueo lock pam contraseña blur seguridad",
-            optionLabels: []
+            keywords: "bloqueo lock pam contraseña desenfoque blur oscurecimiento oled wallpaper reloj fecha segundos posicion saludo usuario bloq mayus caps lock gracia teclado layout reproductor multimedia energia suspender reiniciar apagar seguridad probar restablecer",
+            optionLabels: [
+                "Estilo de fondo",
+                "Intensidad de desenfoque",
+                "Oscurecimiento del fondo",
+                "Mostrar reloj",
+                "Tamaño del reloj",
+                "Mostrar fecha debajo",
+                "Mostrar segundos",
+                "Posición del reloj",
+                "Mostrar usuario y saludo",
+                "Saludo personalizado",
+                "Ancho del campo de contraseña",
+                "Mostrar botón de envío (>)",
+                "Ocultar campo hasta interactuar",
+                "Aviso de Bloq Mayús",
+                "Limpiar contraseña al fallar",
+                "Período de gracia al bloquear",
+                "Indicador de red y batería",
+                "Distribución de teclado",
+                "Mini reproductor multimedia",
+                "Botones rápidos de energía",
+                "Probar pantalla de bloqueo",
+                "Restablecer valores de Pantalla de Bloqueo"
+            ]
         },
         {
             id: "system",
@@ -747,6 +770,15 @@ FloatingWindow {
                                         to: 1.0
                                         duration: 140
                                         easing.type: Easing.OutCubic
+                                    }
+                                }
+
+                                Connections {
+                                    target: pageLoader.item
+                                    ignoreUnknownSignals: true
+                                    function onLockRequested() {
+                                        Core.ShellState.closeSettings()
+                                        win.lockRequested()
                                     }
                                 }
                             }

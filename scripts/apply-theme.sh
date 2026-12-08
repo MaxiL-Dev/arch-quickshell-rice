@@ -172,23 +172,37 @@ EOF
 
 generate_lock_blur() {
   local img="$1"
+  local radius_arg="${2:-}"
   [[ -f "$img" ]] || { echo "No existe la imagen para desenfoque: $img"; return 1; }
+
+  local blur_radius="12"
+  if [[ -n "$radius_arg" && "$radius_arg" =~ ^[0-9]+$ ]]; then
+    blur_radius="$radius_arg"
+  elif [[ -f "$HOME/.config/quickshell/settings.json" ]] && command -v jq >/dev/null 2>&1; then
+    local cfg_r
+    cfg_r="$(jq -r '.lockBlurRadius // 12 | floor' "$HOME/.config/quickshell/settings.json" 2>/dev/null || echo 12)"
+    if [[ "$cfg_r" =~ ^[0-9]+$ ]]; then
+      blur_radius="$cfg_r"
+    fi
+  fi
+  (( blur_radius < 2 )) && blur_radius=2
+  (( blur_radius > 24 )) && blur_radius=24
 
   local tmp_blur
   tmp_blur="$(mktemp "${LOCK_WALLPAPER}.XXXXXX.jpg")"
 
   if command -v magick >/dev/null 2>&1; then
-    if magick "$img" -auto-orient -resize 1600x900^ -gravity center -extent 1600x900 -gaussian-blur 0x24 -quality 90 "$tmp_blur" 2>/dev/null; then
+    if magick "$img" -auto-orient -resize 1600x900^ -gravity center -extent 1600x900 -blur "0x${blur_radius}" -quality 90 "$tmp_blur" 2>/dev/null; then
       mv "$tmp_blur" "$LOCK_WALLPAPER"
       return 0
     fi
   elif command -v ffmpeg >/dev/null 2>&1; then
-    if ffmpeg -y -loglevel error -i "$img" -vf "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,gblur=sigma=24" -frames:v 1 -q:v 2 "$tmp_blur" 2>/dev/null; then
+    if ffmpeg -y -loglevel error -i "$img" -vf "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,gblur=sigma=${blur_radius}" -frames:v 1 -q:v 2 "$tmp_blur" 2>/dev/null; then
       mv "$tmp_blur" "$LOCK_WALLPAPER"
       return 0
     fi
   elif command -v python3 >/dev/null 2>&1; then
-    if python3 - "$img" "$tmp_blur" <<'PY'
+    if python3 - "$img" "$tmp_blur" "$blur_radius" <<'PY'
 import ctypes, sys
 
 src_path, dst_path = sys.argv[1].encode("utf-8"), sys.argv[2].encode("utf-8")
@@ -298,10 +312,11 @@ def box_blur_v(src_b, dst_b, w, h, r):
             acc1 += src_b[bi + 1] - src_b[ti + 1]
             acc2 += src_b[bi + 2] - src_b[ti + 2]
 
+box_r = max(1, min(14, int(round(int(sys.argv[3]) * 0.45)))) if len(sys.argv) > 3 else 6
 tmp = bytearray(len(buf))
 for _ in range(3):
-    box_blur_h(buf, tmp, tw, th, 8)
-    box_blur_v(tmp, buf, tw, th, 8)
+    box_blur_h(buf, tmp, tw, th, box_r)
+    box_blur_v(tmp, buf, tw, th, box_r)
 
 raw_out = bytes(buf)
 out_pb = gdk.gdk_pixbuf_new_from_data(raw_out, 0, 0, 8, tw, th, tw * 3, None, None)
@@ -466,7 +481,8 @@ case "$1" in
     ;;
   --lock-blur)
     img="$2"
-    generate_lock_blur "$img"
+    radius_override="${3:-}"
+    generate_lock_blur "$img" "$radius_override"
     echo "Lock blur generado: $LOCK_WALLPAPER"
     ;;
   *)
