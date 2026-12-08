@@ -260,7 +260,12 @@ Singleton {
         if (app.runInTerminal) {
             const cmdArgs = _buildCleanCommand(app)
             if (cmdArgs.length > 0) {
-                Quickshell.execDetached(["foot", "-e"].concat(cmdArgs))
+                const term = Config.sysTerminalApp || "foot"
+                Quickshell.execDetached([
+                    "sh", "-c",
+                    't="$1"; shift; if command -v "$t" >/dev/null 2>&1; then exec "$t" -e "$@"; else exec foot -e "$@"; fi',
+                    "sh", term
+                ].concat(cmdArgs))
                 return true
             }
         }

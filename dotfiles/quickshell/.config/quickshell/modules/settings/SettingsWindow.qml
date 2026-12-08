@@ -208,8 +208,31 @@ FloatingWindow {
             title: "Sistema",
             icon: "󰒓",
             page: "pages/SystemPage.qml",
-            keywords: "sistema juego game mode perfil hardware vm laptop desktop",
-            optionLabels: []
+            keywords: "sistema kernel cpu ram equipo hyprland teclado layout atajos keybinds shortcuts mouse sensibilidad aceleracion touchpad desplazamiento natural tap enfoque terminal foot alacritty ghostty kitty capturas hyprshot carpeta retraso energia perfil cache exportar importar backup respaldo reiniciar recargar restablecer todo",
+            optionLabels: [
+                "Información del equipo",
+                "Copiar resumen del sistema",
+                "Distribución de teclado",
+                "Sensibilidad del mouse",
+                "Aceleración del puntero",
+                "Desplazamiento natural (Touchpad)",
+                "Tocar para hacer clic (Touchpad)",
+                "Enfoque al mover el mouse",
+                "Atajos de teclado",
+                "Restablecer atajos predeterminados",
+                "Terminal predeterminada",
+                "Modo de captura",
+                "Carpeta de capturas",
+                "Retraso antes de capturar",
+                "Perfil de energía",
+                "Exportar configuración",
+                "Importar configuración (settings.json)",
+                "Recargar Hyprland",
+                "Reiniciar Quickshell",
+                "Limpiar caché del shell",
+                "Restablecer valores de Sistema",
+                "Restablecer todos los ajustes"
+            ]
         }
     ]
 

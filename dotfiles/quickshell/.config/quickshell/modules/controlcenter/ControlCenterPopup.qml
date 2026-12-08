@@ -213,7 +213,7 @@ FocusScope {
         onTriggered: {
             const mode = root._pendingScreenshotMode || "region"
             root._pendingScreenshotMode = ""
-            Quickshell.execDetached(["hyprshot", "-m", mode, "--clipboard-only"])
+            Quickshell.execDetached(["sh", "-c", Services.SystemService.buildScreenshotShellCmd(mode)])
         }
     }
 

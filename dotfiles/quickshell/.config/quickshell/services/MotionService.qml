@@ -113,6 +113,7 @@ Singleton {
         function onLoadedChanged() {
             if (Config.loaded) root.scheduleApply()
         }
+        function onSettingsImported() { root.scheduleApply() }
         function onHyprAnimationsEnabledChanged() { root.scheduleApply() }
         function onHyprAnimPresetChanged() { root.scheduleApply() }
         function onHyprWindowStyleChanged() { root.scheduleApply() }

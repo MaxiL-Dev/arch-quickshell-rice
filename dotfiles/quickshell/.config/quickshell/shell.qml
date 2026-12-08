@@ -27,6 +27,7 @@ Scope {
     readonly property bool _dockerInstalled: Services.DockerService.installed
     readonly property bool _sysMonActive: Services.SysMonService.active
     readonly property bool _motionReady: Services.MotionService.effectiveHyprEnabled || true
+    readonly property bool _systemSvcReady: Services.SystemService.homeDir !== "" || true
 
     Core.IpcRouter {
         id: ipcRouter

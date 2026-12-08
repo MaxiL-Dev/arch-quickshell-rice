@@ -56,6 +56,21 @@ Singleton {
     property alias motionDisableHyprInGameMode: adapter.motionDisableHyprInGameMode
     property alias motionReduceShellInGameMode: adapter.motionReduceShellInGameMode
 
+    // System, Input, Apps & Keybinds
+    property alias sysKbLayout: adapter.sysKbLayout
+    property alias sysMouseSensitivity: adapter.sysMouseSensitivity
+    property alias sysMouseAccelProfile: adapter.sysMouseAccelProfile
+    property alias sysTouchpadNaturalScroll: adapter.sysTouchpadNaturalScroll
+    property alias sysTouchpadTapToClick: adapter.sysTouchpadTapToClick
+    property alias sysFollowMouse: adapter.sysFollowMouse
+    property alias sysTerminalApp: adapter.sysTerminalApp
+    property alias sysScreenshotMode: adapter.sysScreenshotMode
+    property alias sysScreenshotDir: adapter.sysScreenshotDir
+    property alias sysScreenshotDelaySec: adapter.sysScreenshotDelaySec
+    property alias sysKeybinds: adapter.sysKeybinds
+
+    signal settingsImported()
+
     readonly property bool effectiveReducedMotion: reducedMotion || (motionReduceShellInGameMode && gameMode)
 
     function animDuration(baseMs) {
@@ -252,6 +267,49 @@ Singleton {
         if (adapter.hyprWorkspaceStyle !== "slide" && adapter.hyprWorkspaceStyle !== "fade" && adapter.hyprWorkspaceStyle !== "none") {
             adapter.hyprWorkspaceStyle = "slide"
         }
+
+        if (adapter.sysKbLayout !== "latam" && adapter.sysKbLayout !== "es"
+                && adapter.sysKbLayout !== "us" && adapter.sysKbLayout !== "latam,us") {
+            adapter.sysKbLayout = "latam"
+        }
+        const rawSens = Number(adapter.sysMouseSensitivity)
+        adapter.sysMouseSensitivity = isNaN(rawSens) ? 0.0 : Math.max(-0.8, Math.min(1.0, Math.round(rawSens * 10) / 10))
+        if (adapter.sysMouseAccelProfile !== "adaptive" && adapter.sysMouseAccelProfile !== "flat") {
+            adapter.sysMouseAccelProfile = "adaptive"
+        }
+        if (adapter.sysTerminalApp !== "foot" && adapter.sysTerminalApp !== "alacritty"
+                && adapter.sysTerminalApp !== "ghostty" && adapter.sysTerminalApp !== "kitty") {
+            adapter.sysTerminalApp = "foot"
+        }
+        if (adapter.sysScreenshotMode !== "both" && adapter.sysScreenshotMode !== "clipboard" && adapter.sysScreenshotMode !== "save") {
+            adapter.sysScreenshotMode = "both"
+        }
+        if (typeof adapter.sysScreenshotDir !== "string" || adapter.sysScreenshotDir.trim() === "") {
+            adapter.sysScreenshotDir = "~/Imágenes/Capturas"
+        }
+        const rawDelay = Number(adapter.sysScreenshotDelaySec)
+        adapter.sysScreenshotDelaySec = isNaN(rawDelay) ? 0 : Math.max(0, Math.min(5, Math.round(rawDelay)))
+        adapter.sysKeybinds = _sanitizeKeybinds(adapter.sysKeybinds)
+    }
+
+    readonly property var _knownKeybindIds: ["launcher", "settings", "gameMode", "theme", "lock", "terminal", "screenshot"]
+
+    function _sanitizeKeybinds(rawObj) {
+        const out = {}
+        if (rawObj && typeof rawObj === "object" && !Array.isArray(rawObj)) {
+            for (let i = 0; i < _knownKeybindIds.length; i++) {
+                const k = _knownKeybindIds[i]
+                if (typeof rawObj[k] === "string" && rawObj[k].indexOf(",") !== -1) {
+                    const parts = rawObj[k].split(",")
+                    const mods = parts[0].trim()
+                    const key = parts.slice(1).join(",").trim()
+                    if (key !== "") {
+                        out[k] = mods + "," + key
+                    }
+                }
+            }
+        }
+        return out
     }
 
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
@@ -407,6 +465,128 @@ Singleton {
         saveNow()
     }
 
+    function resetKeybindDefaults() {
+        adapter.sysKeybinds = ({})
+        saveNow()
+    }
+
+    function resetSystemDefaults() {
+        adapter.sysKbLayout = "latam"
+        adapter.sysMouseSensitivity = 0.0
+        adapter.sysMouseAccelProfile = "adaptive"
+        adapter.sysTouchpadNaturalScroll = true
+        adapter.sysTouchpadTapToClick = true
+        adapter.sysFollowMouse = true
+        adapter.sysTerminalApp = "foot"
+        adapter.sysScreenshotMode = "both"
+        adapter.sysScreenshotDir = "~/Imágenes/Capturas"
+        adapter.sysScreenshotDelaySec = 0
+        adapter.sysKeybinds = ({})
+        saveNow()
+    }
+
+    function resetAllDefaults() {
+        resetDefaults()
+        settingsImported()
+    }
+
+    function importSettingsObject(parsedObj) {
+        if (!parsedObj || typeof parsedObj !== "object" || Array.isArray(parsedObj)) {
+            return { ok: false, error: "El archivo no contiene un objeto JSON válido." }
+        }
+        const boolKeys = [
+            "notchMode", "showLeftSatellite", "showVinylCover", "showRightSatellite",
+            "showStatusIcons", "gameMode", "reducedMotion",
+            "launcherPrioritizeNameMatch", "launcherFuzzySearch", "launcherSearchDescriptions",
+            "launcherShowTerminalApps", "launcherClearOnClose", "launcherShowIcons", "launcherShowDescriptions",
+            "clockUse24h", "clockShowAmPm", "clockShowSeconds", "clockLeadingZero",
+            "calendarHighlightWeekends", "calendarShowAdjacentDays", "clockWeekShowBigClock",
+            "notifAutoDndGameMode", "notifAllowCriticalInDnd", "notifPauseOnHover", "notifClickToDismiss",
+            "notifShowPopups", "notifOverrideAppTimeout", "notifShowIcons", "notifHidePreview",
+            "notifShowProgressBar", "notifSaveHistory", "notifMutedSkipHistory",
+            "ccSeparateGameMode", "ccCompactInGameMode", "ccShowSliderPercent",
+            "ccAutoCloseOnAction", "ccResetSubmenuOnClose",
+            "lockShowClock", "lockShowDate", "lockShowSeconds", "lockShowGreeting",
+            "lockShowSubmitButton", "lockHideInputUntilTyping", "lockShowCapsLock", "lockClearOnFail",
+            "lockShowStatus", "lockShowKeyboardLayout", "lockShowMedia", "lockShowPowerButtons",
+            "motionIslandHover", "motionVinylSpin", "motionPageFade",
+            "hyprAnimationsEnabled", "motionDisableHyprInGameMode", "motionReduceShellInGameMode",
+            "sysTouchpadNaturalScroll", "sysTouchpadTapToClick", "sysFollowMouse"
+        ]
+        const numKeys = [
+            "islandScale", "islandHeight", "islandCollapsedWidth", "islandTopGap",
+            "islandSatelliteGap", "islandCollapsedRadius", "islandExpandedRadius",
+            "gameModeBarHeight", "gameModeClusterGap", "gameModeIconScale", "gameModePopupGap",
+            "expandedHeight", "innerPadding",
+            "launcherWidth", "launcherMaxVisible", "launcherIconSize", "launcherRowHeight",
+            "clockFontSize", "calendarFirstDay",
+            "notifTimeoutSec", "notifToastWidth", "notifMaxBodyLines", "notifMaxHistory",
+            "ccWidth", "ccModuleSpacing",
+            "lockBlurRadius", "lockDimOpacity", "lockClockSize", "lockInputWidth", "lockGraceSeconds",
+            "motionSpeed", "motionHoverScale", "motionVinylDurationSec", "motionPowerHoldMs",
+            "sysMouseSensitivity", "sysScreenshotDelaySec"
+        ]
+        const strKeys = [
+            "launcherSortMode", "activeTheme", "clockPillDateMode", "clockFontWeight",
+            "clockClickAction", "calendarLocale", "ccSubmenuPlacement",
+            "lockBgMode", "lockClockPosition", "lockCustomGreeting",
+            "motionCurve", "hyprAnimPreset", "hyprWindowStyle", "hyprWorkspaceStyle",
+            "sysKbLayout", "sysMouseAccelProfile", "sysTerminalApp", "sysScreenshotMode", "sysScreenshotDir"
+        ]
+
+        let appliedCount = 0
+        for (let i = 0; i < boolKeys.length; i++) {
+            const k = boolKeys[i]
+            if (typeof parsedObj[k] === "boolean") {
+                adapter[k] = parsedObj[k]
+                appliedCount++
+            }
+        }
+        for (let i = 0; i < numKeys.length; i++) {
+            const k = numKeys[i]
+            if (typeof parsedObj[k] === "number" && isFinite(parsedObj[k])) {
+                adapter[k] = parsedObj[k]
+                appliedCount++
+            }
+        }
+        for (let i = 0; i < strKeys.length; i++) {
+            const k = strKeys[i]
+            if (typeof parsedObj[k] === "string") {
+                adapter[k] = parsedObj[k]
+                appliedCount++
+            }
+        }
+        if (Array.isArray(parsedObj.notifMutedApps)) {
+            const cleanMuted = []
+            for (let i = 0; i < parsedObj.notifMutedApps.length; i++) {
+                if (typeof parsedObj.notifMutedApps[i] === "string" && parsedObj.notifMutedApps[i].trim() !== "") {
+                    cleanMuted.push(parsedObj.notifMutedApps[i].trim())
+                }
+            }
+            adapter.notifMutedApps = cleanMuted
+            appliedCount++
+        }
+        if (Array.isArray(parsedObj.ccNormalModules)) {
+            adapter.ccNormalModules = _sanitizeCcModuleList(parsedObj.ccNormalModules, _defaultCcNormalModules)
+            appliedCount++
+        }
+        if (Array.isArray(parsedObj.ccGameModeModules)) {
+            adapter.ccGameModeModules = _sanitizeCcModuleList(parsedObj.ccGameModeModules, _defaultCcGameModeModules)
+            appliedCount++
+        }
+        if (parsedObj.sysKeybinds && typeof parsedObj.sysKeybinds === "object" && !Array.isArray(parsedObj.sysKeybinds)) {
+            adapter.sysKeybinds = _sanitizeKeybinds(parsedObj.sysKeybinds)
+            appliedCount++
+        }
+        if (appliedCount === 0) {
+            return { ok: false, error: "No se encontraron claves reconocidas de Quickshell en el archivo." }
+        }
+        _validateLoadedConfig()
+        saveNow()
+        settingsImported()
+        return { ok: true, count: appliedCount }
+    }
+
     function resetDefaults() {
         adapter.notchMode = false
         adapter.islandScale = 1.0
@@ -442,6 +622,17 @@ Singleton {
         adapter.hyprWorkspaceStyle = "slide"
         adapter.motionDisableHyprInGameMode = true
         adapter.motionReduceShellInGameMode = false
+        adapter.sysKbLayout = "latam"
+        adapter.sysMouseSensitivity = 0.0
+        adapter.sysMouseAccelProfile = "adaptive"
+        adapter.sysTouchpadNaturalScroll = true
+        adapter.sysTouchpadTapToClick = true
+        adapter.sysFollowMouse = true
+        adapter.sysTerminalApp = "foot"
+        adapter.sysScreenshotMode = "both"
+        adapter.sysScreenshotDir = "~/Imágenes/Capturas"
+        adapter.sysScreenshotDelaySec = 0
+        adapter.sysKeybinds = ({})
         adapter.launcherSortMode = "frecency"
         adapter.launcherPrioritizeNameMatch = true
         adapter.launcherFuzzySearch = true
@@ -666,6 +857,18 @@ Singleton {
             property bool lockShowKeyboardLayout: true
             property bool lockShowMedia: true
             property bool lockShowPowerButtons: true
+
+            property string sysKbLayout: "latam"
+            property real sysMouseSensitivity: 0.0
+            property string sysMouseAccelProfile: "adaptive"
+            property bool sysTouchpadNaturalScroll: true
+            property bool sysTouchpadTapToClick: true
+            property bool sysFollowMouse: true
+            property string sysTerminalApp: "foot"
+            property string sysScreenshotMode: "both"
+            property string sysScreenshotDir: "~/Imágenes/Capturas"
+            property int sysScreenshotDelaySec: 0
+            property var sysKeybinds: ({})
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]
