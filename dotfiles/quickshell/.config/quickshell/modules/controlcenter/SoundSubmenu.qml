@@ -9,22 +9,28 @@ Item {
 
     signal backRequested()
 
+    property real uiScale: 1.0
+    function s(px) { return Math.round(px * uiScale) }
+    function sf(px) { return Math.max(9, Math.round(px * uiScale)) }
+
     clip: true
     readonly property var audio: Services.AudioService
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: root.s(12)
 
         // Top header: < button + "Sonido" title (no right toggle)
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: root.s(10)
 
             Rectangle {
-                implicitWidth: 28
-                implicitHeight: 28
-                radius: 14
+                readonly property int btnSz: root.s(28)
+                implicitWidth: btnSz
+                implicitHeight: btnSz
+                radius: Math.round(btnSz / 2)
+                antialiasing: true
                 color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
@@ -36,7 +42,8 @@ Item {
                     anchors.centerIn: parent
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: root.sf(15)
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -54,8 +61,9 @@ Item {
                 Layout.fillWidth: true
                 text: "Sonido"
                 font.family: Theme.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: root.sf(15)
                 font.weight: Font.DemiBold
+                font.italic: false
                 color: Theme.fg
             }
         }
@@ -71,31 +79,33 @@ Item {
             ColumnLayout {
                 id: bodyCol
                 width: parent.width
-                spacing: 14
+                spacing: root.s(14)
 
                 // Section 1: Salida
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: root.s(8)
 
                     Text {
                         Layout.fillWidth: true
                         text: "Salida"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
+                        font.italic: false
                         color: Theme.fgMuted
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: root.s(6)
 
                         Text {
                             visible: root.audio.sinks.length === 0
                             text: "Sin dispositivos de salida"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.weekdayMuted
                         }
 
@@ -108,8 +118,9 @@ Item {
                                 readonly property bool isSelected: modelData === root.audio.defaultSink
 
                                 Layout.fillWidth: true
-                                implicitHeight: sinkRow.implicitHeight + 16
-                                radius: 14
+                                implicitHeight: sinkRow.implicitHeight + root.s(16)
+                                radius: root.s(14)
+                                antialiasing: true
                                 color: sinkMouse.containsMouse ? Theme.surfaceHover : Theme.surface
 
                                 Behavior on color {
@@ -120,16 +131,18 @@ Item {
                                 RowLayout {
                                     id: sinkRow
                                     anchors.fill: parent
-                                    anchors.topMargin: 8
-                                    anchors.bottomMargin: 8
-                                    anchors.leftMargin: 12
-                                    anchors.rightMargin: 12
-                                    spacing: 10
+                                    anchors.topMargin: root.s(8)
+                                    anchors.bottomMargin: root.s(8)
+                                    anchors.leftMargin: root.s(12)
+                                    anchors.rightMargin: root.s(12)
+                                    spacing: root.s(10)
 
                                     Rectangle {
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 30
-                                        radius: 15
+                                        readonly property int iconSz: root.s(30)
+                                        Layout.preferredWidth: iconSz
+                                        Layout.preferredHeight: iconSz
+                                        radius: Math.round(iconSz / 2)
+                                        antialiasing: true
                                         color: sinkCard.isSelected ? Theme.accent : Theme.border
 
                                         Behavior on color {
@@ -141,7 +154,8 @@ Item {
                                             anchors.centerIn: parent
                                             text: root.audio.sinkGlyph(sinkCard.modelData)
                                             font.family: Theme.iconFontFamily
-                                            font.pixelSize: 14
+                                            font.pixelSize: root.sf(14)
+                                            font.italic: false
                                             color: sinkCard.isSelected ? Theme.accentFg : Theme.fg
                                         }
                                     }
@@ -151,8 +165,9 @@ Item {
                                         text: root.audio.nodeLabel(sinkCard.modelData)
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: root.sf(12)
                                         font.weight: Font.Medium
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
@@ -160,8 +175,9 @@ Item {
                                         visible: sinkCard.isSelected
                                         text: "✓"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: root.sf(13)
                                         font.bold: true
+                                        font.italic: false
                                         color: Theme.accent
                                     }
                                 }
@@ -181,16 +197,16 @@ Item {
                     // Output volume slider + percentage
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: root.s(10)
 
                         PillSlider {
                             Layout.fillWidth: true
-                            pillHeight: 26
+                            pillHeight: root.s(26)
                             trackColor: Theme.trackBg
                             trackBorderWidth: 0
                             fillColor: Theme.accent
                             fillOpacity: root.audio.muted ? 0.55 : 1.0
-                            minFillWidth: 28
+                            minFillWidth: root.s(28)
                             iconColor: Theme.accentFg
                             icon: root.audio.icon
                             label: ""
@@ -203,11 +219,12 @@ Item {
                         }
 
                         Text {
-                            Layout.preferredWidth: 38
+                            Layout.preferredWidth: root.s(38)
                             horizontalAlignment: Text.AlignRight
                             text: root.audio.volumePercent + "%"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.fgMuted
                         }
                     }
@@ -216,26 +233,28 @@ Item {
                 // Section 2: Entrada
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: root.s(8)
 
                     Text {
                         Layout.fillWidth: true
                         text: "Entrada"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
+                        font.italic: false
                         color: Theme.fgMuted
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: root.s(6)
 
                         Text {
                             visible: root.audio.sources.length === 0
                             text: "Sin dispositivos de entrada"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.weekdayMuted
                         }
 
@@ -248,8 +267,9 @@ Item {
                                 readonly property bool isSelected: modelData === root.audio.defaultSource
 
                                 Layout.fillWidth: true
-                                implicitHeight: srcRow.implicitHeight + 16
-                                radius: 14
+                                implicitHeight: srcRow.implicitHeight + root.s(16)
+                                radius: root.s(14)
+                                antialiasing: true
                                 color: srcMouse.containsMouse ? Theme.surfaceHover : Theme.surface
 
                                 Behavior on color {
@@ -260,16 +280,18 @@ Item {
                                 RowLayout {
                                     id: srcRow
                                     anchors.fill: parent
-                                    anchors.topMargin: 8
-                                    anchors.bottomMargin: 8
-                                    anchors.leftMargin: 12
-                                    anchors.rightMargin: 12
-                                    spacing: 10
+                                    anchors.topMargin: root.s(8)
+                                    anchors.bottomMargin: root.s(8)
+                                    anchors.leftMargin: root.s(12)
+                                    anchors.rightMargin: root.s(12)
+                                    spacing: root.s(10)
 
                                     Rectangle {
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 30
-                                        radius: 15
+                                        readonly property int iconSz: root.s(30)
+                                        Layout.preferredWidth: iconSz
+                                        Layout.preferredHeight: iconSz
+                                        radius: Math.round(iconSz / 2)
+                                        antialiasing: true
                                         color: srcCard.isSelected ? Theme.accent : Theme.border
 
                                         Behavior on color {
@@ -281,7 +303,8 @@ Item {
                                             anchors.centerIn: parent
                                             text: "󰍬"
                                             font.family: Theme.iconFontFamily
-                                            font.pixelSize: 14
+                                            font.pixelSize: root.sf(14)
+                                            font.italic: false
                                             color: srcCard.isSelected ? Theme.accentFg : Theme.fg
                                         }
                                     }
@@ -291,8 +314,9 @@ Item {
                                         text: root.audio.nodeLabel(srcCard.modelData)
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: root.sf(12)
                                         font.weight: Font.Medium
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
@@ -300,8 +324,9 @@ Item {
                                         visible: srcCard.isSelected
                                         text: "✓"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: root.sf(13)
                                         font.bold: true
+                                        font.italic: false
                                         color: Theme.accent
                                     }
                                 }
@@ -322,16 +347,16 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         visible: root.audio.sourceReady
-                        spacing: 10
+                        spacing: root.s(10)
 
                         PillSlider {
                             Layout.fillWidth: true
-                            pillHeight: 26
+                            pillHeight: root.s(26)
                             trackColor: Theme.trackBg
                             trackBorderWidth: 0
                             fillColor: Theme.accent
                             fillOpacity: root.audio.sourceMuted ? 0.55 : 1.0
-                            minFillWidth: 28
+                            minFillWidth: root.s(28)
                             iconColor: Theme.accentFg
                             icon: root.audio.sourceIcon
                             label: ""
@@ -344,11 +369,12 @@ Item {
                         }
 
                         Text {
-                            Layout.preferredWidth: 38
+                            Layout.preferredWidth: root.s(38)
                             horizontalAlignment: Text.AlignRight
                             text: root.audio.sourceVolumePercent + "%"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.fgMuted
                         }
                     }
@@ -357,29 +383,32 @@ Item {
                 // Section 3: Aplicaciones
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: root.s(8)
 
                     Text {
                         Layout.fillWidth: true
                         text: "Aplicaciones"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
+                        font.italic: false
                         color: Theme.fgMuted
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         visible: root.audio.appStreams.length === 0
-                        implicitHeight: 38
-                        radius: 14
+                        implicitHeight: root.s(38)
+                        radius: root.s(14)
+                        antialiasing: true
                         color: Theme.surface
 
                         Text {
                             anchors.centerIn: parent
                             text: "Sin aplicaciones reproduciendo audio"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.weekdayMuted
                         }
                     }
@@ -394,41 +423,43 @@ Item {
                             readonly property bool appMuted: modelData.ready && modelData.audio ? modelData.audio.muted : false
 
                             Layout.fillWidth: true
-                            implicitHeight: appCol.implicitHeight + 20
-                            radius: 16
+                            implicitHeight: appCol.implicitHeight + root.s(20)
+                            radius: root.s(16)
+                            antialiasing: true
                             color: Theme.surface
 
                             ColumnLayout {
                                 id: appCol
                                 anchors.fill: parent
-                                anchors.topMargin: 10
-                                anchors.bottomMargin: 10
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 8
+                                anchors.topMargin: root.s(10)
+                                anchors.bottomMargin: root.s(10)
+                                anchors.leftMargin: root.s(12)
+                                anchors.rightMargin: root.s(12)
+                                spacing: root.s(8)
 
                                 Text {
                                     Layout.fillWidth: true
                                     text: root.audio.appLabel(appCard.modelData)
                                     elide: Text.ElideRight
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 13
+                                    font.pixelSize: root.sf(13)
                                     font.weight: Font.DemiBold
+                                    font.italic: false
                                     color: Theme.fg
                                 }
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 10
+                                    spacing: root.s(10)
 
                                     PillSlider {
                                         Layout.fillWidth: true
-                                        pillHeight: 26
+                                        pillHeight: root.s(26)
                                         trackColor: Theme.trackBg
                                         trackBorderWidth: 0
                                         fillColor: Theme.accent
                                         fillOpacity: appCard.appMuted ? 0.55 : 1.0
-                                        minFillWidth: 28
+                                        minFillWidth: root.s(28)
                                         iconColor: Theme.accentFg
                                         icon: appCard.appMuted ? "󰖁" : "󰕾"
                                         label: ""
@@ -441,11 +472,12 @@ Item {
                                     }
 
                                     Text {
-                                        Layout.preferredWidth: 38
+                                        Layout.preferredWidth: root.s(38)
                                         horizontalAlignment: Text.AlignRight
                                         text: Math.round(appCard.appVol * 100) + "%"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: root.sf(12)
+                                        font.italic: false
                                         color: Theme.fgMuted
                                     }
                                 }

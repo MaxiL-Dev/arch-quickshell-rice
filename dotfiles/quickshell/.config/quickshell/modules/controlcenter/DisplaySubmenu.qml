@@ -10,6 +10,10 @@ Item {
     signal lockRequested()
     signal backRequested()
 
+    property real uiScale: 1.0
+    function s(px) { return Math.round(px * uiScale) }
+    function sf(px) { return Math.max(9, Math.round(px * uiScale)) }
+
     clip: true
     readonly property var disp: Services.DisplayService
     readonly property var scalePresets: [1.0, 1.25, 1.5, 1.75, 2.0]
@@ -30,16 +34,16 @@ Item {
     }
 
     function parseModeEntry(raw) {
-        const s = String(raw || "")
-        const m = s.match(/^(\d+)x(\d+)@([\d.]+)Hz$/i)
+        const str = String(raw || "")
+        const m = str.match(/^(\d+)x(\d+)@([\d.]+)Hz$/i)
         if (!m) {
-            return { raw: s, width: 0, height: 0, hz: 0, label: s }
+            return { raw: str, width: 0, height: 0, hz: 0, label: str }
         }
         const w = parseInt(m[1]) || 0
         const h = parseInt(m[2]) || 0
         const hzFloat = parseFloat(m[3]) || 60
         return {
-            raw: s,
+            raw: str,
             width: w,
             height: h,
             hz: hzFloat,
@@ -71,17 +75,19 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: root.s(12)
 
         // Top header: < button + "Pantalla" title (no right toggle)
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: root.s(10)
 
             Rectangle {
-                implicitWidth: 28
-                implicitHeight: 28
-                radius: 14
+                readonly property int btnSz: root.s(28)
+                implicitWidth: btnSz
+                implicitHeight: btnSz
+                radius: Math.round(btnSz / 2)
+                antialiasing: true
                 color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
@@ -93,7 +99,8 @@ Item {
                     anchors.centerIn: parent
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: root.sf(15)
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -111,8 +118,9 @@ Item {
                 Layout.fillWidth: true
                 text: "Pantalla"
                 font.family: Theme.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: root.sf(15)
                 font.weight: Font.DemiBold
+                font.italic: false
                 color: Theme.fg
             }
         }
@@ -128,7 +136,7 @@ Item {
             ColumnLayout {
                 id: bodyCol
                 width: parent.width
-                spacing: 12
+                spacing: root.s(12)
 
                 // Monitor cards
                 Repeater {
@@ -145,35 +153,39 @@ Item {
                         readonly property bool brightnessSupported: root.disp.isMonitorBrightnessSupported(monName)
 
                         Layout.fillWidth: true
-                        implicitHeight: monCol.implicitHeight + 24
-                        radius: 18
+                        implicitHeight: monCol.implicitHeight + root.s(24)
+                        radius: root.s(18)
+                        antialiasing: true
                         color: Theme.surface
 
                         ColumnLayout {
                             id: monCol
                             anchors.fill: parent
-                            anchors.topMargin: 12
-                            anchors.bottomMargin: 12
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 10
+                            anchors.topMargin: root.s(12)
+                            anchors.bottomMargin: root.s(12)
+                            anchors.leftMargin: root.s(14)
+                            anchors.rightMargin: root.s(14)
+                            spacing: root.s(10)
 
                             // Monitor identity row
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: root.s(10)
 
                                 Rectangle {
-                                    Layout.preferredWidth: 32
-                                    Layout.preferredHeight: 32
-                                    radius: 16
+                                    readonly property int iconSz: root.s(32)
+                                    Layout.preferredWidth: iconSz
+                                    Layout.preferredHeight: iconSz
+                                    radius: Math.round(iconSz / 2)
+                                    antialiasing: true
                                     color: monitorCard.modelData.focused ? Theme.accent : Theme.border
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "󰍹"
                                         font.family: Theme.iconFontFamily
-                                        font.pixelSize: 15
+                                        font.pixelSize: root.sf(15)
+                                        font.italic: false
                                         color: monitorCard.modelData.focused ? Theme.accentFg : Theme.fg
                                     }
                                 }
@@ -187,8 +199,9 @@ Item {
                                         text: monitorCard.monName
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: root.sf(13)
                                         font.weight: Font.DemiBold
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
@@ -200,7 +213,8 @@ Item {
                                             + (monitorCard.currentBackendLabel !== "" ? (" · " + monitorCard.currentBackendLabel) : "")
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.sf(11)
+                                        font.italic: false
                                         color: Theme.fgMuted
                                     }
                                 }
@@ -209,8 +223,9 @@ Item {
                                     visible: !!monitorCard.modelData.focused
                                     text: "enfocada"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: root.sf(11)
                                     font.weight: Font.Medium
+                                    font.italic: false
                                     color: Theme.accent
                                 }
                             }
@@ -218,16 +233,16 @@ Item {
                             // Brightness row
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: root.s(10)
 
                                 PillSlider {
                                     Layout.fillWidth: true
-                                    pillHeight: 26
+                                    pillHeight: root.s(26)
                                     trackColor: Theme.trackBg
                                     trackBorderWidth: 0
                                     fillColor: Theme.accent
                                     fillOpacity: monitorCard.brightnessSupported ? 1.0 : 0.35
-                                    minFillWidth: 28
+                                    minFillWidth: root.s(28)
                                     iconColor: Theme.accentFg
                                     icon: root.disp.brightnessIconFor(monitorCard.currentBrightness)
                                     label: ""
@@ -242,13 +257,14 @@ Item {
                                 }
 
                                 Text {
-                                    Layout.preferredWidth: 38
+                                    Layout.preferredWidth: root.s(38)
                                     horizontalAlignment: Text.AlignRight
                                     text: monitorCard.brightnessSupported
                                         ? (monitorCard.currentBrightness + "%")
                                         : "—"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 12
+                                    font.pixelSize: root.sf(12)
+                                    font.italic: false
                                     color: Theme.fgMuted
                                 }
                             }
@@ -256,7 +272,7 @@ Item {
                             // Scale row (5 horizontal pills)
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: root.s(6)
 
                                 Repeater {
                                     model: root.scalePresets
@@ -265,10 +281,12 @@ Item {
                                         required property real modelData
                                         readonly property real monScale: monitorCard.modelData ? monitorCard.modelData.scale : 1.0
                                         readonly property bool isActive: Math.abs(monScale - modelData) < 0.05
+                                        readonly property int pillH: root.s(28)
 
                                         Layout.fillWidth: true
-                                        implicitHeight: 28
-                                        radius: 14
+                                        implicitHeight: pillH
+                                        radius: Math.round(pillH / 2)
+                                        antialiasing: true
                                         color: isActive
                                             ? Theme.accent
                                             : (scaleMouse.containsMouse ? Qt.lighter(Theme.border, 1.2) : Theme.surfaceHover)
@@ -282,8 +300,9 @@ Item {
                                             anchors.centerIn: parent
                                             text: root.formatScale(modelData)
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 12
+                                            font.pixelSize: root.sf(12)
                                             font.weight: isActive ? Font.Bold : Font.Medium
+                                            font.italic: false
                                             color: isActive ? Theme.accentFg : Theme.fg
                                         }
 
@@ -302,8 +321,9 @@ Item {
                             // Resolution selector row
                             Rectangle {
                                 Layout.fillWidth: true
-                                implicitHeight: resRow.implicitHeight + 10
-                                radius: 10
+                                implicitHeight: resRow.implicitHeight + root.s(10)
+                                radius: root.s(10)
+                                antialiasing: true
                                 color: resMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                                 Behavior on color {
@@ -314,17 +334,18 @@ Item {
                                 RowLayout {
                                     id: resRow
                                     anchors.fill: parent
-                                    anchors.topMargin: 5
-                                    anchors.bottomMargin: 5
-                                    anchors.leftMargin: 4
-                                    anchors.rightMargin: 4
-                                    spacing: 6
+                                    anchors.topMargin: root.s(5)
+                                    anchors.bottomMargin: root.s(5)
+                                    anchors.leftMargin: root.s(4)
+                                    anchors.rightMargin: root.s(4)
+                                    spacing: root.s(6)
 
                                     Text {
                                         Layout.fillWidth: true
                                         text: "Resolución"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.sf(11)
+                                        font.italic: false
                                         color: Theme.fgMuted
                                     }
 
@@ -332,15 +353,17 @@ Item {
                                         text: monitorCard.modelData.width + "×" + monitorCard.modelData.height
                                             + " @ " + monitorCard.modelData.refreshRate + " Hz"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: root.sf(12)
                                         font.weight: Font.Medium
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
                                     Text {
                                         text: "󰅂"
                                         font.family: Theme.iconFontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: root.sf(13)
+                                        font.italic: false
                                         color: Theme.fgMuted
                                         rotation: monitorCard.modesOpen ? 90 : 0
 
@@ -367,7 +390,7 @@ Item {
                             Item {
                                 id: modesDrawer
                                 Layout.fillWidth: true
-                                readonly property int listTargetH: Math.min(148, monitorCard.parsedModes.length * 32)
+                                readonly property int listTargetH: Math.min(root.s(148), monitorCard.parsedModes.length * root.s(32))
                                 implicitHeight: monitorCard.modesOpen ? listTargetH : 0
                                 opacity: monitorCard.modesOpen ? 1.0 : 0.0
                                 visible: implicitHeight > 0.5
@@ -385,7 +408,7 @@ Item {
 
                                 ListView {
                                     anchors.fill: parent
-                                    spacing: 2
+                                    spacing: root.s(2)
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds
                                     model: monitorCard.parsedModes
@@ -398,23 +421,25 @@ Item {
                                             && Math.round(modelData.hz) === monitorCard.modelData.refreshRate
 
                                         width: ListView.view.width
-                                        height: 30
-                                        radius: 10
+                                        height: root.s(30)
+                                        radius: root.s(10)
+                                        antialiasing: true
                                         color: modeMouse.containsMouse ? Theme.surfaceHover : Theme.cardNested
 
                                         RowLayout {
                                             anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 10
-                                            spacing: 8
+                                            anchors.leftMargin: root.s(10)
+                                            anchors.rightMargin: root.s(10)
+                                            spacing: root.s(8)
 
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modeItem.modelData.label
                                                 elide: Text.ElideRight
                                                 font.family: Theme.fontFamily
-                                                font.pixelSize: 12
+                                                font.pixelSize: root.sf(12)
                                                 font.weight: modeItem.isCurrent ? Font.DemiBold : Font.Normal
+                                                font.italic: false
                                                 color: modeItem.isCurrent ? Theme.accent : Theme.fg
                                             }
 
@@ -422,8 +447,9 @@ Item {
                                                 visible: modeItem.isCurrent
                                                 text: "✓"
                                                 font.family: Theme.fontFamily
-                                                font.pixelSize: 12
+                                                font.pixelSize: root.sf(12)
                                                 font.bold: true
+                                                font.italic: false
                                                 color: Theme.accent
                                             }
                                         }
@@ -449,27 +475,30 @@ Item {
                 // Bottom card: Luz Nocturna
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: nlCol.implicitHeight + 24
-                    radius: 18
+                    implicitHeight: nlCol.implicitHeight + root.s(24)
+                    radius: root.s(18)
+                    antialiasing: true
                     color: Theme.surface
 
                     ColumnLayout {
                         id: nlCol
                         anchors.fill: parent
-                        anchors.topMargin: 12
-                        anchors.bottomMargin: 12
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 10
+                        anchors.topMargin: root.s(12)
+                        anchors.bottomMargin: root.s(12)
+                        anchors.leftMargin: root.s(14)
+                        anchors.rightMargin: root.s(14)
+                        spacing: root.s(10)
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 10
+                            spacing: root.s(10)
 
                             Rectangle {
-                                Layout.preferredWidth: 32
-                                Layout.preferredHeight: 32
-                                radius: 16
+                                readonly property int iconSz: root.s(32)
+                                Layout.preferredWidth: iconSz
+                                Layout.preferredHeight: iconSz
+                                radius: Math.round(iconSz / 2)
+                                antialiasing: true
                                 color: root.disp.nightLightEnabled ? Theme.accent : Theme.border
 
                                 Behavior on color {
@@ -481,7 +510,8 @@ Item {
                                     anchors.centerIn: parent
                                     text: "󰖔"
                                     font.family: Theme.iconFontFamily
-                                    font.pixelSize: 15
+                                    font.pixelSize: root.sf(15)
+                                    font.italic: false
                                     color: root.disp.nightLightEnabled ? Theme.accentFg : Theme.fg
                                 }
                             }
@@ -494,8 +524,9 @@ Item {
                                     Layout.fillWidth: true
                                     text: "Luz Nocturna"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 13
+                                    font.pixelSize: root.sf(13)
                                     font.weight: Font.DemiBold
+                                    font.italic: false
                                     color: Theme.fg
                                 }
 
@@ -507,19 +538,25 @@ Item {
                                             : "Desactivada")
                                         : "No disponible"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: root.sf(11)
+                                    font.italic: false
                                     color: Theme.fgMuted
                                 }
                             }
 
-                            // Pill toggle switch (44x24, radius: 12)
+                            // Pill toggle switch (scaled proportionally)
                             Rectangle {
                                 id: nlSwitch
                                 readonly property bool isOn: root.disp.nightLightAvailable && root.disp.nightLightEnabled
+                                readonly property int swW: root.s(44)
+                                readonly property int swH: root.s(24)
+                                readonly property int thumbSz: root.s(18)
+                                readonly property int thumbPad: Math.round((swH - thumbSz) / 2)
 
-                                implicitWidth: 44
-                                implicitHeight: 24
-                                radius: 12
+                                implicitWidth: swW
+                                implicitHeight: swH
+                                radius: Math.round(swH / 2)
+                                antialiasing: true
                                 color: isOn ? Theme.accent : Theme.border
                                 opacity: root.disp.nightLightAvailable ? 1.0 : 0.45
 
@@ -529,11 +566,12 @@ Item {
                                 }
 
                                 Rectangle {
-                                    width: 18
-                                    height: 18
-                                    radius: 9
-                                    y: 3
-                                    x: nlSwitch.isOn ? (parent.width - width - 3) : 3
+                                    width: nlSwitch.thumbSz
+                                    height: nlSwitch.thumbSz
+                                    radius: Math.round(nlSwitch.thumbSz / 2)
+                                    antialiasing: true
+                                    y: nlSwitch.thumbPad
+                                    x: nlSwitch.isOn ? (parent.width - width - nlSwitch.thumbPad) : nlSwitch.thumbPad
                                     color: nlSwitch.isOn ? Theme.accentFg : Theme.fgMuted
 
                                     Behavior on x {
@@ -561,12 +599,12 @@ Item {
                         // Temperature slider (2500 K - 6000 K)
                         PillSlider {
                             Layout.fillWidth: true
-                            pillHeight: 26
+                            pillHeight: root.s(26)
                             trackColor: Theme.trackBg
                             trackBorderWidth: 0
                             fillColor: Theme.accent
                             fillOpacity: root.disp.nightLightEnabled ? 1.0 : 0.45
-                            minFillWidth: 28
+                            minFillWidth: root.s(28)
                             iconColor: Theme.accentFg
                             icon: "󰖔"
                             label: ""

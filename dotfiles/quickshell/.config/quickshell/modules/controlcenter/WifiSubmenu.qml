@@ -10,6 +10,10 @@ FocusScope {
 
     signal backRequested()
 
+    property real uiScale: 1.0
+    function s(px) { return Math.round(px * uiScale) }
+    function sf(px) { return Math.max(9, Math.round(px * uiScale)) }
+
     clip: true
     readonly property var net: Services.NetworkService
     property string passwordTargetSsid: ""
@@ -74,17 +78,19 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: root.s(12)
 
         // Top header: < button + "Wi-Fi" title + pill toggle switch
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: root.s(10)
 
             Rectangle {
-                implicitWidth: 28
-                implicitHeight: 28
-                radius: 14
+                readonly property int btnSz: root.s(28)
+                implicitWidth: btnSz
+                implicitHeight: btnSz
+                radius: Math.round(btnSz / 2)
+                antialiasing: true
                 color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
@@ -96,7 +102,8 @@ FocusScope {
                     anchors.centerIn: parent
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: root.sf(15)
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -117,19 +124,25 @@ FocusScope {
                 Layout.fillWidth: true
                 text: "Wi-Fi"
                 font.family: Theme.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: root.sf(15)
                 font.weight: Font.DemiBold
+                font.italic: false
                 color: Theme.fg
             }
 
-            // Pill toggle switch (44x24, radius: 12)
+            // Pill toggle switch (scaled proportionally)
             Rectangle {
                 id: wifiSwitch
                 readonly property bool isOn: root.net.hasWifiDevice && root.net.wifiEnabled
+                readonly property int swW: root.s(44)
+                readonly property int swH: root.s(24)
+                readonly property int thumbSz: root.s(18)
+                readonly property int thumbPad: Math.round((swH - thumbSz) / 2)
 
-                implicitWidth: 44
-                implicitHeight: 24
-                radius: 12
+                implicitWidth: swW
+                implicitHeight: swH
+                radius: Math.round(swH / 2)
+                antialiasing: true
                 color: isOn ? Theme.accent : Theme.border
                 opacity: root.net.hasWifiDevice ? 1.0 : 0.45
 
@@ -139,11 +152,12 @@ FocusScope {
                 }
 
                 Rectangle {
-                    width: 18
-                    height: 18
-                    radius: 9
-                    y: 3
-                    x: wifiSwitch.isOn ? (parent.width - width - 3) : 3
+                    width: wifiSwitch.thumbSz
+                    height: wifiSwitch.thumbSz
+                    radius: Math.round(wifiSwitch.thumbSz / 2)
+                    antialiasing: true
+                    y: wifiSwitch.thumbPad
+                    x: wifiSwitch.isOn ? (parent.width - width - wifiSwitch.thumbPad) : wifiSwitch.thumbPad
                     color: wifiSwitch.isOn ? Theme.accentFg : Theme.fgMuted
 
                     Behavior on x {
@@ -175,29 +189,32 @@ FocusScope {
         Rectangle {
             Layout.fillWidth: true
             visible: root.net.isWifi && root.net.connectedSsid !== ""
-            implicitHeight: connCardRow.implicitHeight + 24
-            radius: 18
+            implicitHeight: connCardRow.implicitHeight + root.s(24)
+            radius: root.s(18)
+            antialiasing: true
             color: Theme.surface
 
             RowLayout {
                 id: connCardRow
                 anchors.fill: parent
-                anchors.topMargin: 12
-                anchors.bottomMargin: 12
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 12
+                anchors.topMargin: root.s(12)
+                anchors.bottomMargin: root.s(12)
+                anchors.leftMargin: root.s(14)
+                anchors.rightMargin: root.s(14)
+                spacing: root.s(12)
 
                 Rectangle {
-                    Layout.preferredWidth: 40
-                    Layout.preferredHeight: 40
-                    radius: 20
+                    readonly property int iconSz: root.s(40)
+                    Layout.preferredWidth: iconSz
+                    Layout.preferredHeight: iconSz
+                    radius: Math.round(iconSz / 2)
+                    antialiasing: true
                     color: Theme.accent
 
                     WifiArcIcon {
                         anchors.centerIn: parent
-                        width: 18
-                        height: 18
+                        width: root.s(18)
+                        height: root.s(18)
                         bars: root.net.wifiBars
                         activeColor: Theme.accentFg
                         inactiveColor: Qt.rgba(Theme.accentFg.r, Theme.accentFg.g, Theme.accentFg.b, 0.28)
@@ -214,8 +231,9 @@ FocusScope {
                         text: root.net.connectedSsid
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: root.sf(13)
                         font.weight: Font.DemiBold
+                        font.italic: false
                         color: Theme.fg
                     }
 
@@ -226,15 +244,18 @@ FocusScope {
                             + " · " + root.net.connectedSignal + "% señal"
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.sf(11)
+                        font.italic: false
                         color: Theme.fgMuted
                     }
                 }
 
                 Rectangle {
-                    implicitWidth: discTxt.implicitWidth + 28
-                    implicitHeight: 30
-                    radius: 15
+                    readonly property int btnH: root.s(30)
+                    implicitWidth: discTxt.implicitWidth + root.s(28)
+                    implicitHeight: btnH
+                    radius: Math.round(btnH / 2)
+                    antialiasing: true
                     color: discMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border
 
                     Behavior on color {
@@ -247,8 +268,9 @@ FocusScope {
                         anchors.centerIn: parent
                         text: "Desconectar"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
+                        font.italic: false
                         color: Theme.fg
                     }
 
@@ -268,30 +290,34 @@ FocusScope {
         Rectangle {
             Layout.fillWidth: true
             visible: !root.net.hasWifiDevice && root.net.ethernetConnected
-            implicitHeight: wiredRow.implicitHeight + 24
-            radius: 18
+            implicitHeight: wiredRow.implicitHeight + root.s(24)
+            radius: root.s(18)
+            antialiasing: true
             color: Theme.surface
 
             RowLayout {
                 id: wiredRow
                 anchors.fill: parent
-                anchors.topMargin: 12
-                anchors.bottomMargin: 12
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 12
+                anchors.topMargin: root.s(12)
+                anchors.bottomMargin: root.s(12)
+                anchors.leftMargin: root.s(14)
+                anchors.rightMargin: root.s(14)
+                spacing: root.s(12)
 
                 Rectangle {
-                    Layout.preferredWidth: 40
-                    Layout.preferredHeight: 40
-                    radius: 20
+                    readonly property int iconSz: root.s(40)
+                    Layout.preferredWidth: iconSz
+                    Layout.preferredHeight: iconSz
+                    radius: Math.round(iconSz / 2)
+                    antialiasing: true
                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰈀"
                         font.family: Theme.iconFontFamily
-                        font.pixelSize: 18
+                        font.pixelSize: root.sf(18)
+                        font.italic: false
                         color: Theme.accent
                     }
                 }
@@ -307,8 +333,9 @@ FocusScope {
                             : "Ethernet"
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: root.sf(13)
                         font.weight: Font.DemiBold
+                        font.italic: false
                         color: Theme.fg
                     }
 
@@ -317,7 +344,8 @@ FocusScope {
                         text: "Conectado · Cableado"
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.sf(11)
+                        font.italic: false
                         color: Theme.fgMuted
                     }
                 }
@@ -328,21 +356,23 @@ FocusScope {
         Rectangle {
             Layout.fillWidth: true
             visible: root.net.lastError !== ""
-            implicitHeight: errTxt.implicitHeight + 14
-            radius: 12
+            implicitHeight: errTxt.implicitHeight + root.s(14)
+            radius: root.s(12)
+            antialiasing: true
             color: Qt.rgba(Theme.urgent.r, Theme.urgent.g, Theme.urgent.b, 0.16)
 
             Text {
                 id: errTxt
                 anchors.fill: parent
-                anchors.topMargin: 7
-                anchors.bottomMargin: 7
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
+                anchors.topMargin: root.s(7)
+                anchors.bottomMargin: root.s(7)
+                anchors.leftMargin: root.s(12)
+                anchors.rightMargin: root.s(12)
                 text: root.net.lastError
                 wrapMode: Text.WordWrap
                 font.family: Theme.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.sf(11)
+                font.italic: false
                 color: Theme.urgent
             }
         }
@@ -351,27 +381,30 @@ FocusScope {
         RowLayout {
             Layout.fillWidth: true
             visible: root.net.hasWifiDevice && root.net.wifiEnabled
-            spacing: 8
+            spacing: root.s(8)
 
             Text {
                 Layout.fillWidth: true
                 text: "Redes"
                 font.family: Theme.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.sf(12)
                 font.weight: Font.Medium
+                font.italic: false
                 color: Theme.fgMuted
             }
 
             // Scanning pulse indicator
             RowLayout {
                 visible: root.net.scanning
-                spacing: 6
+                spacing: root.s(6)
 
                 Rectangle {
                     id: scanDot
-                    width: 6
-                    height: 6
-                    radius: 3
+                    readonly property int dotSz: Math.max(4, root.s(6))
+                    width: dotSz
+                    height: dotSz
+                    radius: dotSz / 2
+                    antialiasing: true
                     color: Theme.accent
                     opacity: 1.0
 
@@ -386,7 +419,8 @@ FocusScope {
                 Text {
                     text: "Escaneando"
                     font.family: Theme.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.sf(11)
+                    font.italic: false
                     color: Theme.fgMuted
                 }
             }
@@ -394,9 +428,11 @@ FocusScope {
             // Refresh button when idle
             Rectangle {
                 visible: !root.net.scanning
-                implicitWidth: refreshRow.implicitWidth + 14
-                implicitHeight: 22
-                radius: 11
+                readonly property int btnH: root.s(22)
+                implicitWidth: refreshRow.implicitWidth + root.s(14)
+                implicitHeight: btnH
+                radius: Math.round(btnH / 2)
+                antialiasing: true
                 color: refreshMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                 Behavior on color {
@@ -407,19 +443,21 @@ FocusScope {
                 RowLayout {
                     id: refreshRow
                     anchors.centerIn: parent
-                    spacing: 4
+                    spacing: root.s(4)
 
                     Text {
                         text: "󰑐"
                         font.family: Theme.iconFontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.sf(12)
+                        font.italic: false
                         color: refreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                     }
 
                     Text {
                         text: "Actualizar"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.sf(11)
+                        font.italic: false
                         color: refreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                     }
                 }
@@ -438,20 +476,21 @@ FocusScope {
         // Empty / degraded state when no Wi-Fi device or Wi-Fi disabled
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 136
+            implicitHeight: root.s(136)
             visible: !root.net.hasWifiDevice || !root.net.wifiEnabled
-            radius: 18
+            radius: root.s(18)
+            antialiasing: true
             color: Theme.surface
 
             Column {
                 anchors.centerIn: parent
-                width: parent.width - 32
-                spacing: 6
+                width: parent.width - root.s(32)
+                spacing: root.s(6)
 
                 WifiArcIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 22
-                    height: 22
+                    width: root.s(22)
+                    height: root.s(22)
                     bars: -1
                     activeColor: Theme.fgMuted
                     inactiveColor: Qt.rgba(Theme.fgMuted.r, Theme.fgMuted.g, Theme.fgMuted.b, 0.35)
@@ -462,8 +501,9 @@ FocusScope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.net.hasWifiDevice ? "Wi-Fi desactivado" : "Sin adaptador Wi-Fi disponible"
                     font.family: Theme.fontFamily
-                    font.pixelSize: 13
+                    font.pixelSize: root.sf(13)
                     font.weight: Font.DemiBold
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -476,7 +516,8 @@ FocusScope {
                         ? "Activá el interruptor para buscar redes cercanas."
                         : "Este equipo no tiene interfaz inalámbrica disponible."
                     font.family: Theme.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.sf(11)
+                    font.italic: false
                     color: Theme.fgMuted
                 }
             }
@@ -485,26 +526,28 @@ FocusScope {
         // Empty state when Wi-Fi is enabled but no other networks were found
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 84
+            implicitHeight: root.s(84)
             visible: root.net.hasWifiDevice && root.net.wifiEnabled && root.availableNetworks.length === 0
-            radius: 18
+            radius: root.s(18)
+            antialiasing: true
             color: Theme.surface
 
             Text {
                 anchors.centerIn: parent
-                width: parent.width - 32
+                width: parent.width - root.s(32)
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: root.net.scanning
                     ? "Buscando redes cercanas..."
                     : (root.net.connectedSsid !== "" ? "No hay otras redes disponibles" : "No se encontraron redes Wi-Fi")
                 font.family: Theme.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.sf(12)
+                font.italic: false
                 color: Theme.fgMuted
             }
         }
 
-        // Top-alignment spacer for short/empty states inside fixed 494px panel
+        // Top-alignment spacer for short/empty states
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -517,7 +560,7 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.net.hasWifiDevice && root.net.wifiEnabled && root.availableNetworks.length > 0
-            spacing: 8
+            spacing: root.s(8)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: root.availableNetworks
@@ -531,8 +574,9 @@ FocusScope {
                 readonly property bool pwOpen: root.passwordTargetSsid === modelData.ssid
 
                 width: netList.width
-                implicitHeight: cardCol.implicitHeight + 20
-                radius: 14
+                implicitHeight: cardCol.implicitHeight + root.s(20)
+                radius: root.s(14)
+                antialiasing: true
                 color: (rowHover.containsMouse || pwOpen) ? Theme.surfaceHover : Theme.surface
 
                 Behavior on color {
@@ -567,19 +611,19 @@ FocusScope {
                 ColumnLayout {
                     id: cardCol
                     anchors.fill: parent
-                    anchors.topMargin: 10
-                    anchors.bottomMargin: 10
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: netCard.pwOpen ? 10 : 0
+                    anchors.topMargin: root.s(10)
+                    anchors.bottomMargin: root.s(10)
+                    anchors.leftMargin: root.s(12)
+                    anchors.rightMargin: root.s(12)
+                    spacing: netCard.pwOpen ? root.s(10) : 0
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: root.s(10)
 
                         WifiArcIcon {
-                            width: 16
-                            height: 16
+                            width: root.s(16)
+                            height: root.s(16)
                             bars: root.barsForSignal(netCard.modelData.signal)
                             activeColor: Theme.fg
                             inactiveColor: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.25)
@@ -595,8 +639,9 @@ FocusScope {
                                 text: netCard.modelData.ssid
                                 elide: Text.ElideRight
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 13
+                                font.pixelSize: root.sf(13)
                                 font.weight: Font.Medium
+                                font.italic: false
                                 color: Theme.fg
                             }
 
@@ -606,7 +651,8 @@ FocusScope {
                                     + " · " + netCard.modelData.signal + "% señal"
                                 elide: Text.ElideRight
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.sf(11)
+                                font.italic: false
                                 color: Theme.fgMuted
                             }
                         }
@@ -615,15 +661,18 @@ FocusScope {
                             visible: netCard.secured
                             text: "󰌾"
                             font.family: Theme.iconFontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.fgMuted
                         }
 
                         Rectangle {
                             visible: !netCard.pwOpen
-                            implicitWidth: connTxt.implicitWidth + 20
-                            implicitHeight: 28
-                            radius: 14
+                            readonly property int btnH: root.s(28)
+                            implicitWidth: connTxt.implicitWidth + root.s(20)
+                            implicitHeight: btnH
+                            radius: Math.round(btnH / 2)
+                            antialiasing: true
                             color: netCard.isConnecting
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                                 : (connMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border)
@@ -638,8 +687,9 @@ FocusScope {
                                 anchors.centerIn: parent
                                 text: netCard.isConnecting ? "Conectando..." : "Conectar"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.sf(11)
                                 font.weight: Font.Medium
+                                font.italic: false
                                 color: netCard.isConnecting ? Theme.accent : Theme.fg
                             }
 
@@ -694,12 +744,13 @@ FocusScope {
                         ColumnLayout {
                             id: pwCol
                             width: parent.width
-                            spacing: 8
+                            spacing: root.s(8)
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                implicitHeight: 34
-                                radius: 10
+                                implicitHeight: root.s(34)
+                                radius: root.s(10)
+                                antialiasing: true
                                 color: Theme.trackBg
                                 border.width: 1
                                 border.color: pwInput.activeFocus ? Theme.accent : Theme.border
@@ -713,12 +764,13 @@ FocusScope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
                                     anchors.right: parent.right
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
+                                    anchors.leftMargin: root.s(10)
+                                    anchors.rightMargin: root.s(10)
                                     visible: pwInput.text.length === 0
                                     text: "Contraseña..."
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 12
+                                    font.pixelSize: root.sf(12)
+                                    font.italic: false
                                     color: Theme.fgMuted
                                 }
 
@@ -727,12 +779,13 @@ FocusScope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
                                     anchors.right: parent.right
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
+                                    anchors.leftMargin: root.s(10)
+                                    anchors.rightMargin: root.s(10)
                                     focus: netCard.pwOpen
                                     echoMode: TextInput.Password
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 12
+                                    font.pixelSize: root.sf(12)
+                                    font.italic: false
                                     color: Theme.fg
                                     selectionColor: Theme.accent
                                     selectedTextColor: Theme.accentFg
@@ -756,14 +809,16 @@ FocusScope {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 8
+                                spacing: root.s(8)
 
                                 Item { Layout.fillWidth: true }
 
                                 Rectangle {
-                                    implicitWidth: cancelTxt.implicitWidth + 22
-                                    implicitHeight: 28
-                                    radius: 14
+                                    readonly property int btnH: root.s(28)
+                                    implicitWidth: cancelTxt.implicitWidth + root.s(22)
+                                    implicitHeight: btnH
+                                    radius: Math.round(btnH / 2)
+                                    antialiasing: true
                                     color: cancelMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border
 
                                     Behavior on color {
@@ -776,8 +831,9 @@ FocusScope {
                                         anchors.centerIn: parent
                                         text: "Cancelar"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.sf(11)
                                         font.weight: Font.Medium
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
@@ -793,9 +849,11 @@ FocusScope {
 
                                 Rectangle {
                                     readonly property bool canSubmit: pwInput.text.length > 0
-                                    implicitWidth: submitTxt.implicitWidth + 22
-                                    implicitHeight: 28
-                                    radius: 14
+                                    readonly property int btnH: root.s(28)
+                                    implicitWidth: submitTxt.implicitWidth + root.s(22)
+                                    implicitHeight: btnH
+                                    radius: Math.round(btnH / 2)
+                                    antialiasing: true
                                     color: canSubmit
                                         ? (submitMouse.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
                                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
@@ -811,8 +869,9 @@ FocusScope {
                                         anchors.centerIn: parent
                                         text: "Conectar"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.sf(11)
                                         font.weight: Font.DemiBold
+                                        font.italic: false
                                         color: canSubmit ? Theme.accentFg : Theme.fgMuted
                                     }
 

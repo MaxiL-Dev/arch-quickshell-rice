@@ -125,17 +125,12 @@ FocusScope {
 
         FocusScope {
             id: scaledHost
-            anchors.top: parent.top
-            anchors.left: parent.left
-            transformOrigin: Item.TopLeft
-            width: root.logicalWidth
-            height: root.logicalHeight
-            scale: root.uiScale
+            anchors.fill: parent
             focus: root.openTarget
 
             Item {
                 anchors.fill: parent
-                anchors.margins: 14
+                anchors.margins: Math.round(14 * root.uiScale)
                 clip: true
 
                 Loader {
@@ -152,6 +147,13 @@ FocusScope {
                         default: return ""
                         }
                     }
+                }
+
+                Binding {
+                    target: subLoader.item
+                    property: "uiScale"
+                    value: root.uiScale
+                    when: subLoader.item !== null
                 }
 
                 Connections {

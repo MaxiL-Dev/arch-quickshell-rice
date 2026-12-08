@@ -8,6 +8,10 @@ Item {
 
     signal backRequested()
 
+    property real uiScale: 1.0
+    function s(px) { return Math.round(px * uiScale) }
+    function sf(px) { return Math.max(9, Math.round(px * uiScale)) }
+
     clip: true
     readonly property var bt: Services.BluetoothService
 
@@ -27,17 +31,19 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: root.s(12)
 
         // Top header: < button + "Bluetooth" title + pill toggle switch
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: root.s(10)
 
             Rectangle {
-                implicitWidth: 28
-                implicitHeight: 28
-                radius: 14
+                readonly property int btnSz: root.s(28)
+                implicitWidth: btnSz
+                implicitHeight: btnSz
+                radius: Math.round(btnSz / 2)
+                antialiasing: true
                 color: backBtnMouse.containsMouse ? Theme.border : Theme.surfaceHover
 
                 Behavior on color {
@@ -49,7 +55,8 @@ Item {
                     anchors.centerIn: parent
                     text: "󰅁"
                     font.family: Theme.iconFontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: root.sf(15)
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -70,19 +77,25 @@ Item {
                 Layout.fillWidth: true
                 text: "Bluetooth"
                 font.family: Theme.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: root.sf(15)
                 font.weight: Font.DemiBold
+                font.italic: false
                 color: Theme.fg
             }
 
-            // Pill toggle switch (44x24, radius: 12)
+            // Pill toggle switch (scaled proportionally)
             Rectangle {
                 id: btSwitch
                 readonly property bool isOn: root.bt.available && root.bt.powered
+                readonly property int swW: root.s(44)
+                readonly property int swH: root.s(24)
+                readonly property int thumbSz: root.s(18)
+                readonly property int thumbPad: Math.round((swH - thumbSz) / 2)
 
-                implicitWidth: 44
-                implicitHeight: 24
-                radius: 12
+                implicitWidth: swW
+                implicitHeight: swH
+                radius: Math.round(swH / 2)
+                antialiasing: true
                 color: isOn ? Theme.accent : Theme.border
                 opacity: root.bt.available ? 1.0 : 0.45
 
@@ -92,11 +105,12 @@ Item {
                 }
 
                 Rectangle {
-                    width: 18
-                    height: 18
-                    radius: 9
-                    y: 3
-                    x: btSwitch.isOn ? (parent.width - width - 3) : 3
+                    width: btSwitch.thumbSz
+                    height: btSwitch.thumbSz
+                    radius: Math.round(btSwitch.thumbSz / 2)
+                    antialiasing: true
+                    y: btSwitch.thumbPad
+                    x: btSwitch.isOn ? (parent.width - width - btSwitch.thumbPad) : btSwitch.thumbPad
                     color: btSwitch.isOn ? Theme.accentFg : Theme.fgMuted
 
                     Behavior on x {
@@ -134,21 +148,23 @@ Item {
         // Empty / degraded state when no adapter or Bluetooth powered off
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 148
+            implicitHeight: root.s(148)
             visible: !root.bt.available || !root.bt.powered
-            radius: 18
+            radius: root.s(18)
+            antialiasing: true
             color: Theme.surface
 
             Column {
                 anchors.centerIn: parent
-                width: parent.width - 32
-                spacing: 6
+                width: parent.width - root.s(32)
+                spacing: root.s(6)
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰂲"
                     font.family: Theme.iconFontFamily
-                    font.pixelSize: 22
+                    font.pixelSize: root.sf(22)
+                    font.italic: false
                     color: Theme.fgMuted
                 }
 
@@ -156,8 +172,9 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: !root.bt.available ? "Sin adaptador Bluetooth disponible" : "Bluetooth desactivado"
                     font.family: Theme.fontFamily
-                    font.pixelSize: 13
+                    font.pixelSize: root.sf(13)
                     font.weight: Font.DemiBold
+                    font.italic: false
                     color: Theme.fg
                 }
 
@@ -170,13 +187,14 @@ Item {
                         ? "No se detectó hardware ni servicio Bluetooth activo."
                         : "Activá el interruptor para conectar dispositivos."
                     font.family: Theme.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.sf(11)
+                    font.italic: false
                     color: Theme.fgMuted
                 }
             }
         }
 
-        // Top-alignment spacer for short/empty states inside fixed 494px panel
+        // Top-alignment spacer for short/empty states
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -195,34 +213,37 @@ Item {
             ColumnLayout {
                 id: listsCol
                 width: parent.width
-                spacing: 14
+                spacing: root.s(14)
 
                 // Section 1: Guardados
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: root.s(8)
 
                     Text {
                         Layout.fillWidth: true
                         text: "Guardados"
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.sf(12)
                         font.weight: Font.Medium
+                        font.italic: false
                         color: Theme.fgMuted
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         visible: root.bt.pairedDevices.length === 0
-                        implicitHeight: 52
-                        radius: 18
+                        implicitHeight: root.s(52)
+                        radius: root.s(18)
+                        antialiasing: true
                         color: Theme.surface
 
                         Text {
                             anchors.centerIn: parent
                             text: "Sin dispositivos guardados"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
+                            font.italic: false
                             color: Theme.weekdayMuted
                         }
                     }
@@ -236,8 +257,9 @@ Item {
                             readonly property bool isBusy: root.bt.busyMac === modelData.mac || modelData.connecting
 
                             Layout.fillWidth: true
-                            implicitHeight: savedRow.implicitHeight + 24
-                            radius: 18
+                            implicitHeight: savedRow.implicitHeight + root.s(24)
+                            radius: root.s(18)
+                            antialiasing: true
                             color: savedHover.containsMouse ? Theme.surfaceHover : Theme.surface
 
                             Behavior on color {
@@ -255,16 +277,18 @@ Item {
                             RowLayout {
                                 id: savedRow
                                 anchors.fill: parent
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                spacing: 12
+                                anchors.topMargin: root.s(12)
+                                anchors.bottomMargin: root.s(12)
+                                anchors.leftMargin: root.s(14)
+                                anchors.rightMargin: root.s(14)
+                                spacing: root.s(12)
 
                                 Rectangle {
-                                    Layout.preferredWidth: 38
-                                    Layout.preferredHeight: 38
-                                    radius: 19
+                                    readonly property int iconSz: root.s(38)
+                                    Layout.preferredWidth: iconSz
+                                    Layout.preferredHeight: iconSz
+                                    radius: Math.round(iconSz / 2)
+                                    antialiasing: true
                                     color: savedCard.modelData.connected ? Theme.accent : Theme.border
 
                                     Behavior on color {
@@ -276,7 +300,8 @@ Item {
                                         anchors.centerIn: parent
                                         text: root.bt.glyphForType(savedCard.modelData.iconType)
                                         font.family: Theme.iconFontFamily
-                                        font.pixelSize: 17
+                                        font.pixelSize: root.sf(17)
+                                        font.italic: false
                                         color: savedCard.modelData.connected ? Theme.accentFg : Theme.fg
                                     }
                                 }
@@ -290,8 +315,9 @@ Item {
                                         text: savedCard.modelData.name
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: root.sf(13)
                                         font.weight: Font.DemiBold
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
@@ -299,7 +325,8 @@ Item {
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.sf(11)
+                                        font.italic: false
                                         color: Theme.fgMuted
                                         text: {
                                             if (savedCard.isBusy) return "Conectando..."
@@ -314,9 +341,11 @@ Item {
                                 }
 
                                 Rectangle {
-                                    implicitWidth: savedActionTxt.implicitWidth + 28
-                                    implicitHeight: 30
-                                    radius: 15
+                                    readonly property int btnH: root.s(30)
+                                    implicitWidth: savedActionTxt.implicitWidth + root.s(28)
+                                    implicitHeight: btnH
+                                    radius: Math.round(btnH / 2)
+                                    antialiasing: true
                                     color: savedCard.isBusy
                                         ? Theme.surface
                                         : (savedActionMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border)
@@ -335,8 +364,9 @@ Item {
                                             return savedCard.modelData.connected ? "Desconectar" : "Conectar"
                                         }
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: root.sf(12)
                                         font.weight: savedCard.modelData.connected ? Font.Medium : Font.DemiBold
+                                        font.italic: false
                                         color: {
                                             if (savedCard.isBusy) return Theme.fgMuted
                                             return savedCard.modelData.connected ? Theme.fg : Theme.accent
@@ -367,30 +397,33 @@ Item {
                 // Section 2: Cercanos
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: root.s(8)
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 8
+                        spacing: root.s(8)
 
                         Text {
                             Layout.fillWidth: true
                             text: "Cercanos"
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: root.sf(12)
                             font.weight: Font.Medium
+                            font.italic: false
                             color: Theme.fgMuted
                         }
 
                         RowLayout {
                             visible: root.bt.scanning
-                            spacing: 6
+                            spacing: root.s(6)
 
                             Rectangle {
                                 id: btScanDot
-                                Layout.preferredWidth: 6
-                                Layout.preferredHeight: 6
-                                radius: 3
+                                readonly property int dotSz: Math.max(4, root.s(6))
+                                Layout.preferredWidth: dotSz
+                                Layout.preferredHeight: dotSz
+                                radius: dotSz / 2
+                                antialiasing: true
                                 color: Theme.accent
                                 opacity: 1.0
 
@@ -405,16 +438,19 @@ Item {
                             Text {
                                 text: "Escaneando"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.sf(11)
+                                font.italic: false
                                 color: Theme.fgMuted
                             }
                         }
 
                         Rectangle {
                             visible: !root.bt.scanning
-                            implicitWidth: btRefreshRow.implicitWidth + 14
-                            implicitHeight: 22
-                            radius: 11
+                            readonly property int btnH: root.s(22)
+                            implicitWidth: btRefreshRow.implicitWidth + root.s(14)
+                            implicitHeight: btnH
+                            radius: Math.round(btnH / 2)
+                            antialiasing: true
                             color: btRefreshMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                             Behavior on color {
@@ -425,19 +461,21 @@ Item {
                             RowLayout {
                                 id: btRefreshRow
                                 anchors.centerIn: parent
-                                spacing: 4
+                                spacing: root.s(4)
 
                                 Text {
                                     text: "󰑐"
                                     font.family: Theme.iconFontFamily
-                                    font.pixelSize: 12
+                                    font.pixelSize: root.sf(12)
+                                    font.italic: false
                                     color: btRefreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                                 }
 
                                 Text {
                                     text: "Actualizar"
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: root.sf(11)
+                                    font.italic: false
                                     color: btRefreshMouse.containsMouse ? Theme.fg : Theme.fgMuted
                                 }
                             }
@@ -458,7 +496,8 @@ Item {
                         visible: root.bt.nearbyDevices.length === 0
                         wrapMode: Text.WordWrap
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.sf(11)
+                        font.italic: false
                         color: Theme.weekdayMuted
                         text: root.bt.scanning
                             ? "Buscando dispositivos... poné el dispositivo en modo emparejamiento."
@@ -474,8 +513,9 @@ Item {
                             readonly property bool isBusy: root.bt.busyMac === modelData.mac || modelData.pairing
 
                             Layout.fillWidth: true
-                            implicitHeight: nearbyRow.implicitHeight + 24
-                            radius: 18
+                            implicitHeight: nearbyRow.implicitHeight + root.s(24)
+                            radius: root.s(18)
+                            antialiasing: true
                             color: nearbyHover.containsMouse ? Theme.surfaceHover : Theme.surface
 
                             Behavior on color {
@@ -493,23 +533,26 @@ Item {
                             RowLayout {
                                 id: nearbyRow
                                 anchors.fill: parent
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                spacing: 12
+                                anchors.topMargin: root.s(12)
+                                anchors.bottomMargin: root.s(12)
+                                anchors.leftMargin: root.s(14)
+                                anchors.rightMargin: root.s(14)
+                                spacing: root.s(12)
 
                                 Rectangle {
-                                    Layout.preferredWidth: 38
-                                    Layout.preferredHeight: 38
-                                    radius: 19
+                                    readonly property int iconSz: root.s(38)
+                                    Layout.preferredWidth: iconSz
+                                    Layout.preferredHeight: iconSz
+                                    radius: Math.round(iconSz / 2)
+                                    antialiasing: true
                                     color: Theme.border
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: root.bt.glyphForType(nearbyCard.modelData.iconType)
                                         font.family: Theme.iconFontFamily
-                                        font.pixelSize: 17
+                                        font.pixelSize: root.sf(17)
+                                        font.italic: false
                                         color: Theme.fg
                                     }
                                 }
@@ -523,8 +566,9 @@ Item {
                                         text: nearbyCard.modelData.name
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: root.sf(13)
                                         font.weight: Font.DemiBold
+                                        font.italic: false
                                         color: Theme.fg
                                     }
 
@@ -533,15 +577,18 @@ Item {
                                         text: nearbyCard.isBusy ? "Emparejando..." : "Disponible"
                                         elide: Text.ElideRight
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.sf(11)
+                                        font.italic: false
                                         color: Theme.fgMuted
                                     }
                                 }
 
                                 Rectangle {
-                                    implicitWidth: pairBtnTxt.implicitWidth + 28
-                                    implicitHeight: 30
-                                    radius: 15
+                                    readonly property int btnH: root.s(30)
+                                    implicitWidth: pairBtnTxt.implicitWidth + root.s(28)
+                                    implicitHeight: btnH
+                                    radius: Math.round(btnH / 2)
+                                    antialiasing: true
                                     color: nearbyCard.isBusy
                                         ? Theme.surface
                                         : (pairBtnMouse.containsMouse ? Qt.lighter(Theme.border, 1.25) : Theme.border)
@@ -557,8 +604,9 @@ Item {
                                         anchors.centerIn: parent
                                         text: nearbyCard.isBusy ? "..." : "Emparejar"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: root.sf(12)
                                         font.weight: Font.DemiBold
+                                        font.italic: false
                                         color: nearbyCard.isBusy ? Theme.fgMuted : Theme.accent
                                     }
 
