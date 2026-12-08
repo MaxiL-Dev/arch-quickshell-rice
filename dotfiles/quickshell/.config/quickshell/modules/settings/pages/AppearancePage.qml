@@ -1589,12 +1589,12 @@ ColumnLayout {
             label: Core.I18n.tr("Fuente de interfaz", "Interface font")
             description: Core.I18n.tr("Tipografía principal usada en paneles, menús y ajustes.",
                                       "Primary typeface used across panels, menus, and settings.")
-            value: Config.appearanceFontFamily
+            currentValue: Config.appearanceFontFamily
             options: [
-                { value: "system",         label: Core.I18n.tr("Sistema", "System") },
-                { value: "Inter",          label: "Inter" },
-                { value: "JetBrains Mono", label: "JetBrains" },
-                { value: "Noto Sans",      label: "Noto Sans" }
+                { id: "system",         label: Core.I18n.tr("Sistema", "System") },
+                { id: "Inter",          label: "Inter" },
+                { id: "JetBrains Mono", label: "JetBrains" },
+                { id: "Noto Sans",      label: "Noto Sans" }
             ]
             onSelected: (val) => {
                 Config.appearanceFontFamily = val
@@ -1607,10 +1607,10 @@ ColumnLayout {
             description: Core.I18n.tr("Ajusta proporcionalmente los tamaños tipográficos del shell.",
                                       "Proportionally scales shell typography sizes.")
             value: Math.round(Config.appearanceFontScale * 100)
-            from: 90
-            to: 115
+            minVal: 90
+            maxVal: 115
             stepSize: 5
-            suffix: "%"
+            unit: "%"
             onMoved: (val) => {
                 Config.appearanceFontScale = Math.round(val) / 100.0
                 Config.save()
@@ -1621,11 +1621,11 @@ ColumnLayout {
             label: Core.I18n.tr("Contraste de tarjetas OLED", "OLED card contrast")
             description: Core.I18n.tr("Intensidad del tono de las superficies sobre fondo negro puro.",
                                       "Surface elevation contrast over pure black OLED backgrounds.")
-            value: Config.appearanceSurfaceTone
+            currentValue: Config.appearanceSurfaceTone
             options: [
-                { value: "pure",     label: Core.I18n.tr("Puro", "Pure") },
-                { value: "soft",     label: Core.I18n.tr("Suave", "Soft") },
-                { value: "elevated", label: Core.I18n.tr("Elevado", "Elevated") }
+                { id: "pure",     label: Core.I18n.tr("Puro", "Pure") },
+                { id: "soft",     label: Core.I18n.tr("Suave", "Soft") },
+                { id: "elevated", label: Core.I18n.tr("Elevado", "Elevated") }
             ]
             onSelected: (val) => {
                 Config.appearanceSurfaceTone = val
@@ -1638,10 +1638,10 @@ ColumnLayout {
             description: Core.I18n.tr("Radio de esquinas para paneles y contenedores principales.",
                                       "Corner radius for panels and main containers.")
             value: Config.appearancePanelRadius
-            from: 10
-            to: 26
+            minVal: 10
+            maxVal: 26
             stepSize: 1
-            suffix: " px"
+            unit: "px"
             onMoved: (val) => {
                 Config.appearancePanelRadius = Math.round(val)
                 Config.save()
@@ -1658,10 +1658,10 @@ ColumnLayout {
             description: Core.I18n.tr("Separación interna entre ventanas en mosaico (gaps_in).",
                                       "Inner spacing between tiled windows (gaps_in).")
             value: Config.hyprGapsIn
-            from: 0
-            to: 20
+            minVal: 0
+            maxVal: 20
             stepSize: 1
-            suffix: " px"
+            unit: "px"
             onMoved: (val) => {
                 Config.hyprGapsIn = Math.round(val)
                 Config.save()
@@ -1673,10 +1673,10 @@ ColumnLayout {
             description: Core.I18n.tr("Separación externa respecto a los bordes del monitor (gaps_out).",
                                       "Outer margin from monitor edges (gaps_out).")
             value: Config.hyprGapsOut
-            from: 0
-            to: 30
+            minVal: 0
+            maxVal: 30
             stepSize: 1
-            suffix: " px"
+            unit: "px"
             onMoved: (val) => {
                 Config.hyprGapsOut = Math.round(val)
                 Config.save()
@@ -1688,10 +1688,10 @@ ColumnLayout {
             description: Core.I18n.tr("Ancho del borde de ventana en píxeles (border_size).",
                                       "Window border thickness in pixels (border_size).")
             value: Config.hyprBorderSize
-            from: 0
-            to: 4
+            minVal: 0
+            maxVal: 4
             stepSize: 1
-            suffix: " px"
+            unit: "px"
             onMoved: (val) => {
                 Config.hyprBorderSize = Math.round(val)
                 Config.save()
@@ -1703,10 +1703,10 @@ ColumnLayout {
             description: Core.I18n.tr("Radio de esquinas de las ventanas del compositor (rounding).",
                                       "Compositor window corner radius (rounding).")
             value: Config.hyprRounding
-            from: 0
-            to: 24
+            minVal: 0
+            maxVal: 24
             stepSize: 1
-            suffix: " px"
+            unit: "px"
             onMoved: (val) => {
                 Config.hyprRounding = Math.round(val)
                 Config.save()
@@ -1718,10 +1718,10 @@ ColumnLayout {
             description: Core.I18n.tr("Transparencia de ventanas sin foco (inactive_opacity).",
                                       "Opacity applied to unfocused windows (inactive_opacity).")
             value: Math.round(Config.hyprInactiveOpacity * 100)
-            from: 75
-            to: 100
+            minVal: 75
+            maxVal: 100
             stepSize: 5
-            suffix: "%"
+            unit: "%"
             onMoved: (val) => {
                 Config.hyprInactiveOpacity = Math.round(val) / 100.0
                 Config.save()
