@@ -216,7 +216,7 @@ Scope {
                 case "wallpaperPicker":
                     return Math.round(224 * uiScale)
                 case "polkit":
-                    return Math.round(240 * uiScale)
+                    return Math.round(polkitView.desiredHeight * uiScale)
                 case "osd":
                     return Math.round(58 * uiScale)
                 case "toast":
@@ -339,6 +339,8 @@ Scope {
                     Keys.onEscapePressed: {
                         if (screenScope.stageModeHere === "powerMenu") {
                             powerMenuView.cancelPendingConfirm()
+                        } else if (screenScope.stageModeHere === "polkit" && polkitAgent.flow) {
+                            polkitAgent.flow.cancelAuthenticationRequest()
                         }
                         Core.ShellState.close()
                     }
@@ -516,6 +518,7 @@ Scope {
                                     && screenScope.stageModeHere !== "wallpaperPicker"
                                     && screenScope.stageModeHere !== "themePicker"
                                     && screenScope.stageModeHere !== "toast"
+                                    && screenScope.stageModeHere !== "polkit"
                                 clip: true
 
                                 Behavior on y {
@@ -664,8 +667,18 @@ Scope {
                                         id: polkitView
                                         anchors.fill: parent
                                         focus: screenScope.stageModeHere === "polkit"
-                                        visible: screenScope.stageModeHere === "polkit"
+                                        opacity: screenScope.stageModeHere === "polkit" ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+                                        enabled: screenScope.stageModeHere === "polkit"
                                         flow: polkitAgent.flow
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Config.reducedMotion ? 80 : 220
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
+
                                         onCancelRequested: {
                                             if (polkitAgent.flow) {
                                                 polkitAgent.flow.cancelAuthenticationRequest()

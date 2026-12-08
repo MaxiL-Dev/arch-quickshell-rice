@@ -38,8 +38,8 @@ Singleton {
         _targetActive = !active
         busy = true
         toggleProc.command = _targetActive
-            ? ["pkexec", "systemctl", "start", "docker.service"]
-            : ["pkexec", "systemctl", "stop", "docker.service", "docker.socket"]
+            ? ["systemctl", "start", "docker.service"]
+            : ["systemctl", "stop", "docker.service", "docker.socket"]
         toggleProc.running = true
     }
 
