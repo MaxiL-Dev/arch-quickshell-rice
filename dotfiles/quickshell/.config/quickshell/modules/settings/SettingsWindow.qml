@@ -80,7 +80,7 @@ FloatingWindow {
             title: "Animaciones",
             icon: "󰑐",
             page: "pages/MotionPage.qml",
-            keywords: "animaciones motion velocidad curva suave agil elastico lineal reducir accesibilidad hover intensidad vinilo giro vuelta fundido energia hold mantener hyprland compositor escritorios workspaces ventanas deslizar modo juego restablecer",
+            keywords: "animaciones motion velocidad curva suave agil elastico lineal reducir accesibilidad hover intensidad vinilo giro vuelta fundido energia hold mantener hyprland compositor escritorios workspaces ventanas estilo de ventanas popin pop-in slide abrir ventanas cerrar ventanas deslizar modo juego restablecer",
             optionLabels: [
                 "Reducir animaciones",
                 "Velocidad de animaciones",
@@ -94,6 +94,7 @@ FloatingWindow {
                 "Mantener presionado en Energía",
                 "Animaciones de Hyprland",
                 "Ritmo de ventanas",
+                "Estilo de ventanas",
                 "Cambio de escritorios",
                 "Desactivar animaciones de Hyprland en Modo Juego",
                 "Reducir animaciones del shell en Modo Juego",

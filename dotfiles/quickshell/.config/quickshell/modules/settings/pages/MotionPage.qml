@@ -361,6 +361,24 @@ ColumnLayout {
         }
 
         SettingsChoiceRow {
+            label: "Estilo de ventanas"
+            description: "Animación al abrir y cerrar ventanas."
+            options: [
+                { id: "popin", label: "Pop-in" },
+                { id: "slide", label: "Deslizar" },
+                { id: "none", label: "Instantáneo" }
+            ]
+            currentValue: Config.hyprWindowStyle
+            interactive: Config.hyprAnimationsEnabled
+            onSelected: (optionId) => {
+                if (Config.hyprWindowStyle !== optionId) {
+                    Config.hyprWindowStyle = optionId
+                    Config.save()
+                }
+            }
+        }
+
+        SettingsChoiceRow {
             label: "Cambio de escritorios"
             description: "Estilo de transición al cambiar entre workspaces en Hyprland."
             options: [

@@ -51,6 +51,7 @@ Singleton {
     property alias motionPowerHoldMs: adapter.motionPowerHoldMs
     property alias hyprAnimationsEnabled: adapter.hyprAnimationsEnabled
     property alias hyprAnimPreset: adapter.hyprAnimPreset
+    property alias hyprWindowStyle: adapter.hyprWindowStyle
     property alias hyprWorkspaceStyle: adapter.hyprWorkspaceStyle
     property alias motionDisableHyprInGameMode: adapter.motionDisableHyprInGameMode
     property alias motionReduceShellInGameMode: adapter.motionReduceShellInGameMode
@@ -245,6 +246,9 @@ Singleton {
         if (adapter.hyprAnimPreset !== "fast" && adapter.hyprAnimPreset !== "balanced" && adapter.hyprAnimPreset !== "fluid") {
             adapter.hyprAnimPreset = "balanced"
         }
+        if (adapter.hyprWindowStyle !== "popin" && adapter.hyprWindowStyle !== "slide" && adapter.hyprWindowStyle !== "none") {
+            adapter.hyprWindowStyle = "popin"
+        }
         if (adapter.hyprWorkspaceStyle !== "slide" && adapter.hyprWorkspaceStyle !== "fade" && adapter.hyprWorkspaceStyle !== "none") {
             adapter.hyprWorkspaceStyle = "slide"
         }
@@ -396,6 +400,7 @@ Singleton {
         adapter.motionPowerHoldMs = 1000
         adapter.hyprAnimationsEnabled = true
         adapter.hyprAnimPreset = "balanced"
+        adapter.hyprWindowStyle = "popin"
         adapter.hyprWorkspaceStyle = "slide"
         adapter.motionDisableHyprInGameMode = true
         adapter.motionReduceShellInGameMode = false
@@ -433,6 +438,7 @@ Singleton {
         adapter.motionPowerHoldMs = 1000
         adapter.hyprAnimationsEnabled = true
         adapter.hyprAnimPreset = "balanced"
+        adapter.hyprWindowStyle = "popin"
         adapter.hyprWorkspaceStyle = "slide"
         adapter.motionDisableHyprInGameMode = true
         adapter.motionReduceShellInGameMode = false
@@ -578,6 +584,7 @@ Singleton {
             property int motionPowerHoldMs: 1000
             property bool hyprAnimationsEnabled: true
             property string hyprAnimPreset: "balanced"
+            property string hyprWindowStyle: "popin"
             property string hyprWorkspaceStyle: "slide"
             property bool motionDisableHyprInGameMode: true
             property bool motionReduceShellInGameMode: false

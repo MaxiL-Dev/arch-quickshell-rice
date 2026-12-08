@@ -28,9 +28,16 @@ Singleton {
         const parts = [`hl.config({ animations = { enabled = ${enabled ? "true" : "false"} } })`]
         if (enabled) {
             const s = _speedsForPreset()
-            parts.push(`hl.animation({ leaf = "windows", enabled = true, speed = ${s.win}, bezier = "easeOutQuint" })`)
-            parts.push(`hl.animation({ leaf = "windowsIn", enabled = true, speed = ${s.win}, bezier = "easeOutQuint", style = "popin 87%" })`)
-            parts.push(`hl.animation({ leaf = "windowsOut", enabled = true, speed = ${s.winOut}, bezier = "linear", style = "popin 87%" })`)
+            if (Config.hyprWindowStyle === "none") {
+                parts.push(`hl.animation({ leaf = "windows", enabled = false })`)
+                parts.push(`hl.animation({ leaf = "windowsIn", enabled = false })`)
+                parts.push(`hl.animation({ leaf = "windowsOut", enabled = false })`)
+            } else {
+                const winStyle = Config.hyprWindowStyle === "slide" ? "slide" : "popin 80%"
+                parts.push(`hl.animation({ leaf = "windows", enabled = true, speed = ${s.win}, bezier = "easeOutQuint", style = "${winStyle}" })`)
+                parts.push(`hl.animation({ leaf = "windowsIn", enabled = true, speed = ${s.win}, bezier = "easeOutQuint", style = "${winStyle}" })`)
+                parts.push(`hl.animation({ leaf = "windowsOut", enabled = true, speed = ${s.winOut}, bezier = "linear", style = "${winStyle}" })`)
+            }
             parts.push(`hl.animation({ leaf = "fade", enabled = true, speed = ${s.fade}, bezier = "almostLinear" })`)
             if (Config.hyprWorkspaceStyle === "none") {
                 parts.push(`hl.animation({ leaf = "workspaces", enabled = false })`)
@@ -52,8 +59,16 @@ Singleton {
         const parts = [`keyword animations:enabled ${enabled ? 1 : 0}`]
         if (enabled) {
             const s = _speedsForPreset()
-            parts.push(`keyword animation windows, 1, ${s.win}, easeOutQuint`)
-            parts.push(`keyword animation windowsOut, 1, ${s.winOut}, linear, popin 87%`)
+            if (Config.hyprWindowStyle === "none") {
+                parts.push(`keyword animation windows, 0`)
+                parts.push(`keyword animation windowsIn, 0`)
+                parts.push(`keyword animation windowsOut, 0`)
+            } else {
+                const winStyle = Config.hyprWindowStyle === "slide" ? "slide" : "popin 80%"
+                parts.push(`keyword animation windows, 1, ${s.win}, easeOutQuint, ${winStyle}`)
+                parts.push(`keyword animation windowsIn, 1, ${s.win}, easeOutQuint, ${winStyle}`)
+                parts.push(`keyword animation windowsOut, 1, ${s.winOut}, linear, ${winStyle}`)
+            }
             parts.push(`keyword animation fade, 1, ${s.fade}, almostLinear`)
             if (Config.hyprWorkspaceStyle === "none") {
                 parts.push(`keyword animation workspaces, 0`)
@@ -100,6 +115,7 @@ Singleton {
         }
         function onHyprAnimationsEnabledChanged() { root.scheduleApply() }
         function onHyprAnimPresetChanged() { root.scheduleApply() }
+        function onHyprWindowStyleChanged() { root.scheduleApply() }
         function onHyprWorkspaceStyleChanged() { root.scheduleApply() }
         function onMotionDisableHyprInGameModeChanged() { root.scheduleApply() }
         function onGameModeChanged() { root.scheduleApply() }
