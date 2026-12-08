@@ -282,6 +282,7 @@ polkit.addRule(function(action, subject) {
     }
 });
 EOF
+  sudo chmod 0644 /etc/polkit-1/rules.d/50-docker-quickshell.rules >/dev/null 2>&1 || true
 fi
 
 # 9. Habilitar servicios según perfil

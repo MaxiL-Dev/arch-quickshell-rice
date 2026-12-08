@@ -38,6 +38,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: height / 2
+            antialiasing: true
             color: root.trackColor
             border.width: root.trackBorderWidth
             border.color: dragArea.containsMouse ? Theme.accent : Theme.border
@@ -55,6 +56,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: Math.min(parent.width, Math.max(root.minFillWidth, parent.width * root.clampedValue))
                 radius: height / 2
+                antialiasing: true
                 color: root.fillColor
                 opacity: root.fillOpacity
 

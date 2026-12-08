@@ -33,14 +33,18 @@ Singleton {
         probeProc.running = true
     }
 
+    function _syncActiveAfterToggle() {
+        stateCheckProc.running = true
+    }
+
     function toggle() {
         if (!installed || busy) return
         _targetActive = !active
         busy = true
-        toggleProc.command = _targetActive
-            ? ["systemctl", "start", "docker.service"]
-            : ["systemctl", "stop", "docker.service", "docker.socket"]
-        toggleProc.running = true
+        fastToggleProc.command = _targetActive
+            ? ["systemctl", "--no-ask-password", "start", "docker.service"]
+            : ["systemctl", "--no-ask-password", "stop", "docker.service", "docker.socket"]
+        fastToggleProc.running = true
     }
 
     Process {
@@ -85,9 +89,38 @@ Singleton {
         onExited: root._checking = false
     }
 
+    // Step 1: passwordless systemctl via Polkit rule (if present)
     Process {
-        id: toggleProc
+        id: fastToggleProc
+        onExited: (exitCode) => {
+            if (exitCode === 0) {
+                root._syncActiveAfterToggle()
+            } else {
+                pkexecToggleProc.command = root._targetActive
+                    ? ["pkexec", "systemctl", "start", "docker.service"]
+                    : ["pkexec", "systemctl", "stop", "docker.service", "docker.socket"]
+                pkexecToggleProc.running = true
+            }
+        }
+    }
+
+    // Step 2: Polkit GUI prompt fallback when passwordless rule is absent
+    Process {
+        id: pkexecToggleProc
         onExited: {
+            root._syncActiveAfterToggle()
+        }
+    }
+
+    // Immediate post-toggle active check so the button updates cleanly without stale state
+    Process {
+        id: stateCheckProc
+        command: ["systemctl", "is-active", "--quiet", "docker.service"]
+        onExited: (exitCode) => {
+            root.active = (exitCode === 0)
+            if (!root.active) {
+                root.runningContainers = -1
+            }
             root.busy = false
             root.refresh()
         }

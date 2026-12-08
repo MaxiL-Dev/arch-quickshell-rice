@@ -16,18 +16,110 @@ FocusScope {
     readonly property int desiredHeight: Math.max(220, Math.ceil(mainCol.implicitHeight) + 48)
     readonly property bool canSubmit: !!flow && pwInput.text.length > 0 && !verifying
     readonly property string identityLabel: {
+        let raw = ""
         if (flow && flow.selectedIdentity && flow.selectedIdentity.displayName) {
-            return String(flow.selectedIdentity.displayName)
+            raw = String(flow.selectedIdentity.displayName)
+        } else if (flow && flow.identities && flow.identities.length > 0 && flow.identities[0] && flow.identities[0].displayName) {
+            raw = String(flow.identities[0].displayName)
         }
-        if (flow && flow.identities && flow.identities.length > 0 && flow.identities[0] && flow.identities[0].displayName) {
-            return String(flow.identities[0].displayName)
-        }
-        return Services.SystemInfo.username
+        raw = raw.replace(/^unix-user:/, "").trim()
+        return raw !== "" ? raw : Services.SystemInfo.username
     }
+    readonly property string localizedMessage: localizePolkitMessage(flow ? flow.message : "")
+    readonly property string localizedPrompt: localizeInputPrompt(flow ? flow.inputPrompt : "")
     readonly property string displayError: {
         if (errorText !== "") return errorText
-        if (flow && flow.supplementaryMessage !== "") return flow.supplementaryMessage
+        if (flow && flow.supplementaryMessage !== "") {
+            return localizePolkitError(flow.supplementaryMessage)
+        }
         return ""
+    }
+
+    function localizeInputPrompt(rawPrompt) {
+        const s = String(rawPrompt || "").trim()
+        if (s === "" || /^password[:\s]*$/i.test(s) || /\bpassword\b/i.test(s)) {
+            return "Contraseña..."
+        }
+        if (/\bpin\b/i.test(s)) {
+            return "PIN..."
+        }
+        return "Contraseña..."
+    }
+
+    function localizePolkitMessage(rawMsg) {
+        const s = String(rawMsg || "").trim()
+        if (s === "") {
+            return "Se requieren permisos de administrador para continuar."
+        }
+
+        let m = s.match(/^Authentication is needed to run\s+[`'"]([^`'"]+)[`'"]\s+as the super user\.?$/i)
+        if (m) {
+            return "Se requiere autenticación para ejecutar '" + m[1] + "' como administrador."
+        }
+
+        m = s.match(/^Authentication is needed to run\s+(.+?)\s+as the super user\.?$/i)
+        if (m) {
+            return "Se requiere autenticación para ejecutar " + m[1] + " como administrador."
+        }
+
+        if (/^Authentication is required to manage system services or (?:unit files|units)\.?$/i.test(s)) {
+            return "Se requiere autenticación para administrar servicios del sistema."
+        }
+
+        if (/^Authentication is required to reload the systemd state\.?$/i.test(s)) {
+            return "Se requiere autenticación para recargar el estado de systemd."
+        }
+
+        if (/^Authentication is required to set system environment variables\.?$/i.test(s)) {
+            return "Se requiere autenticación para modificar variables de entorno del sistema."
+        }
+
+        if (/^Authentication is required to (?:reboot|restart) the system\.?$/i.test(s)) {
+            return "Se requiere autenticación para reiniciar el sistema."
+        }
+
+        if (/^Authentication is required to (?:power off|shut ?down) the system\.?$/i.test(s)) {
+            return "Se requiere autenticación para apagar el sistema."
+        }
+
+        if (/^Authentication is required to suspend the system\.?$/i.test(s)) {
+            return "Se requiere autenticación para suspender el sistema."
+        }
+
+        if (/^Authentication is required to hibernate the system\.?$/i.test(s)) {
+            return "Se requiere autenticación para hibernar el sistema."
+        }
+
+        m = s.match(/^Authentication is (?:required|needed) to\s+(.+?)\.?$/i)
+        if (m) {
+            const quoted = m[1].match(/[`'"]([^`'"]+)[`'"]/)
+            if (quoted) {
+                return "Se requiere autenticación para ejecutar '" + quoted[1] + "'."
+            }
+            return "Se requiere autenticación de administrador para continuar."
+        }
+
+        if (/\b(authentication|required|needed|super user|manage|system|services|units|password|please)\b/i.test(s)) {
+            return "Se requiere autenticación de administrador para continuar."
+        }
+
+        return s
+    }
+
+    function localizePolkitError(rawErr) {
+        const s = String(rawErr || "").trim()
+        if (s === "") return ""
+
+        if (/maximum number of tries|too many authentication failures|account locked/i.test(s)) {
+            return "Demasiados intentos fallidos. Esperá un momento."
+        }
+        if (/user not known|unknown user/i.test(s)) {
+            return "Usuario desconocido."
+        }
+        if (/authentication\s*(failed|failure|error)|sorry,\s*try again|incorrect password|wrong password|\b(authentication|password|incorrect|failed|denied|sorry|try again|permission)\b/i.test(s)) {
+            return "Contraseña incorrecta, intentá de nuevo."
+        }
+        return s
     }
 
     function resetState() {
@@ -84,9 +176,10 @@ FocusScope {
 
         function onAuthenticationFailed() {
             root.verifying = false
-            root.errorText = (root.flow && root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
-                ? root.flow.supplementaryMessage
-                : "Contraseña incorrecta, intentá de nuevo"
+            const msg = (root.flow && root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
+                ? root.localizePolkitError(root.flow.supplementaryMessage)
+                : ""
+            root.errorText = msg !== "" ? msg : "Contraseña incorrecta, intentá de nuevo."
             pwInput.text = ""
             root.focusInput()
         }
@@ -94,9 +187,10 @@ FocusScope {
         function onFailedChanged() {
             if (root.flow && root.flow.failed) {
                 root.verifying = false
-                root.errorText = (root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
-                    ? root.flow.supplementaryMessage
-                    : "Contraseña incorrecta, intentá de nuevo"
+                const msg = (root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
+                    ? root.localizePolkitError(root.flow.supplementaryMessage)
+                    : ""
+                root.errorText = msg !== "" ? msg : "Contraseña incorrecta, intentá de nuevo."
                 pwInput.text = ""
                 root.focusInput()
             }
@@ -105,7 +199,7 @@ FocusScope {
         function onSupplementaryMessageChanged() {
             if (root.flow && root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "") {
                 root.verifying = false
-                root.errorText = root.flow.supplementaryMessage
+                root.errorText = root.localizePolkitError(root.flow.supplementaryMessage)
                 pwInput.text = ""
                 root.focusInput()
             }
@@ -115,9 +209,10 @@ FocusScope {
             if (root.flow && root.flow.isResponseRequired && root.verifying) {
                 root.verifying = false
                 if (root.errorText === "") {
-                    root.errorText = (root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
-                        ? root.flow.supplementaryMessage
-                        : "Contraseña incorrecta, intentá de nuevo"
+                    const msg = (root.flow.supplementaryIsError && root.flow.supplementaryMessage !== "")
+                        ? root.localizePolkitError(root.flow.supplementaryMessage)
+                        : ""
+                    root.errorText = msg !== "" ? msg : "Contraseña incorrecta, intentá de nuevo."
                 }
                 pwInput.text = ""
                 root.focusInput()
@@ -153,6 +248,7 @@ FocusScope {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: 20
+                antialiasing: true
                 border.width: 0
                 color: Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.16)
 
@@ -195,14 +291,12 @@ FocusScope {
             }
         }
 
-        // Descriptive action message
+        // Descriptive action message (always localized to Spanish)
         Text {
             Layout.fillWidth: true
             Layout.topMargin: 2
             Layout.bottomMargin: 2
-            text: root.flow && root.flow.message !== ""
-                ? root.flow.message
-                : "Se requieren permisos de administrador para continuar."
+            text: root.localizedMessage
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             maximumLineCount: 3
@@ -222,6 +316,7 @@ FocusScope {
                 Layout.fillWidth: true
                 implicitHeight: 44
                 radius: 12
+                antialiasing: true
                 border.width: 0
                 color: Theme.colors.surface
 
@@ -240,7 +335,7 @@ FocusScope {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             visible: pwInput.text.length === 0
-                            text: "Contraseña..."
+                            text: root.localizedPrompt
                             elide: Text.ElideRight
                             font.family: Theme.fonts.ui
                             font.pixelSize: 14
@@ -298,6 +393,7 @@ FocusScope {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
                         radius: 14
+                        antialiasing: true
                         border.width: 0
                         color: eyeMouse.containsMouse
                             ? Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
@@ -355,6 +451,7 @@ FocusScope {
                 implicitWidth: cancelTxt.implicitWidth + 32
                 implicitHeight: 36
                 radius: 18
+                antialiasing: true
                 border.width: 0
                 color: cancelMouse.containsMouse
                     ? Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.12)
@@ -390,6 +487,7 @@ FocusScope {
                 implicitWidth: authTxt.implicitWidth + 36
                 implicitHeight: 36
                 radius: 18
+                antialiasing: true
                 border.width: 0
                 color: Theme.colors.accent
                 opacity: (!root.canSubmit && !root.verifying)

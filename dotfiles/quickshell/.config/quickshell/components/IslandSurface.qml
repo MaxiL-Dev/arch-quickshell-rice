@@ -8,6 +8,7 @@ Rectangle {
     property bool elevated: false
     property bool swellMode: false
     property int cornerRadius: Theme.radiusLg
+    property int animDuration: -1
 
     color: Theme.bgAlpha
     opacity: 1.0
@@ -32,9 +33,11 @@ Rectangle {
 
     Behavior on radius {
         NumberAnimation {
-            duration: root.swellMode
-                ? (Config.reducedMotion ? 100 : 360)
-                : (Config.reducedMotion ? 120 : 420)
+            duration: root.animDuration >= 0
+                ? root.animDuration
+                : (root.swellMode
+                    ? (Config.reducedMotion ? 100 : 360)
+                    : (Config.reducedMotion ? 120 : 420))
             easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
             easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
         }

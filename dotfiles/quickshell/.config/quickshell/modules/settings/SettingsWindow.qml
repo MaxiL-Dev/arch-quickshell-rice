@@ -140,7 +140,7 @@ FloatingWindow {
             title: "Centro de Control",
             icon: "󰀻",
             page: "pages/ControlCenterPage.qml",
-            keywords: "centro control modo juego modulos arrastrar soltar docker rendimiento cpu ram captura screenshot compacto ancho espaciado wifi bluetooth no molestar sonido pantalla multimedia notificaciones porcentaje restablecer",
+            keywords: "centro control modo juego modulos arrastrar soltar docker rendimiento cpu ram captura screenshot compacto ancho espaciado wifi bluetooth no molestar sonido pantalla multimedia notificaciones porcentaje submenus posicion derecha abajo card paralela restablecer",
             optionLabels: [
                 "Usar diseño independiente en Modo Juego",
                 "Submódulos (15)",
@@ -150,6 +150,7 @@ FloatingWindow {
                 "Mostrar porcentaje en sliders",
                 "Cerrar al ejecutar acción rápida",
                 "Volver a la vista principal al cerrar",
+                "Posición de submenús",
                 "Restablecer valores de Centro de Control"
             ]
         },

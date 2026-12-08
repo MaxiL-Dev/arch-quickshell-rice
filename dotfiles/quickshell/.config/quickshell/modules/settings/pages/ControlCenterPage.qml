@@ -1060,6 +1060,22 @@ Item {
                 }
             }
 
+            SettingsChoiceRow {
+                label: "Posición de submenús"
+                description: "Dirección de la card paralela (Wi-Fi, Bluetooth, Sonido y Pantalla), con ajuste automático si no entra en pantalla."
+                currentValue: Config.ccSubmenuPlacement
+                options: [
+                    { id: "right", label: "Derecha" },
+                    { id: "bottom", label: "Abajo" }
+                ]
+                onSelected: (optId) => {
+                    if (Config.ccSubmenuPlacement !== optId) {
+                        Config.ccSubmenuPlacement = optId
+                        Config.save()
+                    }
+                }
+            }
+
             SettingsActionRow {
                 label: "Restablecer valores de Centro de Control"
                 description: "Devuelve ambos diseños, dimensiones y comportamiento a sus valores por defecto."

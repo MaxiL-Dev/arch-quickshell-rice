@@ -202,7 +202,7 @@ Scope {
                 case "controlCenter": {
                     const topPad = Config.gameMode ? gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)
                     const maxH = Math.max(280, (screenScope.modelData.height || 900) - topPad - 24)
-                    return Math.min(maxH, Math.round(rightSat.desiredPopupHeight * uiScale))
+                    return Math.min(maxH, rightSat.desiredPopupHeight)
                 }
                 case "clockWeek":
                     return Math.round((Config.clockWeekShowBigClock ? 112 : 72) * uiScale)
@@ -260,8 +260,8 @@ Scope {
                     ? screenScope.gameBarH
                     : (screenScope.effectiveHeight + (Config.notchMode ? 0 : Config.islandTopGap))
 
-                implicitHeight: (screenScope.isExpandedHere || stageSlot.height > idleThresholdH || leftSat.height > idleThresholdH || rightSat.height > idleThresholdH)
-                    ? Math.min((screenScope.modelData.height || 900) - 16, Math.max(Math.round(620 * Math.max(1.0, screenScope.uiScale)), stageContainer.targetH + 16) + (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)))
+                implicitHeight: (screenScope.isExpandedHere || stageSlot.height > idleThresholdH || leftSat.height > idleThresholdH || rightSat.totalExtentHeight > idleThresholdH)
+                    ? Math.min((screenScope.modelData.height || 900) - 16, Math.max(Math.round(620 * Math.max(1.0, screenScope.uiScale)), stageContainer.targetH + 16, Math.ceil(rightSat.totalExtentHeight) + 16) + (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)))
                     : ((Config.gameMode && screenScope.gameProgress > 0.99)
                         ? screenScope.gameBarH
                         : ((Config.notchMode ? 0 : Config.islandTopGap) + Math.max(60, screenScope.effectiveHeight + Math.round(26 * screenScope.uiScale))))
@@ -277,6 +277,7 @@ Scope {
                 mask: Region {
                     Region { item: clusterHitRegion }
                     Region { item: gameBarHitRegion }
+                    Region { item: rightSubCardHitRegion }
                 }
 
                 FocusScope {
@@ -354,6 +355,14 @@ Scope {
                     }
 
                     Item {
+                        id: rightSubCardHitRegion
+                        x: rightSat.subCardHitActive ? rightSat.subCardBoundsX : 0
+                        y: rightSat.subCardHitActive ? rightSat.subCardBoundsY : 0
+                        width: rightSat.subCardHitActive ? rightSat.subCardBoundsW : 0
+                        height: rightSat.subCardHitActive ? rightSat.subCardBoundsH : 0
+                    }
+
+                    Item {
                         id: clusterHitRegion
                         readonly property bool leftHitActive: leftSat.visible && leftSat.opacity > 0.01 && leftSat.width > 0
                         readonly property bool rightHitActive: rightSat.visible && rightSat.opacity > 0.01 && rightSat.width > 0
@@ -405,6 +414,31 @@ Scope {
                         property real satGap: screenScope.isIdleHovered
                             ? Math.round((Config.islandSatelliteGap + 4) * screenScope.uiScale)
                             : Math.round(Config.islandSatelliteGap * screenScope.uiScale)
+
+                        readonly property real baseStageX: (islandCluster.width - stageSlot.width) / 2
+                        readonly property real baseRightNormalX: baseStageX + stageSlot.width + satGap
+                        readonly property real maxClusterShiftLeft: Math.max(
+                            0,
+                            baseStageX - (leftSat.shouldShow ? (leftSat.width + satGap) : 0) - 12
+                        )
+                        readonly property real targetClusterShiftX: (!Config.gameMode
+                                && rightSat.isActive
+                                && rightSat.subCardOpen
+                                && rightSat.effectiveSubPlacement === "right")
+                            ? Math.min(
+                                maxClusterShiftLeft,
+                                Math.max(0, (baseRightNormalX + rightSat.maxPopupWidth + rightSat.cardGap + rightSat.subCardWidth) - (islandCluster.width - 12))
+                            )
+                            : 0
+                        property real animatedClusterShiftX: targetClusterShiftX
+
+                        Behavior on animatedClusterShiftX {
+                            NumberAnimation {
+                                duration: Config.reducedMotion ? 90 : 220
+                                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                            }
+                        }
 
                         Behavior on satGap {
                             NumberAnimation {
@@ -469,7 +503,7 @@ Scope {
 
                         Item {
                             id: stageSlot
-                            x: (islandCluster.width - width) / 2
+                            x: islandCluster.baseStageX - islandCluster.animatedClusterShiftX
                             y: (Config.gameMode && screenScope.isStageExpandedHere) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: stageContainer.implicitWidth
                             height: stageContainer.y + stageContainer.implicitHeight
@@ -806,22 +840,42 @@ Scope {
                         RightSatellite {
                             id: rightSat
                             readonly property real normalX: stageSlot.x + stageSlot.width + islandCluster.satGap
-                            readonly property real gameX: Math.min(islandCluster.width - 10 - width, islandCluster.centerClockX + screenScope.animatedGameClockW + islandCluster.gameSatGap)
+                            readonly property real gameNeededWidth: (rightSat.isActive && rightSat.subCardOpen && rightSat.effectiveSubPlacement === "right")
+                                ? (rightSat.maxPopupWidth + rightSat.cardGap + rightSat.subCardWidth)
+                                : width
+                            readonly property real gameOverflowX: Math.max(0, (islandCluster.centerClockX + screenScope.animatedGameClockW + islandCluster.gameSatGap + gameNeededWidth) - (islandCluster.width - 10))
+                            property real animatedGameOverflowX: gameOverflowX
+                            readonly property real gameX: Math.max(10, islandCluster.centerClockX + screenScope.animatedGameClockW + islandCluster.gameSatGap - animatedGameOverflowX)
+
+                            Behavior on animatedGameOverflowX {
+                                NumberAnimation {
+                                    duration: Config.reducedMotion ? 90 : 220
+                                    easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
+                                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                }
+                            }
+
                             x: normalX + (gameX - normalX) * screenScope.gameProgress
                             y: (Config.gameMode && rightSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             width: rightSat.implicitWidth
                             height: rightSat.implicitHeight
                             z: rightSat.isActive ? 4 : 2
                             focus: screenScope.modeHere === "controlCenter"
+                            screenWidth: screenScope.modelData.width || 1280
+                            screenHeight: screenScope.modelData.height || 900
+                            availableRightClusterWidth: (screenScope.modelData.width || 1280) - 24 - (Config.gameMode
+                                ? 0
+                                : (stageSlot.width + islandCluster.satGap + (leftSat.shouldShow ? (leftSat.width + islandCluster.satGap) : 0)))
+                            selfY: (Config.gameMode && rightSat.isActive) ? screenScope.gamePopupY : islandCluster.topOffset
                             maxPopupWidth: Math.min(Math.round(Config.ccWidth * screenScope.uiScale), Math.max(280, (screenScope.modelData.width || 1280) - 180))
-                            maxPopupHeight: Math.min(Math.max(240, (screenScope.modelData.height || 900) - (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)) - 24), Math.round(rightSat.desiredPopupHeight * screenScope.uiScale))
+                            maxPopupHeight: Math.min(Math.max(240, (screenScope.modelData.height || 900) - (Config.gameMode ? screenScope.gamePopupY : (Config.notchMode ? 0 : Config.islandTopGap)) - 24), rightSat.desiredPopupHeight)
                             activeOnScreen: screenScope.modeHere === "controlCenter"
                             visible: screenScope.showSatellitesHere && (rightSat.shouldShow || rightSat.opacity > 0.01)
                             onLockRequested: root.lockRequested()
 
                             Behavior on y {
                                 NumberAnimation {
-                                    duration: Config.reducedMotion ? 100 : (Config.gameMode ? 320 : 420)
+                                    duration: Config.reducedMotion ? 80 : (Config.gameMode ? 240 : 260)
                                     easing.type: Config.gameMode ? Easing.OutQuint : (Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline)
                                     easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
                                 }

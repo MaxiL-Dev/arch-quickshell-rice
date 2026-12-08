@@ -67,6 +67,7 @@ Singleton {
     property alias ccShowSliderPercent: adapter.ccShowSliderPercent
     property alias ccAutoCloseOnAction: adapter.ccAutoCloseOnAction
     property alias ccResetSubmenuOnClose: adapter.ccResetSubmenuOnClose
+    property alias ccSubmenuPlacement: adapter.ccSubmenuPlacement
 
     // Clock & Date
     property alias clockUse24h: adapter.clockUse24h
@@ -155,6 +156,9 @@ Singleton {
 
         adapter.ccWidth = Math.max(350, Math.min(460, Math.round(Number(adapter.ccWidth) || 390)))
         adapter.ccModuleSpacing = Math.max(6, Math.min(16, Math.round(Number(adapter.ccModuleSpacing) || 10)))
+        if (adapter.ccSubmenuPlacement !== "right" && adapter.ccSubmenuPlacement !== "bottom") {
+            adapter.ccSubmenuPlacement = "right"
+        }
     }
 
     readonly property string settingsPath: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
@@ -263,6 +267,7 @@ Singleton {
         adapter.ccShowSliderPercent = true
         adapter.ccAutoCloseOnAction = true
         adapter.ccResetSubmenuOnClose = true
+        adapter.ccSubmenuPlacement = "right"
         saveNow()
     }
 
@@ -339,6 +344,7 @@ Singleton {
         adapter.ccShowSliderPercent = true
         adapter.ccAutoCloseOnAction = true
         adapter.ccResetSubmenuOnClose = true
+        adapter.ccSubmenuPlacement = "right"
         adapter.controlCenterLayout.order = ["toggles", "sliders", "notifications"]
         adapter.controlCenterLayout.showWifi = true
         adapter.controlCenterLayout.showBluetooth = true
@@ -455,6 +461,7 @@ Singleton {
             property bool ccShowSliderPercent: true
             property bool ccAutoCloseOnAction: true
             property bool ccResetSubmenuOnClose: true
+            property string ccSubmenuPlacement: "right"
 
             property JsonObject controlCenterLayout: JsonObject {
                 property list<string> order: ["toggles", "sliders", "notifications"]

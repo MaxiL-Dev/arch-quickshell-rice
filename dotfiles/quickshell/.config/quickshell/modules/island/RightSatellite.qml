@@ -16,10 +16,40 @@ FocusScope {
     readonly property int gameBarH: Math.round(Config.gameModeBarHeight * uiScale)
     readonly property int activeSatDiameter: (Config.gameMode && !isActive) ? gameBarH : satDiameter
 
+    property int screenWidth: 1280
+    property int screenHeight: 900
+    property real availableRightClusterWidth: 900
+    property real selfY: 0
     property int maxPopupWidth: Math.round(Config.ccWidth * uiScale)
-    property int maxPopupHeight: Math.round(494 * uiScale)
+    property int maxPopupHeight: desiredPopupHeight
     readonly property int desiredPopupHeight: controlCenterView.desiredHeight
     property bool activeOnScreen: Core.ShellState.activeMode === "controlCenter"
+
+    readonly property int cardGap: Math.round(Config.islandSatelliteGap * uiScale)
+    readonly property bool subCardOpen: isActive && Core.ShellState.controlCenterSubmenu !== ""
+    readonly property int subCardWidth: maxPopupWidth
+    readonly property bool subFitsRight: (maxPopupWidth + cardGap + subCardWidth) <= availableRightClusterWidth
+    readonly property int subAvailBottomH: Math.max(180, screenHeight - (selfY + maxPopupHeight + cardGap + 16))
+    readonly property int subAvailRightH: Math.max(240, screenHeight - (selfY + 16))
+    readonly property bool subUseBottom: {
+        if (Config.ccSubmenuPlacement === "bottom") {
+            return subAvailBottomH >= 180 || !subFitsRight
+        }
+        return !subFitsRight
+    }
+    readonly property string effectiveSubPlacement: subUseBottom ? "bottom" : "right"
+    readonly property int subCardHeight: subUseBottom
+        ? Math.min(subAvailBottomH, Math.round(400 * uiScale))
+        : Math.min(subAvailRightH, Math.max(maxPopupHeight, Math.round(460 * uiScale)))
+
+    readonly property bool subCardHitActive: subCard.visible && subCard.opacity > 0.01 && subCard.width > 0 && subCard.height > 0
+    readonly property real subCardBoundsX: x + subCard.x
+    readonly property real subCardBoundsY: y + subCard.y
+    readonly property real subCardBoundsW: subCard.width
+    readonly property real subCardBoundsH: subCard.height
+    readonly property real totalExtentHeight: subCardHitActive
+        ? Math.max(height, subCard.y + subCard.height)
+        : height
 
     readonly property bool isActive: activeOnScreen
     readonly property bool isHovered: Config.stageLiftOnHover && !isActive && !Config.gameMode && shouldShow && satMouse.containsMouse
@@ -35,7 +65,7 @@ FocusScope {
     property real hoverOffsetX: isHovered ? Math.round(3 * uiScale) : 0
 
     function focusInput() {
-        controlCenterView.focusInput()
+        subCard.focusInput()
     }
 
     opacity: shouldShow ? 1.0 : 0.0
@@ -66,8 +96,8 @@ FocusScope {
     Behavior on implicitWidth {
         NumberAnimation {
             duration: root.isActive
-                ? (Config.reducedMotion ? 120 : 420)
-                : (Config.reducedMotion ? 100 : 360)
+                ? (Config.reducedMotion ? 100 : 260)
+                : (Config.reducedMotion ? 80 : 220)
             easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
             easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
         }
@@ -76,8 +106,8 @@ FocusScope {
     Behavior on implicitHeight {
         NumberAnimation {
             duration: root.isActive
-                ? (Config.reducedMotion ? 120 : 420)
-                : (Config.reducedMotion ? 100 : 360)
+                ? (Config.reducedMotion ? 100 : 260)
+                : (Config.reducedMotion ? 80 : 220)
             easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
             easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
         }
@@ -415,11 +445,15 @@ FocusScope {
             ? Math.round(height / 2)
             : Math.min(Math.round(height / 2), effectiveCollapsedRadius + (root.isHovered ? Math.round(3 * root.uiScale) : 0))
 
+        z: 2
         x: root.isActive ? 0 : ((parent.width - width) / 2 + root.hoverOffsetX)
         y: (root.isActive || Config.notchMode) ? 0 : (root.isHovered ? Math.round(5 * root.uiScale) : 0)
         width: root.isActive ? parent.width : targetW
         height: root.isActive ? parent.height : targetH
         swellMode: !root.isActive
+        animDuration: root.isActive
+            ? (Config.reducedMotion ? 100 : 260)
+            : (Config.reducedMotion ? 80 : 220)
         cornerRadius: root.isActive ? Math.round(Config.islandExpandedRadius * root.uiScale) : collapsedRadius
         topFlat: (Config.notchMode && !Config.gameMode) || (!root.isActive && Config.gameMode)
         elevated: false
@@ -444,31 +478,11 @@ FocusScope {
             }
         }
 
-        Behavior on width {
-            NumberAnimation {
-                duration: root.isActive
-                    ? (Config.reducedMotion ? 120 : 420)
-                    : (Config.reducedMotion ? 100 : 360)
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-            }
-        }
-
-        Behavior on height {
-            NumberAnimation {
-                duration: root.isActive
-                    ? (Config.reducedMotion ? 120 : 420)
-                    : (Config.reducedMotion ? 100 : 360)
-                easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
-                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
-            }
-        }
-
         Behavior on y {
             NumberAnimation {
                 duration: root.isActive
-                    ? (Config.reducedMotion ? 120 : 420)
-                    : (Config.reducedMotion ? 100 : 360)
+                    ? (Config.reducedMotion ? 100 : 260)
+                    : (Config.reducedMotion ? 80 : 220)
                 easing.type: Config.reducedMotion ? Easing.OutCubic : Easing.BezierSpline
                 easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
             }
@@ -618,11 +632,13 @@ FocusScope {
 
         ControlCenterPopup {
             id: controlCenterView
-            anchors.centerIn: parent
-            width: Math.round(parent.width / root.uiScale)
-            height: Math.round(parent.height / root.uiScale)
-            scale: root.uiScale
-            focus: root.isActive
+            anchors.top: parent.top
+            anchors.left: parent.left
+            uiScale: root.uiScale
+            targetWidth: root.maxPopupWidth
+            width: root.maxPopupWidth
+            height: root.maxPopupHeight
+            focus: root.isActive && Core.ShellState.controlCenterSubmenu === ""
             opacity: root.isActive ? 1.0 : 0.0
             visible: opacity > 0.01
             enabled: root.isActive
@@ -630,7 +646,7 @@ FocusScope {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: Config.reducedMotion ? 80 : 220
+                    duration: Config.reducedMotion ? 70 : 160
                     easing.type: Easing.OutCubic
                 }
             }
@@ -642,6 +658,20 @@ FocusScope {
             acceptedButtons: Qt.RightButton
             onTapped: Core.ShellState.collapse("right")
         }
+    }
+
+    // Parallel OLED secondary card for Wi-Fi / Bluetooth / Sound / Display submenus
+    ControlCenterSubmenuCard {
+        id: subCard
+        z: 1
+        x: root.effectiveSubPlacement === "right" ? (root.maxPopupWidth + root.cardGap) : 0
+        y: root.effectiveSubPlacement === "bottom" ? (root.maxPopupHeight + root.cardGap) : 0
+        uiScale: root.uiScale
+        logicalWidth: Math.max(200, Math.round(root.subCardWidth / root.uiScale))
+        logicalHeight: Math.max(180, Math.round(root.subCardHeight / root.uiScale))
+        placement: root.effectiveSubPlacement
+        submenuName: Core.ShellState.controlCenterSubmenu
+        active: root.isActive
     }
 
     // Fixed anti-flicker hover/click area anchored at y: 0 (disabled when hidden or expanded)
