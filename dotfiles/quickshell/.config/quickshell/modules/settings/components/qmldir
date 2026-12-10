@@ -4,3 +4,4 @@ SettingsToggleRow 1.0 SettingsToggleRow.qml
 SettingsSliderRow 1.0 SettingsSliderRow.qml
 SettingsChoiceRow 1.0 SettingsChoiceRow.qml
 SettingsActionRow 1.0 SettingsActionRow.qml
+SettingsColorPicker 1.0 SettingsColorPicker.qml

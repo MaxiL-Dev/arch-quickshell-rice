@@ -76,6 +76,50 @@ Singleton {
         return ("#" + r.toString(16).padStart(2, "0") + g.toString(16).padStart(2, "0") + bl.toString(16).padStart(2, "0")).toUpperCase()
     }
 
+    function deriveSurfaceAlt(surfaceHex) {
+        return _mixHex(surfaceHex, "#FFFFFF", 0.08)
+    }
+
+    function deriveFgMuted(fgHex) {
+        return _mixHex(fgHex, "#000000", 0.34)
+    }
+
+    function deriveBorder(surfaceHex, fgHex) {
+        return _mixHex(surfaceHex, fgHex, 0.14)
+    }
+
+    function harmonizePaletteFromAccent(accentHex) {
+        const acc = normalizeHex(accentHex, "#4FD1A5")
+        const surf = _mixHex("#121215", acc, 0.08)
+        const surfAlt = _mixHex(surf, "#FFFFFF", 0.09)
+        const fg = _mixHex("#ECEAE4", acc, 0.05)
+        const fgMuted = _mixHex(fg, "#000000", 0.35)
+        const border = _mixHex(surf, acc, 0.22)
+        return {
+            accent: acc,
+            accentFg: computeAccentFg(acc),
+            surface: surf,
+            surfaceAlt: surfAlt,
+            fg: fg,
+            fgMuted: fgMuted,
+            border: border,
+            success: "#4FD1A5",
+            warning: "#D8B979",
+            urgent: "#D96B6B"
+        }
+    }
+
+    function clearAllColorOverrides() {
+        Config.appearanceAccentOverride = ""
+        Config.appearanceSurfaceOverride = ""
+        Config.appearanceFgOverride = ""
+        Config.appearanceUrgentOverride = ""
+        Config.appearanceSuccessOverride = ""
+        Config.appearanceWarningOverride = ""
+        Config.appearanceBorderOverride = ""
+        Config.save()
+    }
+
     function slugifyThemeId(name, existingCustomId) {
         if (existingCustomId && /^[a-z0-9][a-z0-9_-]*$/.test(existingCustomId)) {
             return existingCustomId
@@ -150,13 +194,13 @@ Singleton {
         }
 
         const surface = normalizeHex(themeObj.surface, "#141416")
-        const surfaceAlt = _mixHex(surface, "#FFFFFF", 0.08)
+        const surfaceAlt = _isValidHex(themeObj.surfaceAlt) ? normalizeHex(themeObj.surfaceAlt, "#1F1F23") : deriveSurfaceAlt(surface)
         const fg = normalizeHex(themeObj.fg, "#EAE3D2")
-        const fgMuted = _mixHex(fg, "#000000", 0.34)
+        const fgMuted = _isValidHex(themeObj.fgMuted) ? normalizeHex(themeObj.fgMuted, "#9C968B") : deriveFgMuted(fg)
         const urgent = normalizeHex(themeObj.urgent, "#D96B6B")
         const success = normalizeHex(themeObj.success, "#4FD1A5")
         const warning = normalizeHex(themeObj.warning, "#D8B979")
-        const border = _mixHex(surface, fg, 0.14)
+        const border = _isValidHex(themeObj.border) ? normalizeHex(themeObj.border, "#262626") : deriveBorder(surface, fg)
         const accentFg = _isValidHex(themeObj.accentFg) ? normalizeHex(themeObj.accentFg, "#000000") : computeAccentFg(accent)
         const wallpaper = String(themeObj.wallpaper || "").trim()
         const id = slugifyThemeId(cleanName, existingCustomId || "")
@@ -168,6 +212,7 @@ Singleton {
             background: "#000000",
             surface: surface,
             surfaceAlt: surfaceAlt,
+            surfaceHover: surfaceAlt,
             foreground: fg,
             fg: fg,
             subtext: fgMuted,
@@ -486,6 +531,7 @@ Singleton {
         function onAppearanceDisableEffectsInGameModeChanged() { root.scheduleHyprApply() }
         function onGameModeChanged() { root.scheduleHyprApply() }
         function onAppearanceAccentOverrideChanged() { root.scheduleHyprApply() }
+        function onAppearanceBorderOverrideChanged() { root.scheduleHyprApply() }
     }
 
     property Connections _themeConn: Connections {

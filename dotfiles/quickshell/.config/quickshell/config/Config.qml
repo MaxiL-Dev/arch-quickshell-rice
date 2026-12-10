@@ -113,6 +113,12 @@ Singleton {
     property alias appearanceActiveTheme: adapter.appearanceActiveTheme
     property alias appearanceActiveWallpaper: adapter.appearanceActiveWallpaper
     property alias appearanceAccentOverride: adapter.appearanceAccentOverride
+    property alias appearanceSurfaceOverride: adapter.appearanceSurfaceOverride
+    property alias appearanceFgOverride: adapter.appearanceFgOverride
+    property alias appearanceUrgentOverride: adapter.appearanceUrgentOverride
+    property alias appearanceSuccessOverride: adapter.appearanceSuccessOverride
+    property alias appearanceWarningOverride: adapter.appearanceWarningOverride
+    property alias appearanceBorderOverride: adapter.appearanceBorderOverride
     property alias appearanceSurfaceTone: adapter.appearanceSurfaceTone
     property alias appearanceFontFamily: adapter.appearanceFontFamily
     property alias appearanceFontScale: adapter.appearanceFontScale
@@ -320,6 +326,18 @@ Singleton {
         if (typeof adapter.appearanceActiveWallpaper !== "string") adapter.appearanceActiveWallpaper = ""
         const rawAccent = String(adapter.appearanceAccentOverride || "").trim()
         adapter.appearanceAccentOverride = /^#[0-9A-Fa-f]{6}$/.test(rawAccent) ? rawAccent.toUpperCase() : ""
+        const rawSurfOv = String(adapter.appearanceSurfaceOverride || "").trim()
+        adapter.appearanceSurfaceOverride = /^#[0-9A-Fa-f]{6}$/.test(rawSurfOv) ? rawSurfOv.toUpperCase() : ""
+        const rawFgOv = String(adapter.appearanceFgOverride || "").trim()
+        adapter.appearanceFgOverride = /^#[0-9A-Fa-f]{6}$/.test(rawFgOv) ? rawFgOv.toUpperCase() : ""
+        const rawUrgOv = String(adapter.appearanceUrgentOverride || "").trim()
+        adapter.appearanceUrgentOverride = /^#[0-9A-Fa-f]{6}$/.test(rawUrgOv) ? rawUrgOv.toUpperCase() : ""
+        const rawOkOv = String(adapter.appearanceSuccessOverride || "").trim()
+        adapter.appearanceSuccessOverride = /^#[0-9A-Fa-f]{6}$/.test(rawOkOv) ? rawOkOv.toUpperCase() : ""
+        const rawWarnOv = String(adapter.appearanceWarningOverride || "").trim()
+        adapter.appearanceWarningOverride = /^#[0-9A-Fa-f]{6}$/.test(rawWarnOv) ? rawWarnOv.toUpperCase() : ""
+        const rawBordOv = String(adapter.appearanceBorderOverride || "").trim()
+        adapter.appearanceBorderOverride = /^#[0-9A-Fa-f]{6}$/.test(rawBordOv) ? rawBordOv.toUpperCase() : ""
         if (adapter.appearanceSurfaceTone !== "pure" && adapter.appearanceSurfaceTone !== "soft" && adapter.appearanceSurfaceTone !== "elevated") {
             adapter.appearanceSurfaceTone = "soft"
         }
@@ -538,6 +556,12 @@ Singleton {
 
     function resetAppearanceDefaults() {
         adapter.appearanceAccentOverride = ""
+        adapter.appearanceSurfaceOverride = ""
+        adapter.appearanceFgOverride = ""
+        adapter.appearanceUrgentOverride = ""
+        adapter.appearanceSuccessOverride = ""
+        adapter.appearanceWarningOverride = ""
+        adapter.appearanceBorderOverride = ""
         adapter.appearanceSurfaceTone = "soft"
         adapter.appearanceFontFamily = "system"
         adapter.appearanceFontScale = 1.0
@@ -608,7 +632,9 @@ Singleton {
             "lockBgMode", "lockClockPosition", "lockCustomGreeting",
             "motionCurve", "hyprAnimPreset", "hyprWindowStyle", "hyprWorkspaceStyle",
             "sysUiLanguage", "sysKbLayout", "sysMouseAccelProfile", "sysTerminalApp", "sysScreenshotMode", "sysScreenshotDir",
-            "appearanceActiveTheme", "appearanceActiveWallpaper", "appearanceAccentOverride",
+            "appearanceActiveTheme", "appearanceActiveWallpaper",
+            "appearanceAccentOverride", "appearanceSurfaceOverride", "appearanceFgOverride",
+            "appearanceUrgentOverride", "appearanceSuccessOverride", "appearanceWarningOverride", "appearanceBorderOverride",
             "appearanceSurfaceTone", "appearanceFontFamily"
         ]
 
@@ -732,6 +758,12 @@ Singleton {
         adapter.activeTheme = "oled"
         adapter.appearanceActiveTheme = "oled"
         adapter.appearanceAccentOverride = ""
+        adapter.appearanceSurfaceOverride = ""
+        adapter.appearanceFgOverride = ""
+        adapter.appearanceUrgentOverride = ""
+        adapter.appearanceSuccessOverride = ""
+        adapter.appearanceWarningOverride = ""
+        adapter.appearanceBorderOverride = ""
         adapter.appearanceSurfaceTone = "soft"
         adapter.appearanceFontFamily = "system"
         adapter.appearanceFontScale = 1.0
@@ -972,6 +1004,12 @@ Singleton {
             property string appearanceActiveTheme: ""
             property string appearanceActiveWallpaper: ""
             property string appearanceAccentOverride: ""
+            property string appearanceSurfaceOverride: ""
+            property string appearanceFgOverride: ""
+            property string appearanceUrgentOverride: ""
+            property string appearanceSuccessOverride: ""
+            property string appearanceWarningOverride: ""
+            property string appearanceBorderOverride: ""
             property string appearanceSurfaceTone: "soft"
             property string appearanceFontFamily: "system"
             property real appearanceFontScale: 1.0

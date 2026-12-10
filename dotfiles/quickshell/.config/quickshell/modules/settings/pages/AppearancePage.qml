@@ -14,51 +14,310 @@ ColumnLayout {
     readonly property string activeThemeId: Config.appearanceActiveTheme !== "" ? Config.appearanceActiveTheme : Config.activeTheme
     readonly property int themeCols: width >= 540 ? 3 : 2
 
-    // Theme creator / editor state
+    // Theme creator / editor state (full 10-token palette)
     property bool creatorOpen: false
     property string editingThemeId: ""
     property string draftName: ""
     property string draftAccent: "#4FD1A5"
+    property string draftAccentFg: ""
+    property bool draftAccentFgAuto: true
     property string draftSurface: "#141416"
+    property string draftSurfaceAlt: ""
+    property bool draftSurfaceAltAuto: true
+    property string draftBorder: ""
+    property bool draftBorderAuto: true
     property string draftFg: "#EAE3D2"
+    property string draftFgMuted: ""
+    property bool draftFgMutedAuto: true
+    property string draftSuccess: "#4FD1A5"
+    property string draftWarning: "#D8B979"
     property string draftUrgent: "#D96B6B"
     property string draftWallpaper: ""
+    property string activeDraftToken: "accent"
+
+    // Quick live color overrides state
+    property string activeOverrideToken: "accent"
+    property bool overridePickerExpanded: false
+
+    readonly property bool hasAnyColorOverride: Config.appearanceAccentOverride !== ""
+        || Config.appearanceSurfaceOverride !== ""
+        || Config.appearanceFgOverride !== ""
+        || Config.appearanceBorderOverride !== ""
+        || Config.appearanceSuccessOverride !== ""
+        || Config.appearanceWarningOverride !== ""
+        || Config.appearanceUrgentOverride !== ""
+
+    readonly property string effectiveDraftAccentFg: draftAccentFgAuto
+        ? svc.computeAccentFg(draftAccent)
+        : svc.normalizeHex(draftAccentFg, svc.computeAccentFg(draftAccent))
+    readonly property string effectiveDraftSurfaceAlt: draftSurfaceAltAuto
+        ? svc.deriveSurfaceAlt(draftSurface)
+        : svc.normalizeHex(draftSurfaceAlt, svc.deriveSurfaceAlt(draftSurface))
+    readonly property string effectiveDraftBorder: draftBorderAuto
+        ? svc.deriveBorder(draftSurface, draftFg)
+        : svc.normalizeHex(draftBorder, svc.deriveBorder(draftSurface, draftFg))
+    readonly property string effectiveDraftFgMuted: draftFgMutedAuto
+        ? svc.deriveFgMuted(draftFg)
+        : svc.normalizeHex(draftFgMuted, svc.deriveFgMuted(draftFg))
 
     readonly property var accentSwatches: [
-        "#4FD1A5", "#6BA4D9", "#89B4FA", "#B48EAD",
-        "#CBA6F7", "#F38BA8", "#D96B6B", "#FAB387",
-        "#F9E2AF", "#A6E3A1", "#94E2D5", "#E5E7EB"
+        "#4FD1A5", "#38BDF8", "#6BA4D9", "#89B4FA",
+        "#A78BFA", "#CBA6F7", "#F472B6", "#F38BA8",
+        "#D96B6B", "#FB923C", "#FACC15", "#A6E3A1",
+        "#2DD4BF", "#E5E7EB"
     ]
 
-    readonly property var surfacePresets: [
-        { label: Core.I18n.tr("Puro", "Pure"),     hex: "#0D0D10" },
-        { label: Core.I18n.tr("Suave", "Soft"),    hex: "#141416" },
-        { label: Core.I18n.tr("Grafito", "Slate"), hex: "#1B1D24" },
-        { label: Core.I18n.tr("Cálido", "Warm"),   hex: "#1A1715" }
+    readonly property var surfaceSwatches: [
+        "#0A0A0C", "#0F1014", "#141416", "#181825",
+        "#1B1D24", "#1A1715", "#161B22", "#1C1917",
+        "#1E2028", "#24273A"
     ]
 
-    readonly property var fgPresets: [
-        { label: Core.I18n.tr("Crema", "Warm"),   hex: "#EAE3D2" },
-        { label: Core.I18n.tr("Blanco", "Pure"),  hex: "#F2F4F8" },
-        { label: Core.I18n.tr("Suave", "Soft"),   hex: "#CDD6F4" }
+    readonly property var borderSwatches: [
+        "#262626", "#2E3038", "#3B3F4C", "#45475A",
+        "#4C566A", "#3F3A36", "#2A3F38", "#3B2F4A"
     ]
 
-    readonly property var urgentPresets: [
-        { label: Core.I18n.tr("Coral", "Coral"),  hex: "#D96B6B" },
-        { label: Core.I18n.tr("Rosa", "Rose"),    hex: "#F38BA8" },
-        { label: Core.I18n.tr("Ámbar", "Amber"),  hex: "#E68A5C" }
+    readonly property var fgSwatches: [
+        "#FFFFFF", "#F2F4F8", "#EAE3D2", "#CDD6F4",
+        "#E5E9F0", "#D8DEE9", "#D4BE98", "#C0CAF5"
     ]
+
+    readonly property var fgMutedSwatches: [
+        "#9C968B", "#A6ADC8", "#9CA3AF", "#888B99",
+        "#7F849C", "#94A3B8", "#A89984", "#6C7086"
+    ]
+
+    readonly property var successSwatches: [
+        "#4FD1A5", "#A6E3A1", "#34D399", "#22C55E",
+        "#9ECE6A", "#A3BE8C", "#8AB89B", "#2DD4BF"
+    ]
+
+    readonly property var warningSwatches: [
+        "#D8B979", "#F9E2AF", "#FBBF24", "#E0AF68",
+        "#EBCB8B", "#FAB387", "#F59E0B", "#E68A5C"
+    ]
+
+    readonly property var urgentSwatches: [
+        "#D96B6B", "#F38BA8", "#EF4444", "#F7768E",
+        "#BF616A", "#E06C75", "#FB7185", "#E68A5C"
+    ]
+
+    readonly property var accentFgSwatches: [
+        "#000000", "#0A0A0C", "#141416", "#EAE3D2", "#FFFFFF"
+    ]
+
+    readonly property var draftTokenDefs: [
+        { key: "accent",     label: Core.I18n.tr("Acento", "Accent"),           autoCapable: false },
+        { key: "accentFg",   label: Core.I18n.tr("Texto acento", "Accent fg"),  autoCapable: true  },
+        { key: "surface",    label: Core.I18n.tr("Superficie", "Surface"),      autoCapable: false },
+        { key: "surfaceAlt", label: Core.I18n.tr("Hover", "Hover"),             autoCapable: true  },
+        { key: "border",     label: Core.I18n.tr("Borde", "Border"),            autoCapable: true  },
+        { key: "fg",         label: Core.I18n.tr("Texto", "Text"),              autoCapable: false },
+        { key: "fgMuted",    label: Core.I18n.tr("Subtexto", "Muted"),          autoCapable: true  },
+        { key: "success",    label: Core.I18n.tr("Éxito", "Success"),           autoCapable: false },
+        { key: "warning",    label: Core.I18n.tr("Aviso", "Warning"),           autoCapable: false },
+        { key: "urgent",     label: Core.I18n.tr("Urgente", "Urgent"),          autoCapable: false }
+    ]
+
+    readonly property var overrideTokenDefs: [
+        { key: "accent",  label: Core.I18n.tr("Acento", "Accent") },
+        { key: "surface", label: Core.I18n.tr("Superficie", "Surface") },
+        { key: "fg",      label: Core.I18n.tr("Texto", "Text") },
+        { key: "border",  label: Core.I18n.tr("Borde", "Border") },
+        { key: "success", label: Core.I18n.tr("Éxito", "Success") },
+        { key: "warning", label: Core.I18n.tr("Aviso", "Warning") },
+        { key: "urgent",  label: Core.I18n.tr("Urgente", "Urgent") }
+    ]
+
+    function swatchesForToken(tokenKey) {
+        switch (tokenKey) {
+        case "accent":     return accentSwatches
+        case "accentFg":   return accentFgSwatches
+        case "surface":    return surfaceSwatches
+        case "surfaceAlt": return surfaceSwatches
+        case "border":     return borderSwatches
+        case "fg":         return fgSwatches
+        case "fgMuted":    return fgMutedSwatches
+        case "success":    return successSwatches
+        case "warning":    return warningSwatches
+        case "urgent":     return urgentSwatches
+        default:           return accentSwatches
+        }
+    }
+
+    function getDraftTokenColor(tokenKey) {
+        switch (tokenKey) {
+        case "accent":     return draftAccent
+        case "accentFg":   return effectiveDraftAccentFg
+        case "surface":    return draftSurface
+        case "surfaceAlt": return effectiveDraftSurfaceAlt
+        case "border":     return effectiveDraftBorder
+        case "fg":         return draftFg
+        case "fgMuted":    return effectiveDraftFgMuted
+        case "success":    return draftSuccess
+        case "warning":    return draftWarning
+        case "urgent":     return draftUrgent
+        default:           return draftAccent
+        }
+    }
+
+    function isDraftTokenAuto(tokenKey) {
+        switch (tokenKey) {
+        case "accentFg":   return draftAccentFgAuto
+        case "surfaceAlt": return draftSurfaceAltAuto
+        case "border":     return draftBorderAuto
+        case "fgMuted":    return draftFgMutedAuto
+        default:           return false
+        }
+    }
+
+    function isDraftTokenAutoCapable(tokenKey) {
+        return tokenKey === "accentFg" || tokenKey === "surfaceAlt" || tokenKey === "border" || tokenKey === "fgMuted"
+    }
+
+    function setDraftTokenColor(tokenKey, hex) {
+        const norm = svc.normalizeHex(hex, "")
+        if (norm === "") return
+        switch (tokenKey) {
+        case "accent":
+            draftAccent = norm
+            break
+        case "accentFg":
+            draftAccentFgAuto = false
+            draftAccentFg = norm
+            break
+        case "surface":
+            draftSurface = norm
+            break
+        case "surfaceAlt":
+            draftSurfaceAltAuto = false
+            draftSurfaceAlt = norm
+            break
+        case "border":
+            draftBorderAuto = false
+            draftBorder = norm
+            break
+        case "fg":
+            draftFg = norm
+            break
+        case "fgMuted":
+            draftFgMutedAuto = false
+            draftFgMuted = norm
+            break
+        case "success":
+            draftSuccess = norm
+            break
+        case "warning":
+            draftWarning = norm
+            break
+        case "urgent":
+            draftUrgent = norm
+            break
+        }
+    }
+
+    function setDraftTokenAuto(tokenKey) {
+        switch (tokenKey) {
+        case "accentFg":   draftAccentFgAuto = true; draftAccentFg = ""; break
+        case "surfaceAlt": draftSurfaceAltAuto = true; draftSurfaceAlt = ""; break
+        case "border":     draftBorderAuto = true; draftBorder = ""; break
+        case "fgMuted":    draftFgMutedAuto = true; draftFgMuted = ""; break
+        }
+    }
+
+    function getOverrideValue(tokenKey) {
+        switch (tokenKey) {
+        case "accent":  return Config.appearanceAccentOverride
+        case "surface": return Config.appearanceSurfaceOverride
+        case "fg":      return Config.appearanceFgOverride
+        case "border":  return Config.appearanceBorderOverride
+        case "success": return Config.appearanceSuccessOverride
+        case "warning": return Config.appearanceWarningOverride
+        case "urgent":  return Config.appearanceUrgentOverride
+        default:        return ""
+        }
+    }
+
+    function getEffectiveThemeColor(tokenKey) {
+        const col = (tokenKey === "accent") ? Theme.colors.accent
+            : (tokenKey === "surface") ? Theme.colors.surface
+            : (tokenKey === "fg") ? Theme.colors.fg
+            : (tokenKey === "border") ? Theme.colors.border
+            : (tokenKey === "success") ? Theme.colors.success
+            : (tokenKey === "warning") ? Theme.colors.warning
+            : (tokenKey === "urgent") ? Theme.colors.urgent
+            : Theme.colors.accent
+        return "#" + svc._colorToHex6(col).toUpperCase()
+    }
+
+    function setOverrideValue(tokenKey, hex) {
+        const norm = hex === "" ? "" : svc.normalizeHex(hex, "")
+        switch (tokenKey) {
+        case "accent":  Config.appearanceAccentOverride = norm; break
+        case "surface": Config.appearanceSurfaceOverride = norm; break
+        case "fg":      Config.appearanceFgOverride = norm; break
+        case "border":  Config.appearanceBorderOverride = norm; break
+        case "success": Config.appearanceSuccessOverride = norm; break
+        case "warning": Config.appearanceWarningOverride = norm; break
+        case "urgent":  Config.appearanceUrgentOverride = norm; break
+        }
+        Config.save()
+    }
+
+    function _loadDraftFromColors(opts) {
+        draftAccent = svc.normalizeHex(opts.accent, "#4FD1A5")
+        draftSurface = svc.normalizeHex(opts.surface, "#141416")
+        draftFg = svc.normalizeHex(opts.fg, "#EAE3D2")
+        draftSuccess = svc.normalizeHex(opts.success, "#4FD1A5")
+        draftWarning = svc.normalizeHex(opts.warning, "#D8B979")
+        draftUrgent = svc.normalizeHex(opts.urgent, "#D96B6B")
+
+        if (opts.accentFg && svc._isValidHex(opts.accentFg)) {
+            draftAccentFgAuto = false
+            draftAccentFg = svc.normalizeHex(opts.accentFg, "#000000")
+        } else {
+            draftAccentFgAuto = true
+            draftAccentFg = ""
+        }
+        if (opts.surfaceAlt && svc._isValidHex(opts.surfaceAlt)) {
+            draftSurfaceAltAuto = false
+            draftSurfaceAlt = svc.normalizeHex(opts.surfaceAlt, "#1F1F23")
+        } else {
+            draftSurfaceAltAuto = true
+            draftSurfaceAlt = ""
+        }
+        if (opts.border && svc._isValidHex(opts.border)) {
+            draftBorderAuto = false
+            draftBorder = svc.normalizeHex(opts.border, "#262626")
+        } else {
+            draftBorderAuto = true
+            draftBorder = ""
+        }
+        if (opts.fgMuted && svc._isValidHex(opts.fgMuted)) {
+            draftFgMutedAuto = false
+            draftFgMuted = svc.normalizeHex(opts.fgMuted, "#9C968B")
+        } else {
+            draftFgMutedAuto = true
+            draftFgMuted = ""
+        }
+        draftWallpaper = opts.wallpaper || ""
+        activeDraftToken = "accent"
+    }
 
     function openNewThemeCreator() {
         editingThemeId = ""
         draftName = ""
-        draftAccent = svc.normalizeHex(Theme.colors.accent, "#4FD1A5")
-        draftSurface = "#141416"
-        draftFg = "#EAE3D2"
-        draftUrgent = "#D96B6B"
-        draftWallpaper = ""
+        _loadDraftFromColors({
+            accent: "#" + svc._colorToHex6(Theme.colors.accent).toUpperCase(),
+            surface: "#" + svc._colorToHex6(Theme.colors.surface).toUpperCase(),
+            fg: "#" + svc._colorToHex6(Theme.colors.fg).toUpperCase(),
+            success: "#" + svc._colorToHex6(Theme.colors.success).toUpperCase(),
+            warning: "#" + svc._colorToHex6(Theme.colors.warning).toUpperCase(),
+            urgent: "#" + svc._colorToHex6(Theme.colors.urgent).toUpperCase(),
+            wallpaper: ""
+        })
         nameInput.text = ""
-        draftAccentInput.text = draftAccent
         creatorOpen = true
     }
 
@@ -66,26 +325,96 @@ ColumnLayout {
         if (!themeObj || !themeObj.custom) return
         editingThemeId = themeObj.id
         draftName = themeObj.name || ""
-        draftAccent = svc.normalizeHex(themeObj.accent, "#4FD1A5")
-        draftSurface = svc.normalizeHex(themeObj.surface, "#141416")
-        draftFg = svc.normalizeHex(themeObj.fg, "#EAE3D2")
-        draftUrgent = svc.normalizeHex(themeObj.urgent, "#D96B6B")
-        draftWallpaper = themeObj.wallpaper || ""
+        _loadDraftFromColors({
+            accent: themeObj.accent,
+            accentFg: themeObj.accentFg,
+            surface: themeObj.surface,
+            surfaceAlt: themeObj.surfaceAlt,
+            border: themeObj.border,
+            fg: themeObj.fg,
+            fgMuted: themeObj.fgMuted,
+            success: themeObj.success,
+            warning: themeObj.warning,
+            urgent: themeObj.urgent,
+            wallpaper: themeObj.wallpaper || ""
+        })
         nameInput.text = draftName
-        draftAccentInput.text = draftAccent
         creatorOpen = true
+    }
+
+    function openDuplicateThemeCreator(themeObj) {
+        if (!themeObj) return
+        editingThemeId = ""
+        const baseName = (themeObj.name || themeObj.id || "Theme") + " (Custom)"
+        draftName = baseName
+        _loadDraftFromColors({
+            accent: themeObj.accent,
+            accentFg: themeObj.accentFg,
+            surface: themeObj.surface,
+            surfaceAlt: themeObj.surfaceAlt,
+            border: themeObj.border,
+            fg: themeObj.fg,
+            fgMuted: themeObj.fgMuted,
+            success: themeObj.success,
+            warning: themeObj.warning,
+            urgent: themeObj.urgent,
+            wallpaper: themeObj.wallpaper || ""
+        })
+        nameInput.text = draftName
+        creatorOpen = true
+    }
+
+    function openCreatorFromCurrentOverrides() {
+        const cur = svc.findTheme(activeThemeId)
+        editingThemeId = ""
+        draftName = (cur ? (cur.name || cur.id) : "OLED") + " (Custom)"
+        _loadDraftFromColors({
+            accent: getEffectiveThemeColor("accent"),
+            surface: getEffectiveThemeColor("surface"),
+            fg: getEffectiveThemeColor("fg"),
+            border: getEffectiveThemeColor("border"),
+            success: getEffectiveThemeColor("success"),
+            warning: getEffectiveThemeColor("warning"),
+            urgent: getEffectiveThemeColor("urgent"),
+            wallpaper: cur ? (cur.wallpaper || "") : ""
+        })
+        nameInput.text = draftName
+        creatorOpen = true
+    }
+
+    function harmonizeDraftFromAccent() {
+        const pal = svc.harmonizePaletteFromAccent(draftAccent)
+        draftSurface = pal.surface
+        draftSurfaceAltAuto = true
+        draftSurfaceAlt = ""
+        draftBorderAuto = false
+        draftBorder = pal.border
+        draftFg = pal.fg
+        draftFgMutedAuto = true
+        draftFgMuted = ""
+        draftAccentFgAuto = true
+        draftAccentFg = ""
     }
 
     function saveDraftTheme() {
         const ok = svc.saveCustomTheme({
             name: draftName,
             accent: draftAccent,
+            accentFg: draftAccentFgAuto ? "" : draftAccentFg,
             surface: draftSurface,
+            surfaceAlt: draftSurfaceAltAuto ? "" : draftSurfaceAlt,
+            border: draftBorderAuto ? "" : draftBorder,
             fg: draftFg,
+            fgMuted: draftFgMutedAuto ? "" : draftFgMuted,
+            success: draftSuccess,
+            warning: draftWarning,
             urgent: draftUrgent,
             wallpaper: draftWallpaper
         }, editingThemeId)
         if (ok) {
+            if (hasAnyColorOverride) {
+                svc.clearAllColorOverrides()
+            }
             creatorOpen = false
             editingThemeId = ""
         }
@@ -99,9 +428,6 @@ ColumnLayout {
 
     Component.onCompleted: {
         svc.refreshThemes()
-        if (Config.appearanceAccentOverride !== "") {
-            overrideInput.text = Config.appearanceAccentOverride
-        }
     }
 
     // Hero Card
@@ -238,15 +564,92 @@ ColumnLayout {
                     anchors.margins: 14
                     spacing: 12
 
-                    Text {
-                        text: root.editingThemeId !== ""
-                            ? Core.I18n.tr("Editar tema personalizado", "Edit custom theme")
-                            : Core.I18n.tr("Nuevo tema personalizado", "New custom theme")
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        font.italic: false
-                        color: Theme.colors.fg
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.editingThemeId !== ""
+                                ? Core.I18n.tr("Editar tema personalizado", "Edit custom theme")
+                                : Core.I18n.tr("Estudio de tema personalizado", "Custom theme studio")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            font.italic: false
+                            color: Theme.colors.fg
+                        }
+
+                        // Auto-harmonize palette from accent
+                        Rectangle {
+                            implicitWidth: harmTxt.implicitWidth + 16
+                            implicitHeight: 24
+                            radius: 7
+                            antialiasing: true
+                            color: harmMouse.containsMouse
+                                ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.22)
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+
+                            Text {
+                                id: harmTxt
+                                anchors.centerIn: parent
+                                text: Core.I18n.tr("Armonizar paleta", "Harmonize")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                font.italic: false
+                                color: Theme.colors.fg
+                            }
+
+                            MouseArea {
+                                id: harmMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.harmonizeDraftFromAccent()
+                            }
+                        }
+
+                        // Extract palette from wallpaper
+                        Rectangle {
+                            implicitWidth: extractTxt.implicitWidth + 16
+                            implicitHeight: 24
+                            radius: 7
+                            antialiasing: true
+                            color: extractMouse.containsMouse
+                                ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.22)
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+
+                            Text {
+                                id: extractTxt
+                                anchors.centerIn: parent
+                                text: root.svc.extractingPalette
+                                    ? Core.I18n.tr("Extrayendo...", "Extracting...")
+                                    : Core.I18n.tr("Extraer del wallpaper", "From wallpaper")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                font.italic: false
+                                color: Theme.colors.fg
+                            }
+
+                            MouseArea {
+                                id: extractMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !root.svc.extractingPalette
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.svc.extractPaletteFromImage(root.draftWallpaper || root.svc.currentWallpaper, (colors) => {
+                                        if (colors && colors.length > 0) {
+                                            root.setDraftTokenColor(root.activeDraftToken, colors[0])
+                                        }
+                                    })
+                                }
+                            }
+                        }
                     }
 
                     // Theme name field
@@ -306,65 +709,83 @@ ColumnLayout {
                         }
                     }
 
-                    // Accent color picker + swatches + extract from wallpaper
+                    // Full 10-token palette selector + interactive HSV Color Picker
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 8
 
-                        RowLayout {
+                        Text {
+                            text: Core.I18n.tr("Paleta completa (elegí un elemento para editar su color)",
+                                               "Full palette (select any token to customize its color)")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            font.italic: false
+                            color: Theme.colors.fgMuted
+                        }
+
+                        // 10 token chips
+                        Flow {
                             Layout.fillWidth: true
-                            spacing: 8
+                            spacing: 6
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: Core.I18n.tr("Color de acento", "Accent color")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 11
-                                font.italic: false
-                                color: Theme.colors.fgMuted
-                            }
+                            Repeater {
+                                model: root.draftTokenDefs
 
-                            Rectangle {
-                                implicitWidth: extractTxt.implicitWidth + 18
-                                implicitHeight: 24
-                                radius: 7
-                                antialiasing: true
-                                color: extractMouse.containsMouse
-                                    ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.22)
-                                    : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+                                Rectangle {
+                                    id: tokChip
+                                    required property var modelData
+                                    readonly property bool sel: root.activeDraftToken === modelData.key
+                                    readonly property string tokColor: root.getDraftTokenColor(modelData.key)
+                                    readonly property bool tokAuto: root.isDraftTokenAuto(modelData.key)
 
-                                Text {
-                                    id: extractTxt
-                                    anchors.centerIn: parent
-                                    text: root.svc.extractingPalette
-                                        ? Core.I18n.tr("Extrayendo...", "Extracting...")
-                                        : Core.I18n.tr("Extraer del wallpaper", "Extract from wallpaper")
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.weight: Font.Medium
-                                    font.italic: false
-                                    color: Theme.colors.fg
-                                }
+                                    implicitWidth: tokChipRow.implicitWidth + 16
+                                    implicitHeight: 28
+                                    radius: 9
+                                    antialiasing: true
+                                    color: sel
+                                        ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.22)
+                                        : Theme.colors.surface
+                                    border.width: sel ? 1.5 : 1
+                                    border.color: sel
+                                        ? Theme.colors.accent
+                                        : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
 
-                                MouseArea {
-                                    id: extractMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: !root.svc.extractingPalette
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.svc.extractPaletteFromImage(root.draftWallpaper || root.svc.currentWallpaper, (colors) => {
-                                            if (colors && colors.length > 0) {
-                                                root.draftAccent = colors[0]
-                                                draftAccentInput.text = colors[0]
-                                            }
-                                        })
+                                    RowLayout {
+                                        id: tokChipRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Rectangle {
+                                            width: 12
+                                            height: 12
+                                            radius: 6
+                                            antialiasing: true
+                                            color: tokChip.tokColor
+                                            border.width: 1
+                                            border.color: Qt.rgba(1, 1, 1, 0.24)
+                                        }
+
+                                        Text {
+                                            text: tokChip.modelData.label + (tokChip.tokAuto ? " · A" : "")
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 11
+                                            font.weight: tokChip.sel ? Font.DemiBold : Font.Normal
+                                            font.italic: false
+                                            color: Theme.colors.fg
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.LeftButton
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.activeDraftToken = tokChip.modelData.key
                                     }
                                 }
                             }
                         }
 
-                        // Extracted palette chips (when available)
+                        // Extracted wallpaper palette chips (applies to active token)
                         Flow {
                             visible: root.svc.extractedPalette.length > 0
                             Layout.fillWidth: true
@@ -376,7 +797,7 @@ ColumnLayout {
                                 Rectangle {
                                     id: extChip
                                     required property string modelData
-                                    readonly property bool sel: root.draftAccent.toUpperCase() === modelData.toUpperCase()
+                                    readonly property bool sel: root.getDraftTokenColor(root.activeDraftToken).toUpperCase() === modelData.toUpperCase()
                                     implicitWidth: extChipRow.implicitWidth + 14
                                     implicitHeight: 24
                                     radius: 12
@@ -411,226 +832,37 @@ ColumnLayout {
 
                                     MouseArea {
                                         anchors.fill: parent
+                                        acceptedButtons: Qt.LeftButton
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            root.draftAccent = extChip.modelData
-                                            draftAccentInput.text = extChip.modelData
-                                        }
+                                        onClicked: root.setDraftTokenColor(root.activeDraftToken, extChip.modelData)
                                     }
                                 }
                             }
                         }
 
-                        // 12 vibrant swatches + hex input + circular preview
-                        RowLayout {
+                        // Interactive HSV + Hue + Hex + Swatches picker for the active token
+                        Rectangle {
                             Layout.fillWidth: true
-                            spacing: 8
+                            implicitHeight: draftPicker.implicitHeight + 20
+                            radius: 11
+                            antialiasing: true
+                            color: Qt.rgba(Theme.colors.surface.r, Theme.colors.surface.g, Theme.colors.surface.b, 0.55)
+                            border.width: 1
+                            border.color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
 
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 6
-
-                                Repeater {
-                                    model: root.accentSwatches
-
-                                    Rectangle {
-                                        id: swDot
-                                        required property string modelData
-                                        readonly property bool sel: root.draftAccent.toUpperCase() === modelData.toUpperCase()
-                                        width: 22
-                                        height: 22
-                                        radius: 11
-                                        antialiasing: true
-                                        color: modelData
-                                        border.width: sel ? 2 : 0
-                                        border.color: "#FFFFFF"
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.draftAccent = swDot.modelData
-                                                draftAccentInput.text = swDot.modelData
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                width: 24
-                                height: 24
-                                radius: 12
-                                antialiasing: true
-                                color: root.svc.normalizeHex(root.draftAccent, "#4FD1A5")
-                                border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.25)
-                            }
-
-                            Rectangle {
-                                implicitWidth: 92
-                                implicitHeight: 30
-                                radius: 8
-                                antialiasing: true
-                                color: Theme.colors.surface
-                                border.width: 1
-                                border.color: draftAccentInput.activeFocus
-                                    ? Theme.colors.accent
-                                    : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.12)
-
-                                TextInput {
-                                    id: draftAccentInput
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    text: root.draftAccent
-                                    maximumLength: 7
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 11
-                                    font.italic: false
-                                    color: Theme.colors.fg
-                                    selectionColor: Theme.colors.accent
-                                    selectedTextColor: Theme.colors.accentFg
-                                    clip: true
-                                    onTextChanged: {
-                                        const t = text.trim()
-                                        if (/^#[0-9A-Fa-f]{6}$/.test(t)) {
-                                            root.draftAccent = t.toUpperCase()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Quick selectors for Surface, Text, Urgent
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        // Surface tone
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
-
-                            Text {
-                                text: Core.I18n.tr("Superficie", "Surface")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.italic: false
-                                color: Theme.colors.fgMuted
-                            }
-
-                            RowLayout {
-                                spacing: 4
-                                Repeater {
-                                    model: root.surfacePresets
-                                    Rectangle {
-                                        id: sPre
-                                        required property var modelData
-                                        readonly property bool sel: root.draftSurface.toUpperCase() === modelData.hex.toUpperCase()
-                                        implicitWidth: sPreTxt.implicitWidth + 12
-                                        implicitHeight: 24
-                                        radius: 7
-                                        antialiasing: true
-                                        color: sel ? Theme.colors.accent : Theme.colors.surface
-
-                                        Text {
-                                            id: sPreTxt
-                                            anchors.centerIn: parent
-                                            text: sPre.modelData.label
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 10
-                                            font.weight: sel ? Font.DemiBold : Font.Normal
-                                            font.italic: false
-                                            color: sel ? Theme.colors.accentFg : Theme.colors.fg
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.draftSurface = sPre.modelData.hex
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Text tone
-                        ColumnLayout {
-                            spacing: 4
-
-                            Text {
-                                text: Core.I18n.tr("Texto", "Text")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.italic: false
-                                color: Theme.colors.fgMuted
-                            }
-
-                            RowLayout {
-                                spacing: 4
-                                Repeater {
-                                    model: root.fgPresets
-                                    Rectangle {
-                                        id: fPre
-                                        required property var modelData
-                                        readonly property bool sel: root.draftFg.toUpperCase() === modelData.hex.toUpperCase()
-                                        width: 24
-                                        height: 24
-                                        radius: 12
-                                        antialiasing: true
-                                        color: modelData.hex
-                                        border.width: sel ? 2 : 1
-                                        border.color: sel ? Theme.colors.accent : Qt.rgba(0, 0, 0, 0.4)
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.draftFg = fPre.modelData.hex
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Urgent tone
-                        ColumnLayout {
-                            spacing: 4
-
-                            Text {
-                                text: Core.I18n.tr("Urgente", "Urgent")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.italic: false
-                                color: Theme.colors.fgMuted
-                            }
-
-                            RowLayout {
-                                spacing: 4
-                                Repeater {
-                                    model: root.urgentPresets
-                                    Rectangle {
-                                        id: uPre
-                                        required property var modelData
-                                        readonly property bool sel: root.draftUrgent.toUpperCase() === modelData.hex.toUpperCase()
-                                        width: 24
-                                        height: 24
-                                        radius: 12
-                                        antialiasing: true
-                                        color: modelData.hex
-                                        border.width: sel ? 2 : 0
-                                        border.color: "#FFFFFF"
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.draftUrgent = uPre.modelData.hex
-                                        }
-                                    }
-                                }
+                            SettingsColorPicker {
+                                id: draftPicker
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 10
+                                colorHex: root.getDraftTokenColor(root.activeDraftToken)
+                                swatches: root.swatchesForToken(root.activeDraftToken)
+                                showAutoButton: root.isDraftTokenAutoCapable(root.activeDraftToken)
+                                isAuto: root.isDraftTokenAuto(root.activeDraftToken)
+                                autoLabel: Core.I18n.tr("Auto", "Auto")
+                                onColorPicked: (hex) => root.setDraftTokenColor(root.activeDraftToken, hex)
+                                onAutoRequested: root.setDraftTokenAuto(root.activeDraftToken)
                             }
                         }
                     }
@@ -746,67 +978,125 @@ ColumnLayout {
                         }
                     }
 
-                    // Live compact OLED preview
+                    // Rich live OLED preview (shows all 10 tokens)
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 54
+                        implicitHeight: 74
                         radius: 12
                         antialiasing: true
                         color: root.draftSurface
+                        border.width: 1
+                        border.color: root.effectiveDraftBorder
 
-                        RowLayout {
+                        ColumnLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
-                            spacing: 10
+                            anchors.topMargin: 9
+                            anchors.bottomMargin: 9
+                            spacing: 6
 
-                            Rectangle {
-                                implicitWidth: prevPillTxt.implicitWidth + 20
-                                implicitHeight: 26
-                                radius: 13
-                                antialiasing: true
-                                color: root.draftAccent
-
-                                Text {
-                                    id: prevPillTxt
-                                    anchors.centerIn: parent
-                                    text: root.draftName.trim() !== "" ? root.draftName.trim() : Core.I18n.tr("Vista previa", "Preview")
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    font.italic: false
-                                    color: root.svc.computeAccentFg(root.draftAccent)
-                                }
-                            }
-
-                            ColumnLayout {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 1
+                                spacing: 10
 
-                                Text {
-                                    text: Core.I18n.tr("Texto principal OLED", "OLED primary text")
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                    font.italic: false
-                                    color: root.draftFg
+                                Rectangle {
+                                    implicitWidth: prevPillTxt.implicitWidth + 18
+                                    implicitHeight: 24
+                                    radius: 12
+                                    antialiasing: true
+                                    color: root.draftAccent
+
+                                    Text {
+                                        id: prevPillTxt
+                                        anchors.centerIn: parent
+                                        text: root.draftName.trim() !== "" ? root.draftName.trim() : Core.I18n.tr("Vista previa", "Preview")
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        font.italic: false
+                                        color: root.effectiveDraftAccentFg
+                                    }
                                 }
 
-                                Text {
-                                    text: Core.I18n.tr("Texto secundario y alerta", "Secondary text & alert")
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 10
-                                    font.italic: false
-                                    color: Qt.rgba(Qt.color(root.draftFg).r, Qt.color(root.draftFg).g, Qt.color(root.draftFg).b, 0.62)
+                                Rectangle {
+                                    implicitWidth: prevHoverTxt.implicitWidth + 14
+                                    implicitHeight: 24
+                                    radius: 8
+                                    antialiasing: true
+                                    color: root.effectiveDraftSurfaceAlt
+
+                                    Text {
+                                        id: prevHoverTxt
+                                        anchors.centerIn: parent
+                                        text: Core.I18n.tr("Hover", "Hover")
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.italic: false
+                                        color: root.draftFg
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    Text {
+                                        text: Core.I18n.tr("Texto principal", "Primary text")
+                                        elide: Text.ElideRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        font.italic: false
+                                        color: root.draftFg
+                                    }
+
+                                    Text {
+                                        text: Core.I18n.tr("Subtexto y estados", "Muted text & states")
+                                        elide: Text.ElideRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 10
+                                        font.italic: false
+                                        color: root.effectiveDraftFgMuted
+                                    }
                                 }
                             }
 
-                            Rectangle {
-                                width: 10
-                                height: 10
-                                radius: 5
-                                antialiasing: true
-                                color: root.draftUrgent
+                            // Semantic status strip (success, warning, urgent)
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Repeater {
+                                    model: [
+                                        { label: Core.I18n.tr("Éxito", "Success"), col: root.draftSuccess },
+                                        { label: Core.I18n.tr("Aviso", "Warning"), col: root.draftWarning },
+                                        { label: Core.I18n.tr("Urgente", "Urgent"), col: root.draftUrgent }
+                                    ]
+
+                                    RowLayout {
+                                        required property var modelData
+                                        spacing: 4
+
+                                        Rectangle {
+                                            width: 8
+                                            height: 8
+                                            radius: 4
+                                            antialiasing: true
+                                            color: modelData.col
+                                        }
+
+                                        Text {
+                                            text: modelData.label
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 10
+                                            font.italic: false
+                                            color: modelData.col
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
                             }
                         }
                     }
@@ -913,7 +1203,7 @@ ColumnLayout {
                         required property var modelData
                         readonly property bool isActive: root.activeThemeId === modelData.id
                         readonly property bool isCustom: !!modelData.custom
-                        readonly property bool hovered: cardMouse.containsMouse || editMouse.containsMouse || delMouse.containsMouse
+                        readonly property bool hovered: cardMouse.containsMouse || editMouse.containsMouse || dupMouse.containsMouse || delMouse.containsMouse
 
                         Layout.fillWidth: true
                         implicitHeight: 74
@@ -975,7 +1265,7 @@ ColumnLayout {
 
                                 // Subtle active badge
                                 Rectangle {
-                                    visible: themeCard.isActive && !(themeCard.isCustom && themeCard.hovered)
+                                    visible: themeCard.isActive && !themeCard.hovered
                                     implicitWidth: actBadgeTxt.implicitWidth + 10
                                     implicitHeight: 18
                                     radius: 9
@@ -994,12 +1284,39 @@ ColumnLayout {
                                     }
                                 }
 
-                                // Discrete hover edit & delete buttons for custom themes
+                                // Discrete hover actions: duplicate/customize for any theme, edit & delete for custom themes
                                 RowLayout {
-                                    visible: themeCard.isCustom && themeCard.hovered
+                                    visible: themeCard.hovered && themeCard.modelData.id !== "material-you"
                                     spacing: 4
 
                                     Rectangle {
+                                        width: 20
+                                        height: 20
+                                        radius: 6
+                                        antialiasing: true
+                                        color: dupMouse.containsMouse ? Theme.colors.accent : Theme.colors.surface
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰆏"
+                                            font.family: Theme.iconFontFamily
+                                            font.pixelSize: 10
+                                            font.italic: false
+                                            color: dupMouse.containsMouse ? Theme.colors.accentFg : Theme.colors.fg
+                                        }
+
+                                        MouseArea {
+                                            id: dupMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            acceptedButtons: Qt.LeftButton
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.openDuplicateThemeCreator(themeCard.modelData)
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: themeCard.isCustom
                                         width: 20
                                         height: 20
                                         radius: 6
@@ -1019,12 +1336,14 @@ ColumnLayout {
                                             id: editMouse
                                             anchors.fill: parent
                                             hoverEnabled: true
+                                            acceptedButtons: Qt.LeftButton
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: root.openEditThemeCreator(themeCard.modelData)
                                         }
                                     }
 
                                     Rectangle {
+                                        visible: themeCard.isCustom
                                         width: 20
                                         height: 20
                                         radius: 6
@@ -1044,6 +1363,7 @@ ColumnLayout {
                                             id: delMouse
                                             anchors.fill: parent
                                             hoverEnabled: true
+                                            acceptedButtons: Qt.LeftButton
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: root.svc.deleteCustomTheme(themeCard.modelData.id)
                                         }
@@ -1068,7 +1388,7 @@ ColumnLayout {
             }
         }
 
-        // Custom Accent Override row
+        // Quick Live Color Overrides (7 tokens + interactive picker + Save as Theme)
         Item {
             Layout.fillWidth: true
             implicitHeight: overrideCol.implicitHeight + 24
@@ -1091,7 +1411,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                spacing: 8
+                spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -1102,7 +1422,7 @@ ColumnLayout {
                         spacing: 1
 
                         Text {
-                            text: Core.I18n.tr("Acento personalizado", "Custom accent override")
+                            text: Core.I18n.tr("Personalización rápida de colores", "Quick color overrides")
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Medium
@@ -1111,10 +1431,11 @@ ColumnLayout {
                         }
 
                         Text {
-                            text: Config.appearanceAccentOverride !== ""
-                                ? (Core.I18n.tr("Override activo: ", "Active override: ") + Config.appearanceAccentOverride)
-                                : Core.I18n.tr("Probá otro color de acento al vuelo sin modificar el tema.",
-                                               "Try another accent color on the fly without modifying the theme.")
+                            text: root.hasAnyColorOverride
+                                ? Core.I18n.tr("Overrides en vivo activos sobre el tema actual.",
+                                               "Live color overrides active on top of the current theme.")
+                                : Core.I18n.tr("Ajustá acento, superficie, texto o estados al vuelo con selector libre.",
+                                               "Tweak accent, surface, text, or status colors on the fly with a free picker.")
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.italic: false
@@ -1123,8 +1444,39 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        visible: Config.appearanceAccentOverride !== ""
-                        implicitWidth: resetAccTxt.implicitWidth + 18
+                        visible: root.hasAnyColorOverride
+                        implicitWidth: saveOvTxt.implicitWidth + 16
+                        implicitHeight: 26
+                        radius: 8
+                        antialiasing: true
+                        color: saveOvMouse.containsMouse
+                            ? Qt.darker(Theme.colors.accent, 1.08)
+                            : Theme.colors.accent
+
+                        Text {
+                            id: saveOvTxt
+                            anchors.centerIn: parent
+                            text: Core.I18n.tr("Guardar como tema", "Save as theme")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            font.italic: false
+                            color: Theme.colors.accentFg
+                        }
+
+                        MouseArea {
+                            id: saveOvMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openCreatorFromCurrentOverrides()
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.hasAnyColorOverride
+                        implicitWidth: resetAccTxt.implicitWidth + 16
                         implicitHeight: 26
                         radius: 8
                         antialiasing: true
@@ -1135,9 +1487,9 @@ ColumnLayout {
                         Text {
                             id: resetAccTxt
                             anchors.centerIn: parent
-                            text: Core.I18n.tr("Usar del tema", "Use theme accent")
+                            text: Core.I18n.tr("Usar del tema", "Reset colors")
                             font.family: Theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: 10
                             font.weight: Font.Medium
                             font.italic: false
                             color: Theme.colors.fg
@@ -1147,16 +1499,14 @@ ColumnLayout {
                             id: resetAccMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Config.appearanceAccentOverride = ""
-                                overrideInput.text = ""
-                                Config.save()
-                            }
+                            onClicked: root.svc.clearAllColorOverrides()
                         }
                     }
                 }
 
+                // 7 live override token selector chips + toggle picker button
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -1166,27 +1516,65 @@ ColumnLayout {
                         spacing: 6
 
                         Repeater {
-                            model: root.accentSwatches
+                            model: root.overrideTokenDefs
 
                             Rectangle {
-                                id: ovDot
-                                required property string modelData
-                                readonly property bool sel: Config.appearanceAccentOverride.toUpperCase() === modelData.toUpperCase()
-                                width: 20
-                                height: 20
-                                radius: 10
+                                id: ovChip
+                                required property var modelData
+                                readonly property bool sel: root.activeOverrideToken === modelData.key
+                                readonly property bool overridden: root.getOverrideValue(modelData.key) !== ""
+                                readonly property string dispColor: root.getEffectiveThemeColor(modelData.key)
+
+                                implicitWidth: ovChipRow.implicitWidth + 14
+                                implicitHeight: 26
+                                radius: 8
                                 antialiasing: true
-                                color: modelData
-                                border.width: sel ? 2 : 0
-                                border.color: "#FFFFFF"
+                                color: sel
+                                    ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.22)
+                                    : Theme.colors.surface
+                                border.width: sel ? 1.5 : 1
+                                border.color: sel
+                                    ? Theme.colors.accent
+                                    : (overridden
+                                        ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.55)
+                                        : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10))
+
+                                RowLayout {
+                                    id: ovChipRow
+                                    anchors.centerIn: parent
+                                    spacing: 5
+
+                                    Rectangle {
+                                        width: 11
+                                        height: 11
+                                        radius: 6
+                                        antialiasing: true
+                                        color: ovChip.dispColor
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.24)
+                                    }
+
+                                    Text {
+                                        text: ovChip.modelData.label + (ovChip.overridden ? " •" : "")
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: ovChip.sel ? Font.DemiBold : Font.Normal
+                                        font.italic: false
+                                        color: Theme.colors.fg
+                                    }
+                                }
 
                                 MouseArea {
                                     anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        Config.appearanceAccentOverride = ovDot.modelData
-                                        overrideInput.text = ovDot.modelData
-                                        Config.save()
+                                        if (root.activeOverrideToken === ovChip.modelData.key) {
+                                            root.overridePickerExpanded = !root.overridePickerExpanded
+                                        } else {
+                                            root.activeOverrideToken = ovChip.modelData.key
+                                            root.overridePickerExpanded = true
+                                        }
                                     }
                                 }
                             }
@@ -1194,56 +1582,107 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        implicitWidth: 92
-                        implicitHeight: 30
+                        implicitWidth: pickTogRow.implicitWidth + 16
+                        implicitHeight: 26
                         radius: 8
                         antialiasing: true
-                        color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.05)
-                        border.width: 1
-                        border.color: overrideInput.activeFocus
+                        color: root.overridePickerExpanded
                             ? Theme.colors.accent
-                            : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
+                            : (pickTogMouse.containsMouse
+                                ? Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.14)
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08))
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.left: parent.left
-                            anchors.leftMargin: 8
-                            visible: overrideInput.text.length === 0
-                            text: "#HEX"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.italic: false
-                            color: Theme.colors.fgMuted
-                        }
+                        RowLayout {
+                            id: pickTogRow
+                            anchors.centerIn: parent
+                            spacing: 5
 
-                        TextInput {
-                            id: overrideInput
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            maximumLength: 7
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.italic: false
-                            color: Theme.colors.fg
-                            selectionColor: Theme.colors.accent
-                            selectedTextColor: Theme.colors.accentFg
-                            clip: true
-                            onTextChanged: {
-                                const t = text.trim()
-                                if (t === "") {
-                                    if (Config.appearanceAccentOverride !== "") {
-                                        Config.appearanceAccentOverride = ""
-                                        Config.save()
-                                    }
-                                } else if (/^#[0-9A-Fa-f]{6}$/.test(t)) {
-                                    Config.appearanceAccentOverride = t.toUpperCase()
-                                    Config.save()
-                                }
+                            Text {
+                                text: "󰈊"
+                                font.family: Theme.iconFontFamily
+                                font.pixelSize: 11
+                                font.italic: false
+                                color: root.overridePickerExpanded ? Theme.colors.accentFg : Theme.colors.fg
+                            }
+
+                            Text {
+                                text: root.overridePickerExpanded
+                                    ? Core.I18n.tr("Ocultar", "Hide")
+                                    : Core.I18n.tr("Selector", "Picker")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                font.italic: false
+                                color: root.overridePickerExpanded ? Theme.colors.accentFg : Theme.colors.fg
                             }
                         }
+
+                        MouseArea {
+                            id: pickTogMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.overridePickerExpanded = !root.overridePickerExpanded
+                        }
+                    }
+                }
+
+                // Compact swatches strip when picker is collapsed
+                Flow {
+                    visible: !root.overridePickerExpanded
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: root.swatchesForToken(root.activeOverrideToken)
+
+                        Rectangle {
+                            id: ovDot
+                            required property string modelData
+                            readonly property bool sel: root.getOverrideValue(root.activeOverrideToken).toUpperCase() === modelData.toUpperCase()
+                            width: 20
+                            height: 20
+                            radius: 10
+                            antialiasing: true
+                            color: modelData
+                            border.width: sel ? 2 : 1
+                            border.color: sel ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.16)
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.setOverrideValue(root.activeOverrideToken, ovDot.modelData)
+                            }
+                        }
+                    }
+                }
+
+                // Expandable full interactive HSV color picker for the active override token
+                Rectangle {
+                    visible: root.overridePickerExpanded
+                    Layout.fillWidth: true
+                    implicitHeight: ovPicker.implicitHeight + 20
+                    radius: 11
+                    antialiasing: true
+                    color: "#000000"
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
+
+                    SettingsColorPicker {
+                        id: ovPicker
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 10
+                        colorHex: root.getEffectiveThemeColor(root.activeOverrideToken)
+                        swatches: root.swatchesForToken(root.activeOverrideToken)
+                        showAutoButton: true
+                        isAuto: root.getOverrideValue(root.activeOverrideToken) === ""
+                        autoLabel: Core.I18n.tr("Del tema", "From theme")
+                        onColorPicked: (hex) => root.setOverrideValue(root.activeOverrideToken, hex)
+                        onAutoRequested: root.setOverrideValue(root.activeOverrideToken, "")
                     }
                 }
             }
@@ -1775,7 +2214,6 @@ ColumnLayout {
             actionLabel: Core.I18n.tr("Restablecer", "Reset")
             onTriggered: {
                 Config.resetAppearanceDefaults()
-                overrideInput.text = ""
                 root.svc.applyHyprlandAppearance()
             }
         }

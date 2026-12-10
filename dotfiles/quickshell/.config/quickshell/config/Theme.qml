@@ -57,27 +57,45 @@ Singleton {
     // Pure OLED outer surfaces & theme-reactive inner tokens
     readonly property color bg: "#000000"
     readonly property color bgAlpha: "#000000"
-    readonly property color _baseSurface: colorAdapter.surface !== "" ? colorAdapter.surface : "#141416"
-    readonly property color _baseSurfaceHover: colorAdapter.surfaceHover !== ""
-        ? colorAdapter.surfaceHover
-        : (colorAdapter.surfaceAlt !== "" ? colorAdapter.surfaceAlt : "#1F1F23")
+    readonly property bool hasSurfaceOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceSurfaceOverride || "")
+    readonly property bool hasFgOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceFgOverride || "")
+    readonly property bool hasUrgentOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceUrgentOverride || "")
+    readonly property bool hasSuccessOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceSuccessOverride || "")
+    readonly property bool hasWarningOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceWarningOverride || "")
+    readonly property bool hasBorderOverride: /^#[0-9A-Fa-f]{6}$/.test(Config.appearanceBorderOverride || "")
+    readonly property color _baseSurface: hasSurfaceOverride
+        ? Config.appearanceSurfaceOverride
+        : (colorAdapter.surface !== "" ? colorAdapter.surface : "#141416")
+    readonly property color _baseSurfaceHover: hasSurfaceOverride
+        ? Qt.lighter(Config.appearanceSurfaceOverride, 1.32)
+        : (colorAdapter.surfaceHover !== ""
+            ? colorAdapter.surfaceHover
+            : (colorAdapter.surfaceAlt !== "" ? colorAdapter.surfaceAlt : "#1F1F23"))
     readonly property color surface: {
+        if (hasSurfaceOverride) return _baseSurface
         if (Config.appearanceSurfaceTone === "pure") return "#0A0A0C"
         if (Config.appearanceSurfaceTone === "elevated") return Qt.lighter(_baseSurface, 1.38)
         return _baseSurface
     }
     readonly property color surfaceHover: {
+        if (hasSurfaceOverride) return _baseSurfaceHover
         if (Config.appearanceSurfaceTone === "pure") return "#141418"
         if (Config.appearanceSurfaceTone === "elevated") return Qt.lighter(_baseSurfaceHover, 1.24)
         return _baseSurfaceHover
     }
-    readonly property color border: colorAdapter.border !== "" ? colorAdapter.border : "#262626"
-    readonly property color fg: colorAdapter.fg !== ""
-        ? colorAdapter.fg
-        : (colorAdapter.foreground !== "" ? colorAdapter.foreground : "#EAE3D2")
-    readonly property color fgMuted: colorAdapter.fgMuted !== ""
-        ? colorAdapter.fgMuted
-        : (colorAdapter.subtext !== "" ? colorAdapter.subtext : "#9C968B")
+    readonly property color border: hasBorderOverride
+        ? Config.appearanceBorderOverride
+        : (colorAdapter.border !== "" ? colorAdapter.border : "#262626")
+    readonly property color fg: hasFgOverride
+        ? Config.appearanceFgOverride
+        : (colorAdapter.fg !== ""
+            ? colorAdapter.fg
+            : (colorAdapter.foreground !== "" ? colorAdapter.foreground : "#EAE3D2"))
+    readonly property color fgMuted: hasFgOverride
+        ? Qt.darker(Config.appearanceFgOverride, 1.48)
+        : (colorAdapter.fgMuted !== ""
+            ? colorAdapter.fgMuted
+            : (colorAdapter.subtext !== "" ? colorAdapter.subtext : "#9C968B"))
     readonly property color navButtonBg: Qt.darker(surface, 1.15)
     readonly property color cardNested: Qt.darker(surface, 1.12)
     readonly property color trackBg: Qt.darker(surface, 1.9)
@@ -95,9 +113,15 @@ Singleton {
         const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
         return lum > 0.42 ? "#000000" : "#FFFFFF"
     }
-    readonly property color success: colorAdapter.success !== "" ? colorAdapter.success : "#4FD1A5"
-    readonly property color warning: colorAdapter.warning !== "" ? colorAdapter.warning : "#D8B979"
-    readonly property color urgent: colorAdapter.urgent !== "" ? colorAdapter.urgent : "#D96B6B"
+    readonly property color success: hasSuccessOverride
+        ? Config.appearanceSuccessOverride
+        : (colorAdapter.success !== "" ? colorAdapter.success : "#4FD1A5")
+    readonly property color warning: hasWarningOverride
+        ? Config.appearanceWarningOverride
+        : (colorAdapter.warning !== "" ? colorAdapter.warning : "#D8B979")
+    readonly property color urgent: hasUrgentOverride
+        ? Config.appearanceUrgentOverride
+        : (colorAdapter.urgent !== "" ? colorAdapter.urgent : "#D96B6B")
 
     // Typography & geometry tokens
     readonly property int fontSizeXs: Math.round(10 * fontScale)
