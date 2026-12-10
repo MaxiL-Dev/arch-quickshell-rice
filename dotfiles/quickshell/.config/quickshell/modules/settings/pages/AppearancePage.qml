@@ -39,6 +39,19 @@ ColumnLayout {
     property string activeOverrideToken: "accent"
     property bool overridePickerExpanded: false
 
+    // Wallpaper -> Theme link editor state
+    property string linkingWallpaperPath: ""
+
+    readonly property var wallpaperTransitionOptions: [
+        { id: "none",       label: Core.I18n.tr("Sin animación", "None") },
+        { id: "fade",       label: Core.I18n.tr("Fundido", "Fade") },
+        { id: "wipe",       label: Core.I18n.tr("Barrido", "Wipe") },
+        { id: "slideLeft",  label: Core.I18n.tr("Deslizar izq.", "Slide left") },
+        { id: "slideRight", label: Core.I18n.tr("Deslizar der.", "Slide right") },
+        { id: "slideDown",  label: Core.I18n.tr("Deslizar abajo", "Slide down") },
+        { id: "zoom",       label: Core.I18n.tr("Zoom suave", "Smooth zoom") }
+    ]
+
     readonly property bool hasAnyColorOverride: Config.appearanceAccentOverride !== ""
         || Config.appearanceSurfaceOverride !== ""
         || Config.appearanceFgOverride !== ""
@@ -1888,6 +1901,200 @@ ColumnLayout {
             }
         }
 
+        // Inline Wallpaper -> Theme link editor (when user clicks the theme icon on a wallpaper tile)
+        Item {
+            visible: root.linkingWallpaperPath !== ""
+            Layout.fillWidth: true
+            implicitHeight: wallLinkCard.implicitHeight + 16
+
+            Rectangle {
+                visible: parent.y > 1
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                height: 1
+                color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+            }
+
+            Rectangle {
+                id: wallLinkCard
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                implicitHeight: wallLinkCol.implicitHeight + 24
+                radius: 12
+                antialiasing: true
+                color: "#000000"
+                border.width: 1
+                border.color: Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.35)
+
+                ColumnLayout {
+                    id: wallLinkCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 12
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            text: "󰏘"
+                            font.family: Theme.iconFontFamily
+                            font.pixelSize: 14
+                            font.italic: false
+                            color: Theme.colors.accent
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideMiddle
+                            text: Core.I18n.tr("Tema asociado a: ", "Linked theme for: ") + root.fileBaseName(root.linkingWallpaperPath)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            font.italic: false
+                            color: Theme.colors.fg
+                        }
+
+                        Rectangle {
+                            width: 24
+                            height: 24
+                            radius: 7
+                            antialiasing: true
+                            color: closeLinkMouse.containsMouse
+                                ? Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.14)
+                                : Theme.colors.surface
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                font.family: Theme.iconFontFamily
+                                font.pixelSize: 11
+                                font.italic: false
+                                color: Theme.colors.fgMuted
+                            }
+
+                            MouseArea {
+                                id: closeLinkMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.linkingWallpaperPath = ""
+                            }
+                        }
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        // "None" chip (clear link)
+                        Rectangle {
+                            readonly property string curLink: Config.appearanceWallpaperThemes[root.linkingWallpaperPath] || ""
+                            readonly property bool sel: curLink === ""
+                            implicitWidth: noneLinkTxt.implicitWidth + 16
+                            implicitHeight: 26
+                            radius: 8
+                            antialiasing: true
+                            color: sel ? Theme.colors.accent : Theme.colors.surface
+                            border.width: 1
+                            border.color: sel
+                                ? Theme.colors.accent
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
+
+                            Text {
+                                id: noneLinkTxt
+                                anchors.centerIn: parent
+                                text: Core.I18n.tr("Ninguno", "None")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: sel ? Font.DemiBold : Font.Normal
+                                font.italic: false
+                                color: sel ? Theme.colors.accentFg : Theme.colors.fg
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.svc.setWallpaperThemeLink(root.linkingWallpaperPath, "")
+                                    root.linkingWallpaperPath = ""
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: root.linkingWallpaperPath !== "" ? root.svc.themes : []
+
+                            Rectangle {
+                                id: linkThemeChip
+                                required property var modelData
+                                readonly property string curLink: Config.appearanceWallpaperThemes[root.linkingWallpaperPath] || ""
+                                readonly property bool sel: curLink === modelData.id
+
+                                implicitWidth: linkThemeRow.implicitWidth + 16
+                                implicitHeight: 26
+                                radius: 8
+                                antialiasing: true
+                                color: sel
+                                    ? Qt.rgba(Theme.colors.accent.r, Theme.colors.accent.g, Theme.colors.accent.b, 0.22)
+                                    : Theme.colors.surface
+                                border.width: sel ? 1.5 : 1
+                                border.color: sel
+                                    ? Theme.colors.accent
+                                    : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
+
+                                RowLayout {
+                                    id: linkThemeRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Rectangle {
+                                        width: 10
+                                        height: 10
+                                        radius: 5
+                                        antialiasing: true
+                                        color: linkThemeChip.modelData.accent || "#4FD1A5"
+                                    }
+
+                                    Text {
+                                        text: linkThemeChip.modelData.name || linkThemeChip.modelData.id
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: linkThemeChip.sel ? Font.DemiBold : Font.Normal
+                                        font.italic: false
+                                        color: Theme.colors.fg
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.svc.setWallpaperThemeLink(root.linkingWallpaperPath, linkThemeChip.modelData.id)
+                                        if (root.svc.currentWallpaper === root.linkingWallpaperPath && Config.appearanceAutoThemeFromWallpaper) {
+                                            root.svc.applyTheme(linkThemeChip.modelData.id)
+                                        }
+                                        root.linkingWallpaperPath = ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 3-column 16:9 Wallpaper Gallery (unloaded when hidden for zero RAM retention)
         Item {
             Layout.fillWidth: true
@@ -1923,7 +2130,10 @@ ColumnLayout {
                         required property var modelData
                         readonly property bool isCurrent: root.svc.currentWallpaper === modelData.path
                         readonly property bool isUser: !!modelData.userImported
-                        readonly property bool hovered: wallMouse.containsMouse || wallDelMouse.containsMouse
+                        readonly property bool isLinking: root.linkingWallpaperPath === modelData.path
+                        readonly property string linkedThemeId: (Config.appearanceWallpaperThemes && Config.appearanceWallpaperThemes[modelData.path]) || ""
+                        readonly property var linkedThemeObj: linkedThemeId !== "" ? root.svc.findTheme(linkedThemeId) : null
+                        readonly property bool hovered: wallMouse.containsMouse || wallLinkMouse.containsMouse || wallDelMouse.containsMouse
 
                         Layout.fillWidth: true
                         implicitHeight: Math.max(76, Math.round(width * 9 / 16))
@@ -1931,8 +2141,8 @@ ColumnLayout {
                         clip: true
                         antialiasing: true
                         color: "#000000"
-                        border.width: isCurrent ? 2 : 1
-                        border.color: isCurrent
+                        border.width: (isCurrent || isLinking) ? 2 : 1
+                        border.color: (isCurrent || isLinking)
                             ? Theme.colors.accent
                             : (hovered
                                 ? Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.25)
@@ -1940,7 +2150,7 @@ ColumnLayout {
 
                         Image {
                             anchors.fill: parent
-                            anchors.margins: wallTile.isCurrent ? 2 : 1
+                            anchors.margins: (wallTile.isCurrent || wallTile.isLinking) ? 2 : 1
                             source: root.visible ? ("file://" + wallTile.modelData.path) : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -1980,42 +2190,264 @@ ColumnLayout {
                             }
                         }
 
-                        // Discrete hover delete button (user-imported wallpapers ONLY)
+                        // Linked theme pill badge (bottom-left)
                         Rectangle {
-                            visible: wallTile.isUser && wallTile.hovered
+                            visible: wallTile.linkedThemeObj !== null
+                            anchors.left: parent.left
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 6
+                            implicitWidth: Math.min(parent.width - 12, linkedPillRow.implicitWidth + 12)
+                            implicitHeight: 18
+                            radius: 9
+                            z: 2
+                            antialiasing: true
+                            color: Qt.rgba(0, 0, 0, 0.78)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.12)
+
+                            RowLayout {
+                                id: linkedPillRow
+                                anchors.fill: parent
+                                anchors.leftMargin: 6
+                                anchors.rightMargin: 6
+                                spacing: 4
+
+                                Rectangle {
+                                    width: 7
+                                    height: 7
+                                    radius: 4
+                                    antialiasing: true
+                                    color: wallTile.linkedThemeObj ? (wallTile.linkedThemeObj.accent || "#4FD1A5") : "#4FD1A5"
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    text: wallTile.linkedThemeObj ? (wallTile.linkedThemeObj.name || wallTile.linkedThemeObj.id) : ""
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.weight: Font.Medium
+                                    font.italic: false
+                                    color: "#F2F4F8"
+                                }
+                            }
+                        }
+
+                        // Top-right hover actions: Link theme + Delete (if user-imported)
+                        RowLayout {
+                            visible: wallTile.hovered || wallTile.isLinking
                             anchors.right: parent.right
                             anchors.top: parent.top
                             anchors.margins: 6
-                            width: 20
-                            height: 20
-                            radius: 10
+                            spacing: 4
                             z: 3
-                            antialiasing: true
-                            color: wallDelMouse.containsMouse
-                                ? Theme.colors.urgent
-                                : Qt.rgba(0, 0, 0, 0.78)
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: "×"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                font.weight: Font.Bold
-                                font.italic: false
-                                color: "#FFFFFF"
+                            Rectangle {
+                                width: 20
+                                height: 20
+                                radius: 10
+                                antialiasing: true
+                                color: (wallLinkMouse.containsMouse || wallTile.isLinking)
+                                    ? Theme.colors.accent
+                                    : Qt.rgba(0, 0, 0, 0.78)
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰏘"
+                                    font.family: Theme.iconFontFamily
+                                    font.pixelSize: 10
+                                    font.italic: false
+                                    color: (wallLinkMouse.containsMouse || wallTile.isLinking)
+                                        ? Theme.colors.accentFg
+                                        : "#FFFFFF"
+                                }
+
+                                MouseArea {
+                                    id: wallLinkMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.linkingWallpaperPath = (root.linkingWallpaperPath === wallTile.modelData.path)
+                                            ? ""
+                                            : wallTile.modelData.path
+                                    }
+                                }
                             }
 
-                            MouseArea {
-                                id: wallDelMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.svc.deleteUserWallpaper(wallTile.modelData.path)
+                            Rectangle {
+                                visible: wallTile.isUser
+                                width: 20
+                                height: 20
+                                radius: 10
+                                antialiasing: true
+                                color: wallDelMouse.containsMouse
+                                    ? Theme.colors.urgent
+                                    : Qt.rgba(0, 0, 0, 0.78)
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                    font.italic: false
+                                    color: "#FFFFFF"
+                                }
+
+                                MouseArea {
+                                    id: wallDelMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.linkingWallpaperPath === wallTile.modelData.path) {
+                                            root.linkingWallpaperPath = ""
+                                        }
+                                        root.svc.deleteUserWallpaper(wallTile.modelData.path)
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+
+        // Auto-apply linked theme toggle
+        SettingsToggleRow {
+            label: Core.I18n.tr("Aplicar tema asociado automáticamente", "Auto-apply linked theme")
+            description: Core.I18n.tr(
+                "Al cambiar a un wallpaper que tiene un tema vinculado, aplica ese tema de inmediato.",
+                "Automatically switches to the linked theme whenever you select that wallpaper."
+            )
+            checked: Config.appearanceAutoThemeFromWallpaper
+            onToggled: (next) => {
+                Config.appearanceAutoThemeFromWallpaper = next
+                Config.save()
+            }
+        }
+
+        // Wallpaper transition animation selector (7 options)
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: wallTransCol.implicitHeight + 24
+
+            Rectangle {
+                visible: parent.y > 1
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                height: 1
+                color: Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.08)
+            }
+
+            ColumnLayout {
+                id: wallTransCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 8
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        text: Core.I18n.tr("Animación al cambiar de wallpaper", "Wallpaper transition animation")
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        font.italic: false
+                        color: Theme.colors.fg
+                    }
+
+                    Text {
+                        text: Core.I18n.tr(
+                            "Efecto visual de transición al cambiar el fondo de pantalla (compatible con software y swww).",
+                            "Visual transition effect when switching wallpapers (works in software mode and swww)."
+                        )
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        font.italic: false
+                        color: Theme.colors.fgMuted
+                    }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: root.wallpaperTransitionOptions
+
+                        Rectangle {
+                            id: trChip
+                            required property var modelData
+                            readonly property bool sel: Config.appearanceWallpaperTransition === modelData.id
+
+                            implicitWidth: trChipTxt.implicitWidth + 18
+                            implicitHeight: 28
+                            radius: 8
+                            antialiasing: true
+                            color: sel
+                                ? Theme.colors.accent
+                                : (trChipMouse.containsMouse ? Theme.colors.surfaceHover : Theme.colors.surface)
+                            border.width: 1
+                            border.color: sel
+                                ? Theme.colors.accent
+                                : Qt.rgba(Theme.colors.fg.r, Theme.colors.fg.g, Theme.colors.fg.b, 0.10)
+
+                            Text {
+                                id: trChipTxt
+                                anchors.centerIn: parent
+                                text: trChip.modelData.label
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: trChip.sel ? Font.DemiBold : Font.Normal
+                                font.italic: false
+                                color: trChip.sel ? Theme.colors.accentFg : Theme.colors.fg
+                            }
+
+                            MouseArea {
+                                id: trChipMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Config.appearanceWallpaperTransition = trChip.modelData.id
+                                    Config.save()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Transition duration slider (visible when animation is active)
+        SettingsSliderRow {
+            visible: Config.appearanceWallpaperTransition !== "none"
+            label: Core.I18n.tr("Duración de la transición", "Transition duration")
+            description: Core.I18n.tr(
+                "Velocidad de la animación al cambiar de fondo de pantalla.",
+                "Duration of the wallpaper switch animation."
+            )
+            value: Config.appearanceWallpaperTransitionMs
+            minVal: 200
+            maxVal: 1200
+            stepSize: 50
+            unit: " ms"
+            onMoved: (val) => {
+                Config.appearanceWallpaperTransitionMs = Math.round(val / 50) * 50
+                Config.save()
             }
         }
     }

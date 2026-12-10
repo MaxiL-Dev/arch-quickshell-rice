@@ -172,9 +172,34 @@ Singleton {
         const t = findTheme(themeId)
         Services.ThemeWallpaperService.applyTheme(themeId)
         if (t && t.wallpaper && String(t.wallpaper).trim() !== "") {
-            applyWallpaper(String(t.wallpaper).trim())
+            Services.ThemeWallpaperService.applyWallpaper(String(t.wallpaper).trim(), { skipAutoTheme: true })
         }
         scheduleHyprApply()
+    }
+
+    function linkedThemeForWallpaper(path) {
+        return Services.ThemeWallpaperService.linkedThemeForWallpaper(path)
+    }
+
+    function linkedThemeObjForWallpaper(path) {
+        return Services.ThemeWallpaperService.linkedThemeObjForWallpaper(path)
+    }
+
+    function setWallpaperThemeLink(path, themeId) {
+        Services.ThemeWallpaperService.setWallpaperThemeLink(path, themeId)
+        if (themeId && themeId !== "") {
+            const t = findTheme(themeId)
+            const tName = t ? (t.name || t.id) : themeId
+            setWallpaperFeedback(
+                Core.I18n.tr("Tema asociado: ", "Linked theme: ") + tName,
+                false
+            )
+        } else {
+            setWallpaperFeedback(
+                Core.I18n.tr("Asociación de tema quitada.", "Theme link removed."),
+                false
+            )
+        }
     }
 
     function saveCustomTheme(themeObj, existingCustomId) {
@@ -396,6 +421,7 @@ Singleton {
             setWallpaperFeedback(Core.I18n.tr("Solo se pueden borrar wallpapers importados por el usuario.", "Only user-imported wallpapers can be deleted."), true)
             return false
         }
+        Services.ThemeWallpaperService.setWallpaperThemeLink(clean, "")
         deleteWallProc.command = ["rm", "-f", clean]
         deleteWallProc.running = true
         return true
@@ -572,6 +598,9 @@ Singleton {
             const delId = root._pendingDeleteThemeId
             root._pendingDeleteThemeId = ""
             if (exitCode === 0) {
+                if (delId !== "") {
+                    Services.ThemeWallpaperService.removeLinksForTheme(delId)
+                }
                 if (Config.activeTheme === delId || Config.appearanceActiveTheme === delId) {
                     let fallbackId = "oled"
                     for (let i = 0; i < root.themes.length; i++) {

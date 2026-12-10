@@ -12,7 +12,9 @@ Singleton {
     property var wallpaperItems: []
     property string currentWallpaper: ""
     property bool matugenAvailable: false
-    property bool applying: false
+    property bool _applyingTheme: false
+    property bool _applyingWallpaper: false
+    readonly property bool applying: _applyingTheme || _applyingWallpaper
     property string lastStatus: ""
     property int lockWallpaperRevision: 0
     property bool lockWallpaperReady: false
@@ -20,6 +22,7 @@ Singleton {
     property string _pendingBlurPath: ""
     property int _pendingBlurRadius: -1
     property string _pendingWallpaperPath: ""
+    property string _pendingThemeId: ""
     readonly property bool regeneratingLockBlur: blurProc.running || blurDebounceTimer.running
 
     readonly property string homeDir: Quickshell.env("HOME") || ""
@@ -41,14 +44,85 @@ Singleton {
         }
     }
 
+    function findThemeById(themeId) {
+        if (!themeId) return null
+        const list = themes || []
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id === themeId) return list[i]
+        }
+        return null
+    }
+
+    function linkedThemeForWallpaper(wallpaperPath) {
+        const clean = String(wallpaperPath || "").trim()
+        if (clean === "") return ""
+        const map = Config.appearanceWallpaperThemes
+        if (!map || typeof map !== "object") return ""
+        const tid = String(map[clean] || "").trim()
+        return tid
+    }
+
+    function linkedThemeObjForWallpaper(wallpaperPath) {
+        const tid = linkedThemeForWallpaper(wallpaperPath)
+        return tid !== "" ? findThemeById(tid) : null
+    }
+
+    function setWallpaperThemeLink(wallpaperPath, themeId) {
+        const cleanWp = String(wallpaperPath || "").trim()
+        if (cleanWp === "") return
+        const cleanTheme = String(themeId || "").trim()
+        const prev = (Config.appearanceWallpaperThemes && typeof Config.appearanceWallpaperThemes === "object")
+            ? Config.appearanceWallpaperThemes
+            : ({})
+        const next = {}
+        const keys = Object.keys(prev)
+        for (let i = 0; i < keys.length; i++) {
+            next[keys[i]] = prev[keys[i]]
+        }
+        if (cleanTheme === "") {
+            delete next[cleanWp]
+        } else {
+            next[cleanWp] = cleanTheme
+        }
+        Config.appearanceWallpaperThemes = next
+        Config.save()
+    }
+
+    function removeLinksForTheme(themeId) {
+        const cleanTheme = String(themeId || "").trim()
+        if (cleanTheme === "") return
+        const prev = (Config.appearanceWallpaperThemes && typeof Config.appearanceWallpaperThemes === "object")
+            ? Config.appearanceWallpaperThemes
+            : ({})
+        const next = {}
+        let changed = false
+        const keys = Object.keys(prev)
+        for (let i = 0; i < keys.length; i++) {
+            if (prev[keys[i]] === cleanTheme) {
+                changed = true
+            } else {
+                next[keys[i]] = prev[keys[i]]
+            }
+        }
+        if (changed) {
+            Config.appearanceWallpaperThemes = next
+            Config.save()
+        }
+    }
+
     function applyTheme(themeId) {
-        if (!themeId || applying) return
-        applying = true
+        if (!themeId) return
+        if (_applyingTheme) {
+            _pendingThemeId = themeId
+            return
+        }
+        _applyingTheme = true
+        _pendingThemeId = ""
         Config.activeTheme = themeId
         Config.appearanceActiveTheme = themeId
         Config.save()
-        applyProc.command = ["bash", applyScriptPath, "--theme", themeId]
-        applyProc.running = true
+        themeApplyProc.command = ["bash", applyScriptPath, "--theme", themeId]
+        themeApplyProc.running = true
     }
 
     function generateLockWallpaper(wallpaperPath, radiusOverride) {
@@ -72,19 +146,41 @@ Singleton {
         blurDebounceTimer.restart()
     }
 
-    function applyWallpaper(wallpaperPath) {
+    function applyWallpaper(wallpaperPath, options) {
         if (!wallpaperPath) return
+        const opts = (options && typeof options === "object") ? options : ({})
         currentWallpaper = wallpaperPath
         Config.appearanceActiveWallpaper = wallpaperPath
         Config.save()
         generateLockWallpaper(wallpaperPath)
-        if (applying) {
+
+        // Auto-apply linked theme in parallel (unless explicitly skipped to avoid loops)
+        if (!opts.skipAutoTheme && Config.appearanceAutoThemeFromWallpaper) {
+            const linkedId = linkedThemeForWallpaper(wallpaperPath)
+            if (linkedId !== "" && linkedId !== Config.activeTheme && findThemeById(linkedId) !== null) {
+                applyTheme(linkedId)
+            }
+        }
+
+        if (_applyingWallpaper) {
             _pendingWallpaperPath = wallpaperPath
             return
         }
-        applying = true
+        _applyingWallpaper = true
         _pendingWallpaperPath = ""
-        applyProc.command = ["bash", applyScriptPath, "--wallpaper", wallpaperPath, "--no-blur"]
+        const transType = Config.effectiveReducedMotion
+            ? (Config.appearanceWallpaperTransition === "none" ? "none" : "fade")
+            : (Config.appearanceWallpaperTransition || "fade")
+        const transMs = Config.effectiveReducedMotion
+            ? Math.min(200, Config.appearanceWallpaperTransitionMs || 550)
+            : (Config.appearanceWallpaperTransitionMs || 550)
+        applyProc.command = [
+            "bash", applyScriptPath,
+            "--wallpaper", wallpaperPath,
+            "--no-blur",
+            "--transition", transType,
+            "--transition-ms", String(transMs)
+        ]
         applyProc.running = true
     }
 
@@ -271,6 +367,25 @@ Singleton {
         }
     }
 
+    property Process _themeApplyProc: Process {
+        id: themeApplyProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = text.trim()
+                if (raw !== "") root.lastStatus = raw
+            }
+        }
+        onExited: (exitCode) => {
+            root._applyingTheme = false
+            Theme.reloadPalette()
+            if (root._pendingThemeId !== "") {
+                const nextTheme = root._pendingThemeId
+                root._pendingThemeId = ""
+                root.applyTheme(nextTheme)
+            }
+        }
+    }
+
     property Process _applyProc: Process {
         id: applyProc
         stdout: StdioCollector {
@@ -289,12 +404,11 @@ Singleton {
             }
         }
         onExited: (exitCode) => {
-            root.applying = false
-            Theme.reloadPalette()
+            root._applyingWallpaper = false
             if (root._pendingWallpaperPath !== "") {
                 const nextPath = root._pendingWallpaperPath
                 root._pendingWallpaperPath = ""
-                root.applyWallpaper(nextPath)
+                root.applyWallpaper(nextPath, { skipAutoTheme: true })
             }
         }
     }

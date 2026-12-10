@@ -165,11 +165,7 @@ Item {
                     if (pressed) commitPosition(mouse.x)
                 }
                 onWheel: (wheel) => {
-                    const step = root.stepSize > 0 ? root.stepSize : root.span / 20
-                    const delta = wheel.angleDelta.y > 0 ? step : -step
-                    const rounded = Math.round((root.value + delta) * 1000) / 1000
-                    const nextVal = Math.max(root.minVal, Math.min(root.maxVal, rounded))
-                    root.moved(nextVal)
+                    wheel.accepted = false
                 }
             }
         }

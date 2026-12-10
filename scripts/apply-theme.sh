@@ -340,6 +340,8 @@ PY
 
 apply_wallpaper_img() {
   local img="$1"
+  local trans_type="${2:-fade}"
+  local trans_ms="${3:-550}"
   [[ -f "$img" ]] || { echo "No existe la imagen: $img"; exit 1; }
 
   local tmp_cache
@@ -350,7 +352,20 @@ apply_wallpaper_img() {
   write_hyprpaper_conf "$img"
 
   if command -v swww >/dev/null 2>&1 && pgrep -x swww-daemon >/dev/null 2>&1; then
-    swww img "$img" --transition-type grow --transition-fps 60 >/dev/null 2>&1 || true
+    local swww_dur
+    swww_dur="$(awk -v ms="$trans_ms" 'BEGIN { d = ms / 1000.0; if (d < 0.1) d = 0.1; printf "%.2f", d }')"
+    local -a swww_args=(img "$img" --transition-fps 60 --transition-duration "$swww_dur")
+    case "$trans_type" in
+      none)       swww_args+=(--transition-type none) ;;
+      fade)       swww_args+=(--transition-type simple) ;;
+      wipe)       swww_args+=(--transition-type wipe --transition-angle 0) ;;
+      slideLeft)  swww_args+=(--transition-type left) ;;
+      slideRight) swww_args+=(--transition-type right) ;;
+      slideDown)  swww_args+=(--transition-type top) ;;
+      zoom)       swww_args+=(--transition-type grow --transition-pos center) ;;
+      *)          swww_args+=(--transition-type simple) ;;
+    esac
+    swww "${swww_args[@]}" >/dev/null 2>&1 || true
     echo "WALLPAPER_RENDERER:swww"
     return 0
   fi
@@ -471,8 +486,28 @@ case "$1" in
     ;;
   --wallpaper)
     img="$2"
-    no_blur="${3:-}"
-    apply_wallpaper_img "$img"
+    shift 2
+    no_blur=""
+    trans_type=""
+    trans_ms=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --no-blur) no_blur="--no-blur"; shift ;;
+        --transition) trans_type="${2:-}"; shift 2 ;;
+        --transition-ms) trans_ms="${2:-}"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    if [[ -z "$trans_type" && -f "$HOME/.config/quickshell/settings.json" ]] && command -v jq >/dev/null 2>&1; then
+      trans_type="$(jq -r '.appearanceWallpaperTransition // "fade"' "$HOME/.config/quickshell/settings.json" 2>/dev/null || echo fade)"
+    fi
+    if [[ -z "$trans_ms" && -f "$HOME/.config/quickshell/settings.json" ]] && command -v jq >/dev/null 2>&1; then
+      trans_ms="$(jq -r '.appearanceWallpaperTransitionMs // 550' "$HOME/.config/quickshell/settings.json" 2>/dev/null || echo 550)"
+    fi
+    [[ -n "$trans_type" ]] || trans_type="fade"
+    [[ "$trans_ms" =~ ^[0-9]+$ ]] || trans_ms="550"
+
+    apply_wallpaper_img "$img" "$trans_type" "$trans_ms"
     if [[ "$no_blur" != "--no-blur" ]]; then
       generate_lock_blur "$img" || true
     fi

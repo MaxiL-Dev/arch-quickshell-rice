@@ -112,6 +112,10 @@ Singleton {
     property alias activeTheme: adapter.activeTheme
     property alias appearanceActiveTheme: adapter.appearanceActiveTheme
     property alias appearanceActiveWallpaper: adapter.appearanceActiveWallpaper
+    property alias appearanceAutoThemeFromWallpaper: adapter.appearanceAutoThemeFromWallpaper
+    property alias appearanceWallpaperThemes: adapter.appearanceWallpaperThemes
+    property alias appearanceWallpaperTransition: adapter.appearanceWallpaperTransition
+    property alias appearanceWallpaperTransitionMs: adapter.appearanceWallpaperTransitionMs
     property alias appearanceAccentOverride: adapter.appearanceAccentOverride
     property alias appearanceSurfaceOverride: adapter.appearanceSurfaceOverride
     property alias appearanceFgOverride: adapter.appearanceFgOverride
@@ -324,6 +328,20 @@ Singleton {
             adapter.activeTheme = adapter.appearanceActiveTheme
         }
         if (typeof adapter.appearanceActiveWallpaper !== "string") adapter.appearanceActiveWallpaper = ""
+        adapter.appearanceWallpaperThemes = _sanitizeWallpaperThemes(adapter.appearanceWallpaperThemes)
+        if (adapter.appearanceWallpaperTransition !== "none"
+                && adapter.appearanceWallpaperTransition !== "fade"
+                && adapter.appearanceWallpaperTransition !== "wipe"
+                && adapter.appearanceWallpaperTransition !== "slideLeft"
+                && adapter.appearanceWallpaperTransition !== "slideRight"
+                && adapter.appearanceWallpaperTransition !== "slideDown"
+                && adapter.appearanceWallpaperTransition !== "zoom") {
+            adapter.appearanceWallpaperTransition = "fade"
+        }
+        const rawWallTransMs = Number(adapter.appearanceWallpaperTransitionMs)
+        adapter.appearanceWallpaperTransitionMs = isNaN(rawWallTransMs)
+            ? 550
+            : Math.max(200, Math.min(1200, Math.round(rawWallTransMs / 50) * 50))
         const rawAccent = String(adapter.appearanceAccentOverride || "").trim()
         adapter.appearanceAccentOverride = /^#[0-9A-Fa-f]{6}$/.test(rawAccent) ? rawAccent.toUpperCase() : ""
         const rawSurfOv = String(adapter.appearanceSurfaceOverride || "").trim()
@@ -361,6 +379,21 @@ Singleton {
     }
 
     readonly property var _knownKeybindIds: ["launcher", "settings", "gameMode", "theme", "lock", "terminal", "screenshot"]
+
+    function _sanitizeWallpaperThemes(rawObj) {
+        const out = {}
+        if (rawObj && typeof rawObj === "object" && !Array.isArray(rawObj)) {
+            const keys = Object.keys(rawObj)
+            for (let i = 0; i < keys.length; i++) {
+                const wp = String(keys[i] || "").trim()
+                const tid = String(rawObj[keys[i]] || "").trim()
+                if (wp !== "" && tid !== "" && /^[a-z0-9][a-z0-9_-]*$/.test(tid)) {
+                    out[wp] = tid
+                }
+            }
+        }
+        return out
+    }
 
     function _sanitizeKeybinds(rawObj) {
         const out = {}
@@ -562,6 +595,9 @@ Singleton {
         adapter.appearanceSuccessOverride = ""
         adapter.appearanceWarningOverride = ""
         adapter.appearanceBorderOverride = ""
+        adapter.appearanceAutoThemeFromWallpaper = true
+        adapter.appearanceWallpaperTransition = "fade"
+        adapter.appearanceWallpaperTransitionMs = 550
         adapter.appearanceSurfaceTone = "soft"
         adapter.appearanceFontFamily = "system"
         adapter.appearanceFontScale = 1.0
@@ -609,7 +645,8 @@ Singleton {
             "motionIslandHover", "motionVinylSpin", "motionPageFade",
             "hyprAnimationsEnabled", "motionDisableHyprInGameMode", "motionReduceShellInGameMode",
             "sysTouchpadNaturalScroll", "sysTouchpadTapToClick", "sysFollowMouse",
-            "hyprBlurEnabled", "hyprShadowEnabled", "appearanceDisableEffectsInGameMode"
+            "hyprBlurEnabled", "hyprShadowEnabled", "appearanceDisableEffectsInGameMode",
+            "appearanceAutoThemeFromWallpaper"
         ]
         const numKeys = [
             "islandScale", "islandHeight", "islandCollapsedWidth", "islandTopGap",
@@ -623,7 +660,7 @@ Singleton {
             "lockBlurRadius", "lockDimOpacity", "lockClockSize", "lockInputWidth", "lockGraceSeconds",
             "motionSpeed", "motionHoverScale", "motionVinylDurationSec", "motionPowerHoldMs",
             "sysMouseSensitivity", "sysScreenshotDelaySec",
-            "appearanceFontScale", "appearancePanelRadius",
+            "appearanceFontScale", "appearancePanelRadius", "appearanceWallpaperTransitionMs",
             "hyprGapsIn", "hyprGapsOut", "hyprBorderSize", "hyprRounding", "hyprInactiveOpacity"
         ]
         const strKeys = [
@@ -635,7 +672,7 @@ Singleton {
             "appearanceActiveTheme", "appearanceActiveWallpaper",
             "appearanceAccentOverride", "appearanceSurfaceOverride", "appearanceFgOverride",
             "appearanceUrgentOverride", "appearanceSuccessOverride", "appearanceWarningOverride", "appearanceBorderOverride",
-            "appearanceSurfaceTone", "appearanceFontFamily"
+            "appearanceSurfaceTone", "appearanceFontFamily", "appearanceWallpaperTransition"
         ]
 
         let appliedCount = 0
@@ -680,6 +717,10 @@ Singleton {
         }
         if (parsedObj.sysKeybinds && typeof parsedObj.sysKeybinds === "object" && !Array.isArray(parsedObj.sysKeybinds)) {
             adapter.sysKeybinds = _sanitizeKeybinds(parsedObj.sysKeybinds)
+            appliedCount++
+        }
+        if (parsedObj.appearanceWallpaperThemes && typeof parsedObj.appearanceWallpaperThemes === "object" && !Array.isArray(parsedObj.appearanceWallpaperThemes)) {
+            adapter.appearanceWallpaperThemes = _sanitizeWallpaperThemes(parsedObj.appearanceWallpaperThemes)
             appliedCount++
         }
         if (appliedCount === 0) {
@@ -757,6 +798,10 @@ Singleton {
         adapter.launcherRowHeight = 54
         adapter.activeTheme = "oled"
         adapter.appearanceActiveTheme = "oled"
+        adapter.appearanceAutoThemeFromWallpaper = true
+        adapter.appearanceWallpaperThemes = ({})
+        adapter.appearanceWallpaperTransition = "fade"
+        adapter.appearanceWallpaperTransitionMs = 550
         adapter.appearanceAccentOverride = ""
         adapter.appearanceSurfaceOverride = ""
         adapter.appearanceFgOverride = ""
@@ -1003,6 +1048,10 @@ Singleton {
 
             property string appearanceActiveTheme: ""
             property string appearanceActiveWallpaper: ""
+            property bool appearanceAutoThemeFromWallpaper: true
+            property var appearanceWallpaperThemes: ({})
+            property string appearanceWallpaperTransition: "fade"
+            property int appearanceWallpaperTransitionMs: 550
             property string appearanceAccentOverride: ""
             property string appearanceSurfaceOverride: ""
             property string appearanceFgOverride: ""

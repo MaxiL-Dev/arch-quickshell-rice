@@ -144,10 +144,19 @@ FocusScope {
             }
 
             Text {
-                text: Config.activeTheme
+                readonly property string selPath: (root.wallpapers.length > 0 && carousel.currentIndex >= 0)
+                    ? root.wallpapers[carousel.currentIndex]
+                    : ""
+                readonly property var selLinkedTheme: (selPath !== "" && Config.appearanceAutoThemeFromWallpaper)
+                    ? Services.ThemeWallpaperService.linkedThemeObjForWallpaper(selPath)
+                    : null
+                text: selLinkedTheme
+                    ? (Core.I18n.tr("Tema: ", "Theme: ") + (selLinkedTheme.name || selLinkedTheme.id))
+                    : Config.activeTheme
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
-                color: Theme.weekdayMuted
+                font.weight: selLinkedTheme ? Font.DemiBold : Font.Normal
+                color: selLinkedTheme ? (selLinkedTheme.accent || Theme.accent) : Theme.weekdayMuted
             }
         }
 
@@ -194,6 +203,7 @@ FocusScope {
 
                     readonly property bool isSelected: ListView.isCurrentItem
                     readonly property bool isCurrent: modelData === Services.ThemeWallpaperService.currentWallpaper
+                    readonly property var linkedThemeObj: Services.ThemeWallpaperService.linkedThemeObjForWallpaper(modelData)
 
                     width: 156
                     height: carousel.height
@@ -306,6 +316,21 @@ FocusScope {
                             color: Theme.fg
                             opacity: 0.85
                             visible: thumbSlot.isCurrent
+                        }
+
+                        // Linked theme color indicator dot (bottom-left)
+                        Rectangle {
+                            visible: thumbSlot.linkedThemeObj !== null
+                            anchors.left: parent.left
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 8
+                            width: 8
+                            height: 8
+                            radius: 4
+                            antialiasing: true
+                            color: thumbSlot.linkedThemeObj ? (thumbSlot.linkedThemeObj.accent || Theme.accent) : Theme.accent
+                            border.width: 1
+                            border.color: "#000000"
                         }
 
                         MouseArea {

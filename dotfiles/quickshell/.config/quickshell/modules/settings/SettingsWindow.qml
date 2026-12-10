@@ -72,7 +72,7 @@ FloatingWindow {
             title: Core.I18n.tr("Apariencia", "Appearance"),
             icon: "󰏘",
             page: "pages/AppearancePage.qml",
-            keywords: "apariencia appearance tema temas crear tema estudio theme custom colores colors paleta palette selector hsv rgb hex armonizar harmonize duplicar duplicate acento accent superficie surface texto text borde border exito success aviso warning urgente urgent override wallpaper fondo fondos arrastrar drag drop imagen fuente font tipografia typography escala redondeo radius gaps espaciado bordes opacidad opacity blur desenfoque sombras shadow shadows oled modo juego hyprland",
+            keywords: "apariencia appearance tema temas crear tema estudio theme custom colores colors paleta palette selector hsv rgb hex armonizar harmonize duplicar duplicate acento accent superficie surface texto text borde border exito success aviso warning urgente urgent override wallpaper fondo fondos tema asociado vincular link transicion transition animacion animation fundido fade barrido wipe deslizar slide zoom duracion duration arrastrar drag drop imagen fuente font tipografia typography escala redondeo radius gaps espaciado bordes opacidad opacity blur desenfoque sombras shadow shadows oled modo juego hyprland",
             optionLabels: [
                 "Crear tema nuevo",
                 "Estudio de tema personalizado",
@@ -81,6 +81,9 @@ FloatingWindow {
                 "Personalización rápida de colores",
                 "Guardar como tema",
                 "Fondos de pantalla",
+                "Aplicar tema asociado automáticamente",
+                "Animación al cambiar de wallpaper",
+                "Duración de la transición",
                 "Abrir carpeta",
                 "Importar desde portapapeles",
                 "Fuente de interfaz",
